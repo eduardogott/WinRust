@@ -6,6 +6,7 @@ use std::{path::Path, sync::atomic::AtomicI64, time::{Duration, Instant}};
 use windows_sys::Win32::System::Power::{ES_CONTINUOUS, ES_DISPLAY_REQUIRED, ES_SYSTEM_REQUIRED, SetThreadExecutionState};
 use windows_sys::Win32::UI::HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI, SetThreadDpiAwarenessContext};
 
+pub(crate) mod gif;
 mod gpu;
 mod mp4;
 pub(crate) mod plan;

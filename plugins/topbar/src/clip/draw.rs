@@ -187,6 +187,12 @@ pub(super) unsafe fn draw_stroke(dc: HDC, src: HDC, stroke: &Stroke, ox: i32, oy
         return;
     }
 
+    match stroke {
+        Stroke::Text(at, text) => return marks::text(dc, (at.0 - ox, at.1 - oy), text, scale),
+        Stroke::Number(at, n) => return marks::number(dc, (at.0 - ox, at.1 - oy), *n, scale),
+        _ => {}
+    }
+
     let mut g: *mut GpGraphics = null_mut();
     if GdipCreateFromHDC(dc, &mut g) != 0 || g.is_null() {
         return;
@@ -217,7 +223,7 @@ pub(super) unsafe fn draw_stroke(dc: HDC, src: HDC, stroke: &Stroke, ox: i32, oy
                 GdipDrawLine(g, pen, bx, by, w1.0, w1.1);
                 GdipDrawLine(g, pen, bx, by, w2.0, w2.1);
             }
-            Stroke::Blur(_, _) => {}
+            Stroke::Blur(..) | Stroke::Text(..) | Stroke::Number(..) => {}
         }
         GdipDeletePen(pen);
     }

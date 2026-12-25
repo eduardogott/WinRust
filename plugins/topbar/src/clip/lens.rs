@@ -24,13 +24,7 @@ pub(super) unsafe fn nudge(hw: HWND, key: u16, ctrl: bool, shift: bool) {
         let next = adjust(r, Rect { left: 0, top: 0, right: s.w, bottom: s.h }, d, ctrl, shift);
         s.sel = Some(next);
         if !ctrl && !shift {
-            let offset = |p: &mut (i32, i32)| { p.0 += next.left - r.left; p.1 += next.top - r.top; };
-            for item in s.strokes.iter_mut().chain(&mut s.undone) {
-                match item {
-                    Stroke::Pen(pts) => pts.iter_mut().for_each(offset),
-                    Stroke::Rect(a,b) | Stroke::Arrow(a,b) | Stroke::Blur(a,b) => { offset(a); offset(b); }
-                }
-            }
+            s.strokes.iter_mut().chain(&mut s.undone).for_each(|m| m.shift(next.left - r.left, next.top - r.top));
         }
         Some(())
     });

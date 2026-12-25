@@ -22,7 +22,7 @@ const NOTICE_MS: u64 = 8000; // a shot's time on the bar
 
 /// What each button on the screenshot's notice does.
 #[derive(Clone, Copy, PartialEq)]
-pub(crate) enum NoticeBtn { Copy, Edit, Folder, Close, Prev, Next }
+pub(crate) enum NoticeBtn { Copy, Gif, Edit, Folder, Close, Prev, Next }
 
 /// A picture was taken (`path`, "" when it is on the clipboard only): the notice's bar shows it over the bar —
 /// the picture in a card, its time and size, and Copy / Edit / folder / ×. A click on the picture or the text
@@ -89,6 +89,11 @@ pub(crate) fn forget_notice() {
 /// The card the bar shows now is a screen recording: Open in place of Edit, and nothing to copy.
 pub(crate) fn notice_video() -> bool {
     SHOTS.with_borrow(|s| s.get(SEL.get().min(s.len().saturating_sub(1))).is_some_and(|n| n.video))
+}
+
+/// It can be made into a GIF: the recording's own card, not the one of a GIF.
+pub(crate) fn notice_gif() -> bool {
+    notice_sel_path().is_some_and(|p| rec::gif::can(&p))
 }
 
 /// The picture the bar shows now.
@@ -222,6 +227,8 @@ pub(crate) unsafe fn notice_btn(bar: HWND, b: NoticeBtn) {
                 }
             }
         }
+        // the card stays: the recording can still be opened while its GIF is made
+        NoticeBtn::Gif => if let Some(file) = notice_sel_path() { rec::gif::start(file) },
         NoticeBtn::Edit => notice_click(bar),
         NoticeBtn::Close => {
             if GetKeyState(VK_SHIFT as i32) < 0 {
@@ -247,6 +254,13 @@ pub(crate) unsafe fn notice_btn(bar: HWND, b: NoticeBtn) {
             arm(bar);
         }
     }
+}
+
+/// A card without a window, for the tests of what is on it.
+#[cfg(test)]
+pub(crate) fn notice_put(path: &str, video: bool) {
+    SHOTS.set(vec![NoticeShot { path: path.into(), time: "12:00".into(), size: "1 MB".into(), title: video.then(|| path.to_string()), video }]);
+    SEL.set(0);
 }
 
 #[cfg(test)]

@@ -3,6 +3,13 @@ fn px(v: i32, scale: f32) -> i32 {
     ((v as f32) * scale.max(1.0)).round() as i32
 }
 
+/// A button this narrow (unscaled) shows its icon without the word.
+const ICON_ONLY: i32 = 32;
+
+pub(crate) fn icon_only(r: Rect, scale: f32) -> bool {
+    r.w() <= px(ICON_ONLY, scale)
+}
+
 /// Ease-out cubic progress in `0.0..=1.0`.
 pub(crate) fn ease_out_cubic(t: f32) -> f32 {
     let inv = 1.0 - t.clamp(0.0, 1.0);
@@ -54,7 +61,7 @@ pub(crate) fn indicator_rect(from: Option<Rect>, to: Option<Rect>, t: f32, width
     Some(RectF { left, top: bot - ih, right: left + w, bottom: bot })
 }
 
-/// Top capture pill bar centered near the top edge of `primary`: Photo | Video, Region | Window | Full, Close.
+/// Top capture pill bar centered near the top edge of `primary`: Photo | Video, Region | Window | Full, Delay, Close.
 pub(crate) fn top_bar_layout(primary: Rect, scale: f32) -> TopBarLayout {
     let pad = px(6, scale);
     let gap = px(4, scale);
@@ -66,9 +73,10 @@ pub(crate) fn top_bar_layout(primary: Rect, scale: f32) -> TopBarLayout {
         (TopAction::Mode(Mode::Region), px(86, scale), false),
         (TopAction::Mode(Mode::Window), px(90, scale), false),
         (TopAction::Mode(Mode::Full), px(68, scale), true),
+        (TopAction::Delay, px(90, scale), false),
         (TopAction::Close, px(32, scale), false),
     ];
-    let total_w = pad * 2 + specs.iter().map(|s| s.1).sum::<i32>() + gap * 3 + sep * 2;
+    let total_w = pad * 2 + specs.iter().map(|s| s.1).sum::<i32>() + gap * 4 + sep * 2;
     let total_h = pad * 2 + btn_h;
     let left = primary.left + (primary.w() - total_w) / 2;
     let top = primary.top + px(14, scale);
@@ -76,7 +84,7 @@ pub(crate) fn top_bar_layout(primary: Rect, scale: f32) -> TopBarLayout {
 
     let mut x = left + pad;
     let y = top + pad;
-    let mut items = [(TopAction::Close, Rect::default()); 6];
+    let mut items = [(TopAction::Close, Rect::default()); 7];
     let mut seps = [0; 2];
     let mut sep_i = 0;
     for (item, (act, w, has_sep)) in items.iter_mut().zip(specs) {
@@ -109,7 +117,9 @@ pub(crate) fn selection_layout(
         specs.push((SelAction::Tool(Tool::Pen), px(64, scale), false));
         specs.push((SelAction::Tool(Tool::Rect), px(64, scale), false));
         specs.push((SelAction::Tool(Tool::Arrow), px(80, scale), false));
-        specs.push((SelAction::Tool(Tool::Blur), px(68, scale), !has_undo));
+        specs.push((SelAction::Tool(Tool::Blur), px(68, scale), false));
+        specs.push((SelAction::Tool(Tool::Text), px(82, scale), false));
+        specs.push((SelAction::Tool(Tool::Number), px(82, scale), !has_undo));
         if has_undo {
             specs.push((SelAction::Undo, px(32, scale), true));
         }
@@ -137,16 +147,20 @@ pub(crate) fn selection_layout(
         }
     }
 
-    let mut inner_w = 0;
-    for (i, &(_, w, has_sep)) in specs.iter().enumerate() {
-        inner_w += w;
-        if i + 1 < specs.len() {
-            inner_w += if has_sep { sep } else { gap };
-        }
-    }
-    let total_w = pad * 2 + inner_w;
     let total_h = pad * 2 + btn_h;
     let margin = px(10, scale);
+    let width = |specs: &[(SelAction, i32, bool)]| {
+        let gaps: i32 = specs.iter().take(specs.len() - 1).map(|s| if s.2 { sep } else { gap }).sum();
+        pad * 2 + gaps + specs.iter().map(|s| s.1).sum::<i32>()
+    };
+    let mut total_w = width(&specs);
+    if total_w > bounds.w() - 2 * margin {
+        // a small screen at a large scale: the tools give up their words (`ICON_ONLY`), their icons say enough
+        for s in specs.iter_mut().filter(|s| matches!(s.0, SelAction::Tool(_))) {
+            s.1 = px(ICON_ONLY, scale);
+        }
+        total_w = width(&specs);
+    }
 
     let max_left = (bounds.right - total_w - margin).max(bounds.left + margin);
     let left = (sel.right - total_w).clamp(bounds.left + margin, max_left);

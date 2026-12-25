@@ -16,7 +16,7 @@ pub(super) fn reset() {
     reset_query_caret();
 }
 
-unsafe fn read(ctx: HIMC, kind: IME_COMPOSITION_STRING) -> Option<String> {
+pub(crate) unsafe fn read(ctx: HIMC, kind: IME_COMPOSITION_STRING) -> Option<String> {
     let bytes = ImmGetCompositionStringW(ctx, kind, null_mut(), 0);
     if bytes < 0 || bytes % 2 != 0 { return None }
     if bytes == 0 { return Some(String::new()) }

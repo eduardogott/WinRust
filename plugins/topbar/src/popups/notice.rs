@@ -7,6 +7,7 @@ pub(super) fn notice_label(b: shot::NoticeBtn) -> String {
     match b {
         shot::NoticeBtn::Folder => t!("Открыть папку", "Open folder", ja: "フォルダーを開く", pt: "Abrir pasta", zh: "打开文件夹", es: "Abrir carpeta", de: "Ordner öffnen", fr: "Ouvrir le dossier", tr: "Klasörü aç", tw: "開啟資料夾", ko: "폴더 열기", uk: "Відкрити теку").to_string(),
         shot::NoticeBtn::Copy => t!("Копировать", "Copy", ja: "コピー", pt: "Copiar", zh: "复制", es: "Copiar", de: "Kopieren", fr: "Copier", tr: "Kopyala", tw: "複製", ko: "복사", uk: "Копіювати").to_string(),
+        shot::NoticeBtn::Gif => "GIF".to_string(),
         shot::NoticeBtn::Edit if shot::notice_video() => t!("Открыть", "Open", ja: "開く", pt: "Abrir", zh: "打开", cs: "Otevřít", es: "Abrir", de: "Öffnen", fr: "Ouvrir", tr: "Aç", tw: "開啟", ko: "열기", uk: "Відкрити").to_string(),
         shot::NoticeBtn::Edit => t!("Изменить", "Edit", ja: "編集", pt: "Editar", zh: "编辑", es: "Editar", de: "Bearbeiten", fr: "Modifier", tr: "Düzenle", tw: "編輯", ko: "편집", uk: "Змінити").to_string(),
         shot::NoticeBtn::Close => t!("Закрыть", "Close", ja: "閉じる", pt: "Fechar", zh: "关闭", es: "Cerrar", de: "Schließen", fr: "Fermer", tr: "Kapat", tw: "關閉", ko: "닫기", uk: "Закрити").to_string(),
@@ -92,7 +93,7 @@ pub(super) fn thumb_drop() {
 /// joins, crisp at any DPI, palette-coloured. No icon font is asked for, so nothing can ever come out as a
 /// missing-glyph box.
 #[derive(Clone, Copy, PartialEq)]
-pub(super) enum NoticeIcon { ChevL, ChevR, Copy, Edit, Folder, Close, Camera }
+pub(super) enum NoticeIcon { ChevL, ChevR, Copy, Edit, Folder, Close, Camera, Film }
 
 /// One figure on the icon's path, in the glyph's 24-unit box mapped into the button (`o`: the box's top-left
 /// in pixels, `k`: pixels per unit); `close` joins the last point back to the first.
@@ -150,6 +151,10 @@ pub(super) unsafe fn notice_icon(dc: HDC, i: NoticeIcon, r: RECT, c: u32) {
             NoticeIcon::Close => {
                 icon_lines(path, o, k, &[(6.5, 6.5), (17.5, 17.5)], false);
                 icon_lines(path, o, k, &[(17.5, 6.5), (6.5, 17.5)], false);
+            }
+            NoticeIcon::Film => {
+                icon_round_rect(path, o, k, 3.0, 4.0, 18.0, 16.0, 2.5); // the frame
+                icon_lines(path, o, k, &[(10.0, 8.5), (15.5, 12.0), (10.0, 15.5)], true); // play
             }
             NoticeIcon::Camera => {
                 icon_round_rect(path, o, k, 2.5, 7.0, 19.0, 13.0, 2.5); // the body

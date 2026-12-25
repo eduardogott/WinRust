@@ -5,7 +5,7 @@ mod layout;
 mod hit;
 
 pub(crate) use types::{Mode, Tool, TopAction, SelAction, Handle, DragKind, Rect, RectF, Stroke, TopBarLayout, SelBarLayout};
-pub(crate) use layout::{ease_out_cubic, anim_offset, lerp_rect, indicator_rect, top_bar_layout, selection_layout, dim_chip_rect, drag_damage};
+pub(crate) use layout::{ease_out_cubic, anim_offset, lerp_rect, indicator_rect, top_bar_layout, selection_layout, dim_chip_rect, drag_damage, icon_only};
 pub(crate) use hit::{hit_top_bar, hit_sel_bar, top_rect, sel_tool_rect, hit_handle, apply_resize, apply_move, pin_aspect_rect, window_at, arrow_wings};
 
 #[cfg(test)]
@@ -64,7 +64,7 @@ mod tests {
         assert_eq!(hit_top_bar(&tb, (0, 0)), None);
         // nothing overlaps, and each line stands between two buttons
         assert!(tb.items.windows(2).all(|p| p[0].1.right < p[1].1.left));
-        assert_eq!(tb.items[5].1.right + 6, tb.bar.right);
+        assert_eq!(tb.items[6].1.right + 6, tb.bar.right);
         for (sep, i) in tb.seps.into_iter().zip([1, 4]) {
             assert!(sep > tb.items[i].1.right && sep < tb.items[i + 1].1.left);
         }
@@ -93,9 +93,9 @@ mod tests {
         let mid = Rect { left: 200, top: 200, right: 600, bottom: 400 };
         let sb_no_undo = sel_bar_layout(mid, bounds, tb.bar, false, false, 1.0);
         let sb_with_undo = sel_bar_layout(mid, bounds, tb.bar, false, true, 1.0);
-        assert_eq!(sb_no_undo.items.len(), 11);
+        assert_eq!(sb_no_undo.items.len(), 13);
         assert!(!sb_no_undo.items.iter().any(|(a, _)| *a == SelAction::Undo));
-        assert_eq!(sb_with_undo.items.len(), 12);
+        assert_eq!(sb_with_undo.items.len(), 14);
         assert!(sb_with_undo.items.iter().any(|(a, _)| *a == SelAction::Undo));
         assert!(sb_no_undo.bar.top > mid.bottom && !sb_no_undo.above);
         // Text sits in the actions group, between Save and Copy
@@ -110,6 +110,46 @@ mod tests {
         for &(act, r) in &sb_low.items {
             assert_eq!(hit_sel_bar(&sb_low, ((r.left + r.right) / 2, (r.top + r.bottom) / 2)), Some(act));
         }
+    }
+
+    #[test]
+    fn a_bar_too_wide_for_the_screen_drops_the_words_of_its_tools() {
+        let sel = Rect { left: 200, top: 200, right: 600, bottom: 400 };
+        for (w, narrow) in [(1920, false), (930, true)] {
+            let bounds = Rect { left: 0, top: 0, right: w, bottom: 720 };
+            let top = top_bar_layout(bounds, 1.0).bar;
+            let sb = sel_bar_layout(sel, bounds, top, false, true, 1.0);
+            assert!(sb.bar.left >= 0 && sb.bar.right <= w, "{w}: {:?}", sb.bar);
+            assert_eq!(sb.items.last().unwrap().1.right + 6, sb.bar.right);
+            assert_eq!(icon_only(sel_tool_rect(&sb, Tool::Pen).unwrap(), 1.0), narrow);
+        }
+    }
+
+    #[test]
+    fn steps_count_on_after_an_undo() {
+        let mut marks = Vec::new();
+        for tool in [Tool::Number, Tool::Rect, Tool::Number, Tool::Number] {
+            marks.push(Stroke::begin(tool, (5, 5), &marks));
+        }
+        let numbers = |marks: &[Stroke]| marks.iter().filter_map(|m| if let Stroke::Number(_, n) = m { Some(*n) } else { None }).collect::<Vec<_>>();
+        assert_eq!(numbers(&marks), [1, 2, 3]);
+        marks.truncate(2); // two steps undone
+        marks.push(Stroke::begin(Tool::Number, (9, 9), &marks));
+        assert_eq!(numbers(&marks), [1, 2]);
+        marks[2].extend((20, 30));
+        marks[2].shift(-1, 1);
+        assert!(matches!(marks[2], Stroke::Number((19, 31), 2)));
+    }
+
+    #[test]
+    fn a_new_tool_joins_a_saved_order_and_keeps_to_the_tools() {
+        let screen = Rect { left: 0, top: 0, right: 1400, bottom: 900 };
+        let top = top_bar_layout(screen, 1.0).bar;
+        let order = [(SelAction::Tool(Tool::Blur), true), (SelAction::Tool(Tool::Pen), true), (SelAction::Copy, true)];
+        let bar = selection_layout(screen, screen, top, false, false, 1.0, &order);
+        let at = |t| bar.items.iter().position(|p| p.0 == SelAction::Tool(t)).unwrap();
+        assert!(at(Tool::Blur) < at(Tool::Pen) && at(Tool::Pen) < at(Tool::Text));
+        assert!(at(Tool::Text) < bar.items.iter().position(|p| p.0 == SelAction::Copy).unwrap());
     }
 
     #[test]

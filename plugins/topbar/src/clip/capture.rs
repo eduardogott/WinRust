@@ -24,7 +24,7 @@ unsafe fn collect_windows(vx: i32, vy: i32, bounds: Rect) -> (Vec<Rect>, Vec<isi
         let mut class = [0u16; 32];
         let n = GetClassNameW(w, class.as_mut_ptr(), 32).max(0) as usize;
         let cls = String::from_utf16_lossy(&class[..n]);
-        if matches!(cls.as_str(), "Progman" | "WorkerW" | "WinRustClip" | "Shell_TrayWnd" | "WinRustRec" | "WinRustRecFrame") {
+        if matches!(cls.as_str(), "Progman" | "WorkerW" | "WinRustClip" | "Shell_TrayWnd" | "WinRustRec" | "WinRustRecFrame" | "WinRustGif") {
             return 1;
         }
         let mut r: RECT = zeroed();
@@ -60,11 +60,23 @@ pub(crate) unsafe fn run(video: bool) {
 }
 
 pub(super) unsafe fn run_with_key(video: bool, key: u32) {
+    let mut again = None;
+    loop {
+        let Some(next) = session(again.as_ref().map_or(video, |a: &delay::Again| a.video), key, again.take()) else { return };
+        if !delay::count_down(next.secs) {
+            return;
+        }
+        again = Some(next);
+    }
+}
+
+/// One overlay, from the picture of the screen on. Some: the user wants the screen anew after a while.
+unsafe fn session(video: bool, key: u32, again: Option<delay::Again>) -> Option<delay::Again> {
     // physical pixels on every monitor: with system awareness a secondary monitor at another scale is cut short (#77)
     windows_sys::Win32::UI::HiDpi::SetThreadDpiAwarenessContext(-4isize as _);
     let (vx, vy, w, h) = (GetSystemMetrics(SM_XVIRTUALSCREEN), GetSystemMetrics(SM_YVIRTUALSCREEN), GetSystemMetrics(SM_CXVIRTUALSCREEN), GetSystemMetrics(SM_CYVIRTUALSCREEN));
     if w <= 0 || h <= 0 {
-        return;
+        return None;
     }
     let scr = GetDC(null_mut());
     let scale = (GetDeviceCaps(scr, LOGPIXELSX as i32) as f32 / 96.0).max(1.0);
@@ -144,6 +156,9 @@ pub(super) unsafe fn run_with_key(video: bool, key: u32) {
         f_ico,
         f_dim,
     }));
+    if let Some(a) = again {
+        ST.with_borrow_mut(|slot| if let Some(s) = slot { a.restore(s) });
+    }
 
     let (cls, hi) = (crate::wide("WinRustClip"), GetModuleHandleW(null()));
     let mut wc: WNDCLASSW = zeroed();
@@ -171,7 +186,8 @@ pub(super) unsafe fn run_with_key(video: bool, key: u32) {
     DeleteObject(orig);
     DeleteObject(dim);
     DeleteObject(dim_sel);
-    let state = ST.take().unwrap();
+    let mut state = ST.take().unwrap();
+    let again = delay::Again::asked(&mut state);
     if !video && !state.video && state.mode != initial {
         modes::save(state.mode);
     }
@@ -183,5 +199,6 @@ pub(super) unsafe fn run_with_key(video: bool, key: u32) {
         DwmFlush(); // the overlay is really gone: the first picture is the desktop again
         crate::rec::start((r.left, r.top, r.right, r.bottom), sound_on());
     }
+    again
 }
 

@@ -39,6 +39,7 @@ pub(super) unsafe fn paint(hw: HWND) {
                 if let Some(st) = &s.active_stroke {
                     draw_stroke(hdc, mem, st, 0, 0, s.scale);
                 }
+                label::paint(hdc, s);
                 SelectClipRgn(hdc, null_mut());
                 DeleteObject(clip_rgn);
             }
@@ -68,7 +69,7 @@ pub(super) unsafe fn paint(hw: HWND) {
         let bar_rad = (14.0 * s.scale).round() as i32;
         let btn_rad = 10.0 * s.scale;
 
-        // Top segmented capture bar (Photo | Video, Region | Window | Full, Close)
+        // Top segmented capture bar (Photo | Video, Region | Window | Full, Delay, Close)
         if top_bar.bar.intersects(paint_r) {
             draw_rrect(hdc, top_bar.bar, pal.bg, Some(pal.line), bar_rad);
             for sx in top_bar.seps {
@@ -122,6 +123,7 @@ pub(super) unsafe fn paint(hw: HWND) {
             }
             for &(act, r) in &sb.items {
                 let (glyph, label) = sel_item_meta(act);
+                let label = if ui::icon_only(r, s.scale) { "" } else { label };
                 let is_primary = matches!(act, SelAction::Copy | SelAction::Record);
                 let is_active = matches!(act, SelAction::Tool(t) if s.tool == Some(t));
                 let is_hover = s.hover_sel == Some(act);

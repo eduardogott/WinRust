@@ -173,6 +173,7 @@ pub(super) unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, l
         SNIP if wp == 2 => clip_notice(hwnd),
         SNIP if wp == 5 => clip::text_notice(hwnd), // OCR of the selection: copied, or why not
         SNIP if wp == 7 => rec_notice(hwnd),
+        SNIP if wp == 14 => gif_notice(hwnd),
         SNIP if wp == 6 && rec::running() => rec::stop(), // Win+Shift+R again
         SNIP => {
             // the screen is copied as it is now: an open menu is in the picture, and the dimmed copy then covers

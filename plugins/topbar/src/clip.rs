@@ -1,5 +1,5 @@
 //! Win+Shift+S: interactive snipping overlay (Region / Window / Full) with inline annotations
-//! (Pen, Box, Arrow, Blur, conditional Undo), resizable floating Pin preview, external Edit, Save, and Copy.
+//! (Pen, Box, Arrow, Blur, Label, Steps, conditional Undo), resizable floating Pin preview, external Edit, Save, and Copy.
 //! Switched to Video (or opened so by Win+Shift+R) the selection is recorded instead: `rec.rs` takes over from there.
 //! Runs on its own thread and message loop so a busy bar cannot stall it.
 mod text;
@@ -12,6 +12,10 @@ mod modes;
 pub(crate) mod hint;
 mod actions;
 mod capture;
+mod delay;
+mod label;
+mod label_text;
+mod marks;
 mod draw;
 mod input;
 mod scroll;
@@ -159,6 +163,7 @@ pub(in crate::clip) fn top_item_meta(act: TopAction) -> (&'static str, &'static 
         TopAction::Mode(Mode::Region) => ("\u{E7A8}", t!("Область", "Region", tw: "區域", zh: "区域", es: "Región", uk: "Регіон")),
         TopAction::Mode(Mode::Window) => ("\u{E737}", t!("Окно", "Window", tw: "視窗", zh: "窗口", es: "Ventana", uk: "Вікно")),
         TopAction::Mode(Mode::Full) => ("\u{E740}", t!("Весь", "Full", tw: "全螢幕", zh: "全屏", es: "Pantalla completa", uk: "Повний")),
+        TopAction::Delay => ("\u{E916}", t!("Таймер", "Delay", ja: "遅延", pt: "Atraso", zh: "延时", cs: "Odklad", es: "Retraso", de: "Timer", fr: "Délai", tr: "Gecikme", tw: "延遲", ko: "지연", uk: "Таймер")),
         TopAction::Close => ("\u{E8BB}", ""),
     }
 }
@@ -169,6 +174,8 @@ pub(in crate::clip) fn sel_item_meta(act: SelAction) -> (&'static str, &'static 
         SelAction::Tool(Tool::Rect) => ("\u{E739}", t!("Рамка", "Box", tw: "方框", zh: "矩形框", es: "Rectángulo", uk: "Рамка", ja: "四角形", pt: "Retângulo", cs: "Obdélník", de: "Rechteck", fr: "Rectangle", tr: "Dikdörtgen", ko: "사각형")),
         SelAction::Tool(Tool::Arrow) => ("\u{E72A}", t!("Стрелка", "Arrow", tw: "箭頭", zh: "箭头", es: "Flecha", uk: "Стрілка", ja: "矢印", pt: "Seta", cs: "Šipka", de: "Pfeil", fr: "Flèche", tr: "Ok", ko: "화살표")),
         SelAction::Tool(Tool::Blur) => ("\u{E80A}", t!("Размыть", "Blur", tw: "模糊", zh: "模糊", es: "Desenfoque", uk: "Розмити", ja: "ぼかし", pt: "Desfoque", cs: "Rozmazání", de: "Weichzeichnen", fr: "Flou", tr: "Bulanıklaştır", ko: "흐림")),
+        SelAction::Tool(Tool::Text) => ("\u{E8AC}", t!("Надпись", "Label", tw: "加字", zh: "加字", es: "Rótulo", uk: "Напис", ja: "文字入れ", pt: "Legenda", cs: "Popisek", de: "Notiz", fr: "Légende", tr: "Etiket", ko: "글자")),
+        SelAction::Tool(Tool::Number) => ("\u{E8FD}", t!("Номера", "Steps", tw: "編號", zh: "序号", es: "Pasos", uk: "Номери", ja: "番号", pt: "Passos", cs: "Kroky", de: "Schritte", fr: "Étapes", tr: "Adımlar", ko: "번호")),
         SelAction::Undo => ("\u{E7A7}", ""),
         SelAction::Scroll => ("\u{E74B}", scroll::label()),
         SelAction::Pin => ("\u{E718}", t!("Закреп.", "Pin", tw: "釘選", zh: "贴图", es: "Fijar", uk: "Закріп.")),

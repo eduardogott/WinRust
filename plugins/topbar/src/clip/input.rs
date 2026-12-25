@@ -16,6 +16,7 @@ pub(super) unsafe fn on_lbutton_down(hw: HWND, lp: LPARAM) -> LRESULT {
         })
     });
     if in_top {
+        label::commit(hw);
         if let Some(act) = top_hit {
             match act {
                 TopAction::Video(true) if crate::rec::running() => {
@@ -35,6 +36,7 @@ pub(super) unsafe fn on_lbutton_down(hw: HWND, lp: LPARAM) -> LRESULT {
                     SetTimer(hw, ANIM_TIMER, ANIM_TICK_MS, None);
                     set_mode(hw, m);
                 }
+                TopAction::Delay => delay::menu(hw),
                 TopAction::Close => {
                     DestroyWindow(hw);
                 }
@@ -46,9 +48,17 @@ pub(super) unsafe fn on_lbutton_down(hw: HWND, lp: LPARAM) -> LRESULT {
         slot.as_ref().and_then(current_sel_bar).map_or((false, None), |sb| (sb.bar.contains(pt), ui::hit_sel_bar(&sb, pt)))
     });
     if in_sel_bar {
+        label::commit(hw);
         if let Some(act) = sel_hit {
             handle_sel_action(hw, act);
         }
+        return 0;
+    }
+    if label::click(hw, pt) {
+        return 0;
+    }
+    if ST.with_borrow(|slot| slot.as_ref().is_some_and(|s| s.tool == Some(Tool::Text) && s.sel.is_some_and(|r| r.contains(pt)))) {
+        label::begin(hw, pt);
         return 0;
     }
     let mut need_capture = false;
@@ -58,7 +68,7 @@ pub(super) unsafe fn on_lbutton_down(hw: HWND, lp: LPARAM) -> LRESULT {
         if let (Some(tool), Some(sel)) = (s.tool, s.sel)
             && sel.contains(pt)
         {
-            s.active_stroke = Some(Stroke::begin(tool, pt));
+            s.active_stroke = Some(Stroke::begin(tool, pt, &s.strokes));
             need_capture = true;
             return;
         }
@@ -158,6 +168,8 @@ pub(super) unsafe fn on_mouse_move(hw: HWND, wp: WPARAM, lp: LPARAM) -> LRESULT 
             cursor = IDC_HAND;
         } else if over_ui {
             cursor = IDC_ARROW;
+        } else if s.tool == Some(Tool::Text) && s.sel.is_some_and(|r| r.contains(pt)) {
+            cursor = IDC_IBEAM;
         } else if let Some(sel) = s.sel {
             let radius = (8.0 * s.scale).round() as i32;
             if let Some(handle) = ui::hit_handle(sel, pt, radius) {

@@ -100,7 +100,7 @@ pub(super) unsafe fn complete(hw: HWND, kind: CompleteKind) {
 }
 
 /// What Full selects: every monitor for a picture, one for a recording.
-fn full_rect(s: &St) -> Rect {
+pub(super) fn full_rect(s: &St) -> Rect {
     if s.video { s.mon } else { Rect { left: 0, top: 0, right: s.w, bottom: s.h } }
 }
 

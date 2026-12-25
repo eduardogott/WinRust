@@ -16,7 +16,7 @@ pub(crate) use admin::diff_user_label;
 mod draw;
 pub(crate) use draw::win7;
 mod hover;
-mod ime;
+pub(crate) mod ime;
 mod reads;
 mod actions;
 mod actions_panel;
