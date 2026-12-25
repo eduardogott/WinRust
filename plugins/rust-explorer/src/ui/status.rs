@@ -2,6 +2,16 @@
 use super::*;
 use winrust_common::{tf};
 
+/// "12 items · 2 selected · 5 MB"
+pub(crate) fn count_text(n: usize, sel: usize, bytes: u64) -> String {
+    let selected = |s: usize| tf!("выбрано: {}", "{} selected", ja: "{} 個選択", pt: "{} selecionado(s)", zh: "已选择 {} 项", es: "{} seleccionados", de: "{} ausgewählt", fr: "{} élément(s) sélectionné(s)", tr: "{} seçili", tw: "已選取 {} 個項目", uk: "вибрано: {}", s);
+    match (sel, bytes) {
+        (0, _) => items_text(n),
+        (s, 0) => format!("{}  \u{00B7}  {}", items_text(n), selected(s)),
+        (s, b) => format!("{}  \u{00B7}  {}  \u{00B7}  {}", items_text(n), selected(s), size_text(b)),
+    }
+}
+
 /// Item / selection counts and the sort order, along the bottom edge.
 pub unsafe fn paint_status(h: HWND) {
     let mut ps: PAINTSTRUCT = std::mem::zeroed();
@@ -61,13 +71,7 @@ pub unsafe fn paint_status(h: HWND) {
         })
     });
     if let Some((n, sel, bytes, drives)) = snap {
-        let selected = |s: usize| tf!("выбрано: {}", "{} selected", ja: "{} 個選択", pt: "{} selecionado(s)", zh: "已选择 {} 项", es: "{} seleccionados", de: "{} ausgewählt", fr: "{} élément(s) sélectionné(s)", tr: "{} seçili", tw: "已選取 {} 個項目", uk: "вибрано: {}", s);
-        let left = match (sel, bytes) {
-            (0, _) => items_text(n),
-            (s, 0) => format!("{}  \u{00B7}  {}", items_text(n), selected(s)),
-            (s, b) => format!("{}  \u{00B7}  {}  \u{00B7}  {}", items_text(n), selected(s), size_text(b)),
-        };
-        let left = crate::jobs::status_text().unwrap_or(left); // a copy, packing or unpacking in progress
+        let left = crate::jobs::status_text().unwrap_or_else(|| count_text(n, sel, bytes)); // a copy, packing or unpacking in progress
         let by = [
             t!("Имя", "Name", ja: "名前", pt: "Nome", zh: "名称", es: "Nombre", fr: "Nom", tr: "Ad", tw: "名稱", ko: "이름", uk: "Ім'я"),
             t!("Дата", "Date", ja: "日付", pt: "Data", zh: "日期", es: "Fecha", de: "Datum", tr: "Tarih", tw: "日期", ko: "날짜", uk: "Дата"),

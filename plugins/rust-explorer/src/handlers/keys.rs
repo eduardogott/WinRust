@@ -16,7 +16,7 @@ pub(crate) fn allow_fullscreen_key(in_text_input: bool, mods: u32, vk: u32) -> b
 }
 
 /// Resolves a key press in the file list to a configurable Explorer action (or legacy Ctrl+N / F3 / F4 / Alt+D fallback).
-fn resolve_explorer_shortcut(table: &winrust_common::shortcuts::Table, vk: u32, mods: u32, is_desk: bool, is_this_pc: bool) -> Option<winrust_common::shortcuts::Action> {
+pub(crate) fn resolve_explorer_shortcut(table: &winrust_common::shortcuts::Table, vk: u32, mods: u32, is_desk: bool, is_this_pc: bool) -> Option<winrust_common::shortcuts::Action> {
     use winrust_common::shortcuts::{ALL, Action, Tool, MOD_ALT, MOD_CONTROL};
     let is = |a: Action| table[a as usize].matches(mods, vk);
     if !is_desk {
@@ -31,6 +31,10 @@ fn resolve_explorer_shortcut(table: &winrust_common::shortcuts::Table, vk: u32, 
             Action::ExplorerNextTab,
             Action::ExplorerBack,
             Action::ExplorerForward,
+            Action::ExplorerSplit,
+            Action::ExplorerOtherPane,
+            Action::ExplorerCopyOther,
+            Action::ExplorerMoveOther,
         ] {
             if is(a) { return Some(a); }
         }
@@ -63,6 +67,26 @@ fn resolve_explorer_shortcut(table: &winrust_common::shortcuts::Table, vk: u32, 
         return Some(if is_desk { Action::ExplorerNewFolder } else { Action::ExplorerNewTab });
     }
     None
+}
+
+/// Shift+Del: a permanent delete. Asks first (like Explorer), then runs in the background, multi-threaded, so a huge folder
+/// never freezes the UI.
+pub(crate) unsafe fn erase(h: HWND, paths: &[PathBuf], dir: &Path) {
+    let title = t!("Удаление файлов", "Delete File", ja: "ファイルの削除", pt: "Excluir arquivo", zh: "删除文件", es: "Eliminar archivo", de: "Datei löschen", fr: "Supprimer le fichier", tr: "Dosyayı sil", tw: "刪除檔案", ko: "파일 삭제", uk: "Видалення файлу");
+    let prompt = if paths.len() == 1 {
+        let name = paths[0].file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+        tf!("Вы действительно хотите безвозвратно удалить «{}»?", "Are you sure you want to permanently delete \"{}\"?", ja: "「{}」を完全に削除してもよろしいですか?", pt: "Tem certeza de que deseja excluir \"{}\" permanentemente?", zh: "确实要永久删除“{}”吗？", es: "¿Seguro que quieres eliminar \"{}\" de forma permanente?", de: "Möchten Sie \"{}\" wirklich endgültig löschen?", fr: "Voulez-vous vraiment supprimer définitivement « {} » ?", tr: "\"{}\" öğesini kalıcı olarak silmek istediğinizden emin misiniz?", tw: "確定要永久刪除「{}」嗎？", ko: "\"{}\"을(를) 영구적으로 삭제하시겠습니까?", uk: "Ви дійсно хочете назавжди видалити «{}»?", name)
+    } else {
+        tf!("Вы действительно хотите безвозвратно удалить эти элементы ({})?", "Are you sure you want to permanently delete these {} items?", ja: "これらの {} 個の項目を完全に削除してもよろしいですか?", pt: "Tem certeza de que deseja excluir estes {} itens permanentemente?", zh: "确定要永久删除这 {} 个项目吗？", es: "¿Seguro que quieres eliminar estos {} elementos de forma permanente?", de: "Möchten Sie diese {} Elemente wirklich endgültig löschen?", fr: "Voulez-vous vraiment supprimer définitivement ces {} éléments ?", tr: "Bu {} öğeyi kalıcı olarak silmek istediğinizden emin misiniz?", tw: "確定要永久刪除這 {} 個項目嗎？", ko: "이 {}개 항목을 영구적으로 삭제하시겠습니까?", uk: "Ви дійсно хочете назавжди видалити ці елементи ({})?", paths.len())
+    };
+    if MessageBoxW(h, w(&prompt).as_ptr(), w(title).as_ptr(), MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2) == IDYES {
+        if paths.iter().all(|p| p.has_root() && exact::symlink_metadata(p).is_ok()) {
+            if !jobs::delete(h as isize, paths.to_vec()) { crate::undo::warn_busy(h); }
+        } else if matches!(sh::fileop(h, sh::Op::Erase, paths, &dir.to_path_buf()), sh::Outcome::Done) {
+            record_unsupported();
+        }
+        after_job(h);
+    }
 }
 
 /// Handles configurable shortcuts and fixed list keys for the file list. Returns true when consumed.
@@ -128,29 +152,16 @@ pub(crate) unsafe fn handle_list_key(h: HWND, vk: u32, mods: u32) -> bool {
                 reload(h);
                 if !desk() && !keep.is_empty() { select_paths(&keep); }
             }
+            act @ (Action::ExplorerSplit | Action::ExplorerOtherPane | Action::ExplorerCopyOther | Action::ExplorerMoveOther) => return split::action(h, act),
             _ => return false,
         }
         return true;
     }
     if mods == sc::MOD_SHIFT && vk == 0x2E && !paths.is_empty() && !in_zip() {
-        // permanent delete: ask first (like Explorer), then background, multi-threaded, so a huge folder never freezes the UI
-        let title = t!("Удаление файлов", "Delete File", ja: "ファイルの削除", pt: "Excluir arquivo", zh: "删除文件", es: "Eliminar archivo", de: "Datei löschen", fr: "Supprimer le fichier", tr: "Dosyayı sil", tw: "刪除檔案", ko: "파일 삭제", uk: "Видалення файлу");
-        let prompt = if paths.len() == 1 {
-            let name = paths[0].file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
-            tf!("Вы действительно хотите безвозвратно удалить «{}»?", "Are you sure you want to permanently delete \"{}\"?", ja: "「{}」を完全に削除してもよろしいですか?", pt: "Tem certeza de que deseja excluir \"{}\" permanentemente?", zh: "确实要永久删除“{}”吗？", es: "¿Seguro que quieres eliminar \"{}\" de forma permanente?", de: "Möchten Sie \"{}\" wirklich endgültig löschen?", fr: "Voulez-vous vraiment supprimer définitivement « {} » ?", tr: "\"{}\" öğesini kalıcı olarak silmek istediğinizden emin misiniz?", tw: "確定要永久刪除「{}」嗎？", ko: "\"{}\"을(를) 영구적으로 삭제하시겠습니까?", uk: "Ви дійсно хочете назавжди видалити «{}»?", name)
-        } else {
-            tf!("Вы действительно хотите безвозвратно удалить эти элементы ({})?", "Are you sure you want to permanently delete these {} items?", ja: "これらの {} 個の項目を完全に削除してもよろしいですか?", pt: "Tem certeza de que deseja excluir estes {} itens permanentemente?", zh: "确定要永久删除这 {} 个项目吗？", es: "¿Seguro que quieres eliminar estos {} elementos de forma permanente?", de: "Möchten Sie diese {} Elemente wirklich endgültig löschen?", fr: "Voulez-vous vraiment supprimer définitivement ces {} éléments ?", tr: "Bu {} öğeyi kalıcı olarak silmek istediğinizden emin misiniz?", tw: "確定要永久刪除這 {} 個項目嗎？", ko: "이 {}개 항목을 영구적으로 삭제하시겠습니까?", uk: "Ви дійсно хочете назавжди видалити ці елементи ({})?", paths.len())
-        };
-        if MessageBoxW(h, w(&prompt).as_ptr(), w(title).as_ptr(), MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2) == IDYES {
-            if paths.iter().all(|p| p.has_root() && exact::symlink_metadata(p).is_ok()) {
-                if !jobs::delete(h as isize, paths.clone()) { crate::undo::warn_busy(h); }
-            } else if matches!(sh::fileop(h, sh::Op::Erase, &paths, &dir), sh::Outcome::Done) {
-                record_unsupported();
-            }
-            after_job(h);
-        }
+        erase(h, &paths, &dir);
         return true;
     }
+    if vk == 0x09 && mods & !sc::MOD_SHIFT == 0 && split::on() { return split::action(h, Action::ExplorerOtherPane); } // Tab
     if mods == 0 && vk == 0x5D && !desk() {
         unsafe { keyboard_menu(h, list) };
         return true;

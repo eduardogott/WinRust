@@ -75,6 +75,16 @@ pub unsafe fn fit_browser_columns(list: HWND) {
     if cr.right > 0 { fit_browser_columns_w(list, cr.right); }
 }
 
+/// Beside a second pane the list is narrow: whole columns are worth more than three cut ones. Of date, type and size the
+/// type goes first, then the date, until the rest fit into `room`.
+pub(crate) fn kept_columns(room: i32, mut want: [i32; 3], mut min: [i32; 3]) -> ([i32; 3], [i32; 3]) {
+    for k in [1, 0, 2] {
+        if min.iter().sum::<i32>() <= room { break; }
+        (want[k], min[k]) = (0, 0);
+    }
+    (want, min)
+}
+
 pub(crate) unsafe fn fit_browser_columns_w(list: HWND, client_width: i32) {
     if client_width <= 0 { return; } // not sized yet: the columns wait for the first WM_SIZE
     let (mut want, mut min) = (COL_W.with(|c| c.get()), COL_MIN.with(|c| c.get()));
@@ -82,7 +92,9 @@ pub(crate) unsafe fn fit_browser_columns_w(list: HWND, client_width: i32) {
         want = [1, 2, 3].map(|k| SendMessageW(list, LVM_GETCOLUMNWIDTH, k, 0) as i32);
         min = want;
     }
-    let widths = column_widths(columns_right(client_width), want, min, sc(200));
+    let (room, mut name) = (columns_right(client_width), sc(200));
+    if crate::split::on() { name = sc(170); (want, min) = kept_columns(room - name, want, min); }
+    let widths = column_widths(room, want, min, name);
     let cur: [i32; 4] = [0, 1, 2, 3].map(|k| SendMessageW(list, LVM_GETCOLUMNWIDTH, k, 0) as i32);
     if widths == cur { return; }
     // all changed widths at once, then one complete repaint: a drag or a folder-size arrival never paints a column

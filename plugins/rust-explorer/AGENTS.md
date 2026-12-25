@@ -46,6 +46,7 @@ The file manager, Recycle Bin and desktop. `main.rs` wires modules, re-exports s
 | `share/` | Windows share dialog integration. |
 | `shellwin.rs` | Makes the file manager findable as a shell window (`SHOpenFolderAndSelectItems`). |
 | `slideshow.rs` | Windows' desktop slideshow (`slideshow.ini`, `Desktop Slideshow` key), moved on by a background thread while Explorer is not the shell (#1934). |
+| `split/` | "Split view", a second pane with a folder of its own beside the list: `mod.rs` (state, `current()`, width), `window.rs` (its frame, path and divider), `list.rs` (rows, notifications), `read.rs` (reader thread, trail, order), `keys.rs` (shortcuts, menus), `send.rs` (copy / move to the other pane), `nameask.rs` (rename box). The window's `State` and its icon / picture / search / size workers know nothing of it. |
 | `startup.rs` | the command line and handing a folder to an open window. |
 | `state.rs` | shared types (`Row`, `Hist`, `Tab`, `State`), constants (`MENU_*`, `BIN`) and TLS state. |
 | `thumbq.rs` | which picture of a folder is made next: on-screen rows first (pure, tested). |

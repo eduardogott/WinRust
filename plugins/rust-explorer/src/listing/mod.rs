@@ -13,6 +13,7 @@ mod rows;
 mod select;
 
 use super::*;
+pub(super) use folder_path::normalize;
 pub(super) use group::{
     bucket, bucket_refresh, group_titles, insert_headers, number_types, sort_and_regroup, toggle_collapse,
     toggle_icon_group,
@@ -23,7 +24,7 @@ pub(super) use load::{icon_groups_changed, load, sync_group_state};
 pub(super) use reader::{Answer, answered, go, refresh_if_changed, reopen};
 pub(super) use rows::{
     calc_dir_folder_sizes, changed_at, date_text, desk_rows_changed, folder_names_for,
-    maybe_auto_calc_folder_sizes, resort_by_size, size_text,
+    maybe_auto_calc_folder_sizes, pane_rows, resort_by_size, rows_differ, size_text,
     type_text,
 };
 pub(super) use select::{apply_selection, list_view, reload, select_paths, selected, set_selection};

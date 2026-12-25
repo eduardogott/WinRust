@@ -57,6 +57,7 @@ pub(crate) unsafe fn bg_menu(h: HWND, at: Option<POINT>) {
             menu::submenu(m, "\u{E890}", viewmode::title(), views);
         }
         menu::submenu(m, "\u{E8CB}", t!("Сортировка", "Sort by", ja: "並べ替え", pt: "Classificar por", zh: "排序方式", es: "Ordenar por", de: "Sortieren nach", fr: "Trier par", tr: "Sırala", tw: "排序方式", uk: "Сортування"), sort);
+        menu::item(m, 65, "\u{E89A}", split::label(), split::on());
         menu::item(m, 15, "\u{E91B}", t!("Предпросмотр при наведении", "Preview on hover", ja: "ポイントしてプレビュー", pt: "Pré-visualizar ao passar o mouse", zh: "悬停预览", es: "Vista previa al pasar el ratón", de: "Vorschau beim Zeigen", fr: "Aperçu au survol", tr: "Üzerine gelince önizle", tw: "滑鼠游標停留時預覽", uk: "Попередній перегляд при наведенні"), !preview::off_marker().exists());
         // the same switch as Ctrl+H, here because nobody finds the shortcut (#264)
         menu::item(m, 16, "\u{E7B3}", t!("Скрытые элементы", "Hidden items", ja: "隠しファイル", pt: "Itens ocultos", zh: "隐藏的项目", es: "Elementos ocultos", de: "Ausgeblendete Elemente", fr: "Éléments masqués", tr: "Gizli öğeler", tw: "隱藏的項目", uk: "Приховані елементи"), SHOW_HIDDEN.load(Relaxed));
@@ -146,6 +147,7 @@ pub(crate) unsafe fn bg_menu(h: HWND, at: Option<POINT>) {
         63 => return ask_delete::flip(),
         57 => return flip_marker(&full_menu_marker()),
         64 => return switch_folder_program(h),
+        65 => return split::toggle(h),
         16 => toggle_show_hidden(), // the reload below lists them
         17 => open_cmd(&dir),
         33 | 34 => return open_admin(h, &dir, id == 34),

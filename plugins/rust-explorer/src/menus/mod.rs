@@ -37,8 +37,7 @@ pub(super) fn zip_menu(h: HWND, paths: &[PathBuf]) {
     let Some((arc, names)) = zip_names(paths) else { return };
     match id {
         1 => if let [p] = paths {
-            let is_dir = ST.with_borrow(|st| st.rows.iter().any(|r| r.dir && crate::exact::row_path(&st.dir, &r.name) == *p));
-            unsafe { activate(h, p.clone(), is_dir) };
+            unsafe { split::open_row(h, p) };
         },
         2 => match materialize(&arc, &names) {
             Ok(v) => { let _ = sh::clip_set(h, &v, false); }
@@ -92,6 +91,8 @@ pub(super) fn quick_menu(h: HWND, paths: &[PathBuf], extra: &[(u32, &str)], shor
         if shortcut { add(MENU_SHORTCUT, "\u{E71B}", create_shortcut_label()); } // Windows' own is in the long menu only (#1888)
         reuse(MENU_RENAME, "\u{E8AC}");
         reuse(MENU_RENAME_MANY, "\u{E8AC}");
+        reuse(MENU_COPY_OTHER, "\u{E8C8}");
+        reuse(MENU_MOVE_OTHER, "\u{E8DE}");
         add(MENU_DELETE, "\u{E74D}", t!("Удалить", "Delete", ja: "削除", pt: "Excluir", zh: "删除", es: "Eliminar", de: "Löschen", fr: "Supprimer", tr: "Sil", tw: "刪除", uk: "Видалити"));
         menu::sep(m);
         reuse(MENU_EXTRACT, "\u{E896}");
@@ -158,7 +159,7 @@ pub(super) fn item_menu(h: HWND, dir: &Path, paths: &[PathBuf], at: Option<POINT
     if !paths.is_empty() && code().is_some() && (paths.len() == 1 || paths.iter().all(|p| p.is_file())) {
         extra.insert(1, (MENU_CODE, code_label()));
     }
-    let searching = ui::searching();
+    let searching = ui::searching() && !split::current();
     let own = paths.first().map_or(dir, |p| item_folder(dir, p, searching));
     let here = match paths { [p] if p.is_dir() => p.as_path(), _ => own };
     if console_dir(here) {
@@ -173,11 +174,12 @@ pub(super) fn item_menu(h: HWND, dir: &Path, paths: &[PathBuf], at: Option<POINT
     // the shell menu has no Rename here (it needs the shell's own folder view to answer it): the same edit box as F2
     if paths.len() == 1 { extra.push((MENU_RENAME, t!("Переименовать", "Rename", ja: "名前の変更", pt: "Renomear", zh: "重命名", es: "Cambiar nombre", de: "Umbenennen", fr: "Renommer", tr: "Yeniden adlandır", tw: "重新命名", ko: "이름 바꾸기", uk: "Перейменувати"))); }
     if batch::can(dir, paths) { extra.push((MENU_RENAME_MANY, batch::label())); }
+    if split::on() { extra.extend([(MENU_COPY_OTHER, split::copy_label()), (MENU_MOVE_OTHER, split::move_label())]); }
     // the shell's "Set as desktop background" needs Explorer's own verb handler (#571)
     if let [p] = paths { if is_wallpaper_image(p) { extra.push((MENU_WALLPAPER, t!("Сделать фоновым изображением рабочего стола", "Set as desktop background", ja: "デスクトップの背景に設定", pt: "Definir como plano de fundo da área de trabalho", zh: "设置为桌面背景", es: "Establecer como fondo de escritorio", de: "Als Desktophintergrund festlegen", fr: "Choisir comme arrière-plan du Bureau", tr: "Masaüstü arka planı olarak ayarla", tw: "設定為桌面背景", uk: "Зробити фоновим зображенням робочого стола"))); } }
     let pin = match paths { [path] => ui::pin_action(path), _ => None };
     if let Some(action) = pin { extra.push((MENU_PIN, action.label())); }
-    if can_calc_folder_sizes(dir) && ST.with_borrow(|st| !folder_names_for(dir, &st.rows, paths).is_empty()) {
+    if can_calc_folder_sizes(dir) && ST.with_borrow(|st| st.dir == dir && !folder_names_for(dir, &st.rows, paths).is_empty()) {
         extra.push((MENU_CALC_SIZE, calc_size_label()));
     }
     if matches!(paths, [p] if p.is_file()) { extra.push((MENU_CHECKSUM, checksum::label())); }
@@ -205,7 +207,7 @@ pub(super) fn item_menu(h: HWND, dir: &Path, paths: &[PathBuf], at: Option<POINT
         }
     };
     match picked {
-        Ok(sh::MenuChoice::Custom(MENU_OPEN)) => for p in paths { unsafe { activate(h, p.clone(), p.is_dir()) } },
+        Ok(sh::MenuChoice::Custom(MENU_OPEN)) => for p in paths { unsafe { split::open_row(h, p) } },
         Ok(sh::MenuChoice::Custom(MENU_OPEN_TAB)) => if let [p] = paths { tab_open(p.clone()); },
         Ok(sh::MenuChoice::Custom(MENU_OPEN_WITH)) => openwith::open_with(h, &paths[0]),
         Ok(sh::MenuChoice::Custom(MENU_RUNAS)) => run_verb(h, &paths[0], "runas"),
@@ -245,6 +247,7 @@ pub(super) fn item_menu(h: HWND, dir: &Path, paths: &[PathBuf], at: Option<POINT
         Ok(sh::MenuChoice::Custom(MENU_PIN)) => { if let Some(action) = pin { edit_pin(h, &paths[0], action); } }
         Ok(sh::MenuChoice::Custom(MENU_RENAME)) | Ok(sh::MenuChoice::Rename) => batch::rename_in_row(),
         Ok(sh::MenuChoice::Custom(MENU_RENAME_MANY)) => batch::start(h, paths.to_vec()),
+        Ok(sh::MenuChoice::Custom(id @ (MENU_COPY_OTHER | MENU_MOVE_OTHER))) => split::send(h, paths, id == MENU_MOVE_OTHER),
         Ok(sh::MenuChoice::Custom(MENU_ZIP)) => {
             let base = if paths.len() == 1 { paths[0].file_stem().unwrap_or_default().to_string_lossy().into_owned() } else { own.file_name().map_or("Archive".into(), |n| n.to_string_lossy().into_owned()) };
             let dest = jobs::free_name(own, &format!("{base}.zip"), false);

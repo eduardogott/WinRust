@@ -74,7 +74,7 @@ pub(crate) fn finish_move(h: HWND) {
         Err(_) => record_unsupported(),
     }
     if job.close { unsafe { PostMessageW(h, WM_CLOSE, 0, 0) }; }
-    else if cur_dir() == job.dest { after_job(h); }
+    else if cur_dir() == job.dest || split::on() { after_job(h); }
 }
 
 /// Pastes that arrived while a job was running: one job at a time (see `paste`).
@@ -108,6 +108,11 @@ pub(crate) fn paste(h: HWND, dir: &PathBuf) {
         }
         return;
     };
+    transfer(h, paths, dir, cut, clipboard);
+}
+
+/// Copies or moves `paths` into `dir`; `clipboard`: the state of the clipboard they came from, 0 when it was not that.
+pub(crate) fn transfer(h: HWND, paths: Vec<PathBuf>, dir: &PathBuf, cut: bool, clipboard: u32) {
     // A plain rename finishes faster on the calling thread. Only a taken folder
     // name can turn this local move into a recursive shell merge.
     if cut && folder_merge(&paths, dir) {

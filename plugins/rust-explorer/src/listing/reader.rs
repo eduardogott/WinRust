@@ -96,6 +96,7 @@ fn opened(h: HWND, o: Opened) {
 // shortcut: network folders (a dead share would hold the reader for minutes) and FAT drives (no folder times) still need F5
 pub(crate) unsafe fn refresh_if_changed(h: HWND) { unsafe {
     static BUSY: AtomicBool = AtomicBool::new(false);
+    split::poll(h);
     // a running copy / move / delete already owns the disks and reloads the list when it posts WM_JOB
     if RENAMING.load(Relaxed) || jobs::busy() { return; }
     let (list, dir) = ST.with_borrow(|st| (st.list, st.dir.clone()));

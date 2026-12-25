@@ -162,6 +162,10 @@ actions! {
     ExplorerForward, "explorer.forward", Explorer, false, (A, 0x27), ("Вперёд", "Forward", "進む", "Avançar", "前进", "下一頁", "Уперед", "Adelante");
     ExplorerProperties, "explorer.properties", Explorer, false, (A, 0x0D), ("Свойства", "Properties", "プロパティ", "Propriedades", "属性", "內容", "Властивості", "Propiedades");
     ExplorerFullscreen, "explorer.fullscreen", Explorer, false, (0, 0x7A), ("Во весь экран", "Fullscreen", "全画面表示", "Tela cheia", "全屏", "全螢幕", "На весь екран", "Pantalla completa");
+    ExplorerSplit, "explorer.split", Explorer, false, (C | S, 0x44), ("Две панели", "Split view", "分割表示", "Exibição dividida", "双窗格视图", "雙窗格檢視", "Дві панелі", "Vista dividida");
+    ExplorerOtherPane, "explorer.other_pane", Explorer, false, (0, 0x75), ("Перейти в другую панель", "Switch to the other pane", "もう一方のウィンドウへ移動", "Ir para o outro painel", "切换到另一个窗格", "切換到另一個窗格", "Перейти в іншу панель", "Ir al otro panel");
+    ExplorerCopyOther, "explorer.copy_other", Explorer, false, (C, 0x74), ("Копировать в другую панель", "Copy to the other pane", "もう一方のウィンドウにコピー", "Copiar para o outro painel", "复制到另一个窗格", "複製到另一個窗格", "Копіювати в іншу панель", "Copiar al otro panel");
+    ExplorerMoveOther, "explorer.move_other", Explorer, false, (C, 0x75), ("Переместить в другую панель", "Move to the other pane", "もう一方のウィンドウに移動", "Mover para o outro painel", "移动到另一个窗格", "移動到另一個窗格", "Перемістити в іншу панель", "Mover al otro panel");
     TaskmgrToggle, "taskmgr.toggle", TaskMgr, true, (C | A, 0x54), ("Показать диспетчер задач", "Show the task manager", "タスクマネージャーを表示", "Mostrar gerenciador de tarefas", "唤起任务管理器", "顯示工作管理員", "Показати диспетчер завдань", "Mostrar el administrador de tareas");
     TaskmgrSearch, "taskmgr.search", TaskMgr, false, (C, 0x46), ("Поиск процесса", "Search", "プロセス検索", "Pesquisar processo", "搜索进程", "搜尋處理程序", "Пошук процесу", "Buscar proceso");
     TaskmgrEndTask, "taskmgr.end_task", TaskMgr, false, (0, 0x2E), ("Снять задачу", "End task", "タスクの終了", "Finalizar tarefa", "结束任务", "結束工作", "Зняти завдання", "Finalizar tarea");

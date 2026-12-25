@@ -145,12 +145,13 @@ pub(crate) unsafe fn paint_chrome(hwnd: HWND) {
         if enabled { glow(dc, k, r, pal().bg, pal().hover, sc(8), hot == k); }
         text(dc, g, r, if enabled { pal().text } else { off() }, DT_CENTER);
     }
-    // the details pane toggle: lit while the pane is shown
-    let side_on = crate::details::enabled();
-    let side_base = if side_on { mix(pal().bg, pal().accent, 0.16) } else { pal().bg };
-    if side_on { fill(dc, l.side, side_base, sc(8)); }
-    glow(dc, SIDE, l.side, side_base, pal().hover, sc(8), hot == SIDE);
-    text(dc, "\u{E946}", l.side, if side_on { pal().accent } else { pal().text }, DT_CENTER);
+    // the details pane's and the second pane's toggles: lit while the pane is shown
+    for (k, r, g, on) in [(SIDE, l.side, "\u{E946}", crate::details::enabled()), (SPLIT, l.split, "\u{E89A}", crate::split::on())] {
+        let base = if on { mix(pal().bg, pal().accent, 0.16) } else { pal().bg };
+        if on { fill(dc, r, base, sc(8)); }
+        glow(dc, k, r, base, pal().hover, sc(8), hot == k);
+        text(dc, g, r, if on { pal().accent } else { pal().text }, DT_CENTER);
+    }
 
     // New button with its drop-down chevron
     if l.new.right > l.new.left {

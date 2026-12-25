@@ -52,6 +52,7 @@ pub unsafe fn restyle(h: HWND) {
             if ST.with_borrow(|s| s.grouped_icons) { thumb_spacing(glist); fit_group_metrics(glist); InvalidateRect(glist, ptr::null(), 0); }
         }
     }
+    crate::split::restyle();
     for f in [a, b].into_iter().filter(|&f| f != 0) {
         DeleteObject(f as HGDIOBJ);
     }
@@ -124,6 +125,12 @@ unsafe extern "system" fn hdr_sub(h: HWND, m: u32, wp: WPARAM, lp: LPARAM, _id: 
 }
 
 pub(crate) fn style_list_with_font(list: HWND, body: isize) {
+    list_look(list, body);
+    unsafe { SetWindowSubclass(list, Some(list_sub), 1, 0) }; // paints the column header (the theme alone leaves it dim)
+}
+
+/// Theme, colours, font and row height of a list. Who paints its header is up to the caller.
+pub(crate) fn list_look(list: HWND, body: isize) {
     unsafe {
         let light = winrust_common::style::style().light(); // the dark scrollbar theme on a light list was #547
         SetWindowTheme(list, w(if light { "Explorer" } else { "DarkMode_Explorer" }).as_ptr(), ptr::null());
@@ -132,6 +139,5 @@ pub(crate) fn style_list_with_font(list: HWND, body: isize) {
         for (m, c) in [(LVM_SETBKCOLOR, listbg()), (LVM_SETTEXTBKCOLOR, listbg()), (LVM_SETTEXTCOLOR, pal().text)] { SendMessageW(list, m, 0, c as isize); }
         SendMessageW(list, WM_SETFONT, body as usize, 1);
         row_height(list, SendMessageW(list, LVM_GETVIEW, 0, 0) == LV_VIEW_DETAILS as isize);
-        SetWindowSubclass(list, Some(list_sub), 1, 0); // paints the column header (the theme alone leaves it dim)
     }
 }

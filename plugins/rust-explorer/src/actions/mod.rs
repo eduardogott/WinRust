@@ -56,7 +56,12 @@ pub(super) fn new_text_name() -> &'static str { t!("Новый текстовы�
 
 /// True when the current view can get new items: a real folder (not This PC, an archive, a phone or the Recycle Bin) and not search results.
 pub(super) fn can_create(dir: &Path) -> bool {
-    !ui::searching() && !this_pc(dir) && !is_bin(dir) && zipx::split_zip(dir).is_none() && !sh::is_portable(&dir.to_path_buf())
+    (split::current() || !ui::searching()) && can_create_in(dir)
+}
+
+/// The same for a folder, whatever the first pane shows.
+pub(super) fn can_create_in(dir: &Path) -> bool {
+    !this_pc(dir) && !is_bin(dir) && zipx::split_zip(dir).is_none() && !sh::is_portable(&dir.to_path_buf())
 }
 
 /// The name a new item gets on try `n`: "New folder", "New folder (2)", ...; a file keeps its extension.
@@ -129,6 +134,7 @@ pub(super) fn create_entry(h: HWND, dir: &PathBuf, folder: bool) {
 /// After the reload that shows it: selects the new entry `name` and opens the name box on it, as Explorer does.
 pub(super) fn rename_new(name: Option<String>) {
     let Some(name) = name else { return };
+    if split::current() { return split::made(name); }
     select_row(&name);
     let (list, i) = ST.with_borrow(|st| (st.list, st.rows.iter().position(|r| r.name.eq_ignore_ascii_case(&name))));
     if let Some(i) = i { unsafe { SetFocus(list); } put(list, LVM_EDITLABELW, i, 0); }
@@ -211,6 +217,11 @@ pub(super) enum ZipOpen { Shell, NewWindow, Viewer }
 
 pub(super) fn zip_open(desktop: bool, default_app: bool) -> ZipOpen {
     if default_app { ZipOpen::Shell } else if desktop { ZipOpen::NewWindow } else { ZipOpen::Viewer }
+}
+
+/// A file that opens like a folder in this program, not in another one.
+pub(super) fn opens_as_folder(p: &Path) -> bool {
+    p.extension().is_some_and(|e| e.eq_ignore_ascii_case("zip")) && zip_open(false, zip_default_app()) == ZipOpen::Viewer && p.is_file()
 }
 
 /// Enter / double click on a row.

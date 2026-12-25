@@ -40,6 +40,7 @@ pub unsafe fn refresh() {
     let (set, cut) = now.map_or((HashSet::new(), false), |(paths, cut)| (paths.iter().map(|p| key(p)).collect(), cut));
     let changed = CLIP.with_borrow_mut(|c| if *c != (set.clone(), cut) { *c = (set, cut); true } else { false });
     if !changed { return; }
+    split::redraw();
     let list = ST.with_borrow(|st| st.list);
     if list.is_null() { return; }
     if desk() { desk_alpha::request_render(list); } else { InvalidateRect(list, ptr::null(), 0); }

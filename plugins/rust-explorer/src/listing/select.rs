@@ -35,7 +35,7 @@ pub(crate) fn small_columns(list: HWND) {
     BUSY.set(false);
 }
 
-pub(crate) fn reload(h: HWND) { load(h, cur_dir()); }
+pub(crate) fn reload(h: HWND) { split::refresh(); load(h, cur_dir()); }
 
 /// (list, current dir, full paths of the selected rows)
 pub(crate) fn selected() -> (HWND, PathBuf, Vec<PathBuf>) {
