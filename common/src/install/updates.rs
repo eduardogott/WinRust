@@ -284,7 +284,7 @@ pub fn is_fullscreen_or_busy() -> bool {
 
 /// The button that brings the version before the last update back.
 pub fn go_back_label(from: &str) -> String {
-    tf!("Вернуться к {from}", "Go back to {from}", ja: "{from} に戻す", pt: "Voltar à {from}", zh: "回到 {from}", es: "Volver a {from}", de: "Zurück zu {from}", fr: "Revenir à {from}", tr: "{from} sürümüne dön", tw: "回到 {from}", uk: "Повернутися до {from}")
+    tf!("Вернуться к {from}", "Go back to {from}", ja: "{from} に戻す", pt: "Voltar à {from}", zh: "回到 {from}", es: "Volver a {from}", de: "Zurück zu {from}", fr: "Revenir à {from}", tr: "{from} sürümüne dön", tw: "回到 {from}", ko: "{from}(으)로 되돌리기", uk: "Повернутися до {from}")
 }
 
 /// The question before going back.

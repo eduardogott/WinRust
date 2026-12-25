@@ -105,6 +105,8 @@ Si l’UAC demande le mot de passe **d’un autre administrateur**, les paramèt
 
 **Mises à jour automatiques :** après la première installation, une tâche planifiée `WinRust-update` (exécutée en tant que SYSTEM, sans demande UAC) vérifie la dernière version au démarrage puis une fois par heure. Elle télécharge le nouveau `WinRust.exe` (et tout programme publié séparément avec une version), puis vérifie chaque fichier à l’aide du manifeste signé avec la clé du projet ; une version altérée ou non signée est refusée. Le nouveau `WinRust.exe` remplace ensuite les programmes installés qui diffèrent de ceux qu’il contient. Seuls les fichiers déjà installés sont remplacés. Un programme en cours d’exécution adopte la nouvelle version à son prochain démarrage (ouverture de session ou redémarrage). Journal : `%ProgramData%\plugin-launcher\install.log` (lignes `autoupdate:`). Pour désactiver cette fonction, désactivez la tâche `WinRust-update` dans le Planificateur de tâches ; **Remove WinRust** la supprime.
 
+**Revenir en arrière :** WinRust conserve les programmes tels qu’ils étaient avant la dernière mise à jour. Si la nouvelle version se comporte mal, cliquez sur **Revenir à v…** dans Paramètres, mises à jour de WinRust, dans la fenêtre de l’installateur ou dans WinRust Updater. Cette version n’est réinstallée que si vous mettez à jour vous-même ou qu’une plus récente paraît.
+
 **Mise à jour manuelle :** téléchargez le nouveau `WinRust.exe` depuis la page des versions, exécutez-le en tant qu’administrateur et cliquez sur **Update…** sur la première page : tous les composants installés sont cochés, décochez ceux qui doivent rester tels quels puis cliquez sur **Update**. Vos paramètres et les valeurs Windows d’origine sauvegardées sont conservés.
 
 L’installateur est en anglais. Le menu déroulant de langue se trouve dans son coin : English, Русский, 日本語, Português (Brasil), 简体中文, Čeština, Español, Deutsch, Français, Türkçe, 繁體中文（台灣）, 한국어, Українська (un texte non traduit s’affiche en anglais). La même liste se trouve derrière l’engrenage de la barre (**Bar settings → Language**) et sur la page Personnalisation de rust-settings (**Interface language**). Le choix est enregistré dans `%ProgramData%\WinRust\lang.txt` (`en`, `ru`, `ja`, `pt`, `zh`, `cs`, `es`, `de`, `fr`, `tr`, `zh-TW`, `ko`, `uk`) ; tous les programmes WinRust en cours adoptent la langue en moins d’une seconde, sans redémarrage. Les fenêtres qui construisent certains textes à leur ouverture (menus ou en-têtes de colonnes, par exemple) les affichent dans la nouvelle langue la prochaine fois qu’elles sont ouvertes.
@@ -366,6 +368,7 @@ plugin-launcher install <plugin>... --yes (un ou plusieurs noms, ou `all` pour l
 plugin-launcher install <plugin>...|all --dry-run --json
 plugin-launcher update <plugin>|all        (réinstalle depuis payload\ dans une compilation cargo target\release)
 plugin-launcher uninstall <plugin>
+plugin-launcher previous --yes           (revenir à la version d’avant la dernière mise à jour)
 plugin-launcher rollback --yes           (tout supprimer)
 plugin-launcher try [minutes]            (barre pendant 15 min depuis un dossier temporaire, puis retour à l’état initial)
 plugin-launcher autoupdate               (vérification immédiate : commande exécutée par la tâche WinRust-update)

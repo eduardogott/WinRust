@@ -108,6 +108,8 @@ If UAC asks for **another administrator's** password, the per-user settings (sta
 
 **Automatic updates:** after the first install, a `WinRust-update` scheduled task (runs as SYSTEM, no UAC prompt) checks the latest release at boot and once an hour. It downloads the new `WinRust.exe` (and any program a release ships on its own), checks each file against a manifest signed with the project's key (a tampered or unsigned release is refused); the new `WinRust.exe` then replaces the installed programs that differ from the ones it carries. Only files that are already installed are replaced. A running program switches to the new version the next time it starts (sign-in or reboot). Log: `%ProgramData%\plugin-launcher\install.log` (`autoupdate:` lines). To turn it off, disable the `WinRust-update` task in Task Scheduler; **Remove WinRust** deletes it.
 
+**Go back:** WinRust keeps the programs as they were before the last update. If the new version misbehaves, press **Go back to v…** in Settings, WinRust Updates, in the installer window or in WinRust Updater. That version is not installed again until you update by hand or a newer one is out.
+
 **Manual update:** download the new `WinRust.exe` from the releases page, run it as administrator and press **Update…** on the first page (shown when at least one installed component differs from the installer): components that differ are ticked, untick what should stay as it is and press **Update**. Your settings and the saved original Windows values stay.
 
 The installer is in English. Its corner holds a language drop-down — English, Русский, 日本語, Português (Brasil), 简体中文, Čeština, Español, Deutsch, Français, Türkçe, 繁體中文（台灣）, 한국어, Українська (a text without a translation shows in English); the same list sits behind the gear on the bar (**Bar settings → Language**), and rust-settings has it on its Personalization page (**Interface language**). The choice is stored in `%ProgramData%\WinRust\lang.txt` (`en`, `ru`, `ja`, `pt`, `zh`, `cs`, `es`, `de`, `fr`, `tr`, `zh-TW`, `ko`, `uk`); every running WinRust program switches within a second, no restart needed (a window that builds some texts when it opens, such as menus or column headers, shows those in the new language the next time it opens).
@@ -369,6 +371,7 @@ plugin-launcher install <plugin>... --yes (one or more names, or `all` for the d
 plugin-launcher install <plugin>...|all --dry-run --json
 plugin-launcher update <plugin>|all        (reinstall from payload\ in a cargo target\release build)
 plugin-launcher uninstall <plugin>
+plugin-launcher previous --yes           (go back to the version before the last update)
 plugin-launcher rollback --yes           (remove everything)
 plugin-launcher try [minutes]            (the bar for 15 min from a temporary folder, then everything as it was)
 plugin-launcher autoupdate               (one update check now: what the WinRust-update task runs)

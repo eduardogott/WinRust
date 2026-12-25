@@ -105,6 +105,8 @@ Windows 搜尋是可選項：在精簡過的 Windows 上（例如已移除 Windo
 
 **自動更新：** 首次安裝後，排程工作 `WinRust-update`（以 SYSTEM 執行，不彈 UAC）會在開機時和每小時一次檢查最新版本。它下載新的 `WinRust.exe`（以及版本單獨附帶的程式），以專案金鑰簽署的清單逐一驗證檔案（遭竄改或未簽署的版本會被拒絕）；然後新的 `WinRust.exe` 會替換與其內建版本不同的已安裝程式。只替換已經安裝過的檔案。正在執行的程式會在下次啟動（重新登入或重新開機）時更新至新版本。日誌：`%ProgramData%\plugin-launcher\install.log`（`autoupdate:` 開頭的行）。若要停用，請在「工作排程器」裡停用 `WinRust-update` 任務；**全部移除**會刪除這個任務。
 
+**回到上一個版本：** WinRust 會保留上次更新前的程式。如果新版本有問題，請在「設定」的 WinRust 更新頁面、安裝程式視窗或 WinRust Updater 中按 **回到 v…**。除非您手動更新或有更新的版本發布，否則不會再次安裝該版本。
+
 **手動更新：** 從 releases 頁面下載新的 `WinRust.exe`，以系統管理員身分執行，選要更新或安裝的元件。更新時已安裝的 `rust-explorer` 預設保持勾選。你的設定和儲存下來的 Windows 原始設定值都會保留。
 
 安裝程式開啟時是英文。右上角是語言下拉式選單（English、Русский、日本語、Português (Brasil)、簡體中文、Čeština、Español、Deutsch、Français、Türkçe、繁體中文（台灣）、한국어、Українська（沒有譯文的文字顯示英文）），工作列的齒輪裡也有相同的清單（**工作列設定 → 語言**），rust-settings 的「個人化」頁裡同樣可以切換（**介面語言**）。目前選取的語言會儲存在 `%ProgramData%\WinRust\lang.txt`（`en`、`ru`、`ja`、`pt`、`zh`、`cs`、`es`、`de`、`fr`、`tr`、`zh-TW`、`ko`、`uk`）：所有正在執行的 WinRust 程式都會在一秒內切換，無需重啟（視窗開啟時才產生的部分文字（例如功能表或欄標題），會在下次開啟時換成新語言）。
@@ -361,6 +363,7 @@ plugin-launcher list
 plugin-launcher install <plugin>... --yes (一個或多個名字，或者 `all` 表示預設元件；不帶 --yes 時只輸出警告)
 plugin-launcher update <plugin>|all        (在 cargo target\release 建置中從 payload\ 重新安裝)
 plugin-launcher uninstall <plugin>
+plugin-launcher previous --yes           (回到上次更新前的版本)
 plugin-launcher rollback --yes           (全部移除)
 plugin-launcher try [分鐘]               (從臨時資料夾試用工作列 15 分鐘，之後一切還原原樣)
 plugin-launcher autoupdate               (立刻檢查一次更新：WinRust-update 任務跑的就是它)

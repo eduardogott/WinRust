@@ -55,6 +55,12 @@ picture. `I` or Alt+Enter shows the details, Ctrl+Shift+C copies them.
 - **rs-du:** what the cleaner takes from your own files waits 7 days in a quarantine. `u` in the cleaner or `rs-du --undo`
   brings it back; `rs-du --keep-days 30` changes the time.
 
+## When an update misbehaves
+
+**Go back to v…** in **Settings**, **WinRust Updates** (also in the installer window, in WinRust Updater, and as
+`plugin-launcher previous --yes`) brings back the programs as they were before the last update and restarts them. Your settings
+stay. The version you left is not installed again until you update by hand or a newer one is out.
+
 ## Stored on this PC
 
 **Settings**, **Stored on this PC** lists what WinRust writes down about you: launches, searches, visited folders, logs. Each

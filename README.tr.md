@@ -107,6 +107,8 @@ Kullanıcı Hesabı Denetimi (UAC) **başka bir yöneticinin** parolasını iste
 
 **Otomatik güncellemeler.** İlk kurulumdan sonra `WinRust-update` adlı zamanlanmış görev, SYSTEM hesabıyla UAC istemi göstermeden sistem açılışında ve saatte bir kez son sürümü denetler. Yeni `WinRust.exe` dosyasını ve sürümle ayrıca dağıtılan programları indirir. Her dosyayı proje anahtarıyla imzalanmış dosya listesine göre doğrular. Değiştirilmiş veya imzasız sürümleri reddeder. Yeni `WinRust.exe` yalnızca önceden kurulmuş ve pakettekinden farklı olan dosyaları değiştirir. Açık programlar bir sonraki çalıştırmada, örneğin oturum açıldığında veya bilgisayar yeniden başlatıldığında yeni sürüme geçer. Günlük için `%ProgramData%\plugin-launcher\install.log` dosyasındaki `autoupdate:` satırlarına bakın. Otomatik güncellemeleri kapatmak için Görev Zamanlayıcı’da `WinRust-update` görevini devre dışı bırakın. **WinRust’ı kaldır** seçeneği bu görevi siler.
 
+**Geri dönme.** WinRust, programların son güncellemeden önceki hâlini saklar. Yeni sürüm sorun çıkarırsa Ayarlar’daki WinRust güncellemeleri sayfasında, yükleyici penceresinde veya WinRust Updater’da **v… sürümüne dön** düğmesine basın. Siz elle güncelleyene ya da daha yeni bir sürüm çıkana kadar o sürüm yeniden yüklenmez.
+
 **Elle güncelleme.** Sürümler sayfasından yeni `WinRust.exe` dosyasını indirin, yönetici olarak çalıştırın ve ilk sayfada **Güncelle… (Update…)** düğmesine basın. Düğme, kurulu bileşenlerden en az biri pakettekinden farklıysa görünür. Farklı bileşenler işaretlidir. Değişmesini istemediklerinizin işaretini kaldırıp **Güncelle** düğmesine basın. Ayarlarınız ve Windows’un kaydedilmiş ilk değerleri korunur.
 
 **Dil seçimi.** Kurulum programı İngilizce açılır. Pencerenin köşesindeki açılır menüden **Türkçe** seçebilirsiniz. Desteklenen diller İngilizce, Rusça, Japonca, Brezilya Portekizcesi, Basitleştirilmiş Çince, Çekçe, İspanyolca, Almanca, Fransızca, Türkçe, Geleneksel Çince (Tayvan), Korece ve Ukraynacadır. Çevirisi eksik metinler İngilizce görünür. Aynı listeye çubuktaki dişli simgesinden **Bar settings → Language** (Çubuk ayarları → Dil) veya rust-settings uygulamasında **Kişiselleştirme → Arayüz dili** üzerinden ulaşabilirsiniz.
@@ -481,6 +483,7 @@ plugin-launcher install <plugin>... --yes
 plugin-launcher install <plugin>...|all --dry-run --json
 plugin-launcher update <plugin>|all
 plugin-launcher uninstall <plugin>
+plugin-launcher previous --yes
 plugin-launcher rollback --yes
 plugin-launcher try [minutes]
 plugin-launcher autoupdate
@@ -489,6 +492,7 @@ plugin-launcher autoupdate
 - `install` bir veya daha fazla eklenti adı alır. Varsayılan bileşenler için `all` kullanın. Normal kurulumda `--yes` olmadan yalnızca uyarılar yazdırılır.
 - `update`, Cargo ile oluşturulan `target\release` derlemesinde `payload\` dizininden yeniden kurulum yapar.
 - `rollback --yes` bütün bileşenleri kaldırır.
+- `previous --yes` son güncellemeden önceki sürüme döner.
 - `try` çubuğu geçici klasörden varsayılan olarak 15 dakika çalıştırıp eski düzene döner.
 - `autoupdate`, `WinRust-update` görevinin yaptığı güncelleme denetimini hemen bir kez çalıştırır.
 

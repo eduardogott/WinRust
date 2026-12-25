@@ -46,7 +46,8 @@ parts of Windows. Each program is its own exe; none of them links to another. Th
 4. Updates: a SYSTEM scheduled task runs `WinRust.exe autoupdate watch` every hour (one check, then it exits). It reads the signed manifest of the latest GitHub release,
    downloads only changed exes, and swaps each in by renaming the running one to `.old` (`src/update/`). The repository is
    `repo!` in `common/src/repo.rs`; the public key the signature must match is `WINRUST_UPDATE_KEY` at build time. A build without it takes no
-   released updates. See `docs/releasing.md`.
+   released updates. See `docs/releasing.md`. Before the first file of an update is replaced, all installed programs are copied to
+   `previous\` (`src/update/previous.rs`); `go_back` puts them back and writes `held.txt`, the version the hourly run then skips.
 5. Programs find each other by path (`targets()` in `src/update/mod.rs` lists where each exe lives), by `winrust-common` helpers
    (`launch`, `settings`, `style`) and by the settings under `%ProgramData%\WinRust` and `%APPDATA%\WinRust`.
 6. Language and style are global: the language file is read by every program and a "style changed" window message makes them repaint.
