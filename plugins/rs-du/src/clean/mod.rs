@@ -234,7 +234,7 @@ pub fn clean(recs: &HashMap<u32, Rec>, tot: &HashMap<u32, u64>, drive: char, app
     purge(drive, false);
     let log = env::var_os("LOCALAPPDATA").map(|l| PathBuf::from(l).join("rs-du")).unwrap_or_default();
     let _ = fs::create_dir_all(&log);
-    if !linked(&log) && let Ok(mut f) = fs::File::create(log.join("clean-log.txt")) {
+    if !linked(&log) && winrust_common::records::remember("clean-log") && let Ok(mut f) = fs::File::create(log.join("clean-log.txt")) {
         for (i, _) in items.iter().zip(&sel).filter(|(_, s)| **s) { for p in &i.paths { let _ = writeln!(f, "{}\t{}", i.bytes, p.display()); } }
     }
     let (stamp, mut seq, mut freed, mut held) = (now(), 0, 0u64, 0u64);
@@ -265,7 +265,7 @@ pub fn clean(recs: &HashMap<u32, Rec>, tot: &HashMap<u32, u64>, drive: char, app
         if left > 0 && i.how != How::Quarantine { println!("{}", tf!("частично осталось {} (занято программой или нет прав): {}", "partially left {} (in use by a program or no rights): {}", ja: "{} が残りました (プログラムが使用中、または権限がありません): {}", pt: "{} restaram parcialmente (em uso por um programa ou sem permissão): {}", zh: "部分残留 {}（被程序占用或没有权限）：{}", es: "quedó en parte {} (en uso por un programa o sin permisos): {}", de: "teilweise übrig geblieben: {} (von einem Programm verwendet oder keine Rechte): {}", fr: "{} partiellement conservé (utilisé par un programme ou droits insuffisants) : {}", tr: "{} kısmen kaldı (program kullanıyor veya izin yok): {}", tw: "部分殘留 {}（正被程式使用中或權限不足）：{}", uk: "частково залишилося {} (зайнято програмою або немає прав): {}", human(left), i.label)); }
     }
     println!("{}", tf!("\nОсвобождено: {}. В карантине: {} (место вернётся через {QUAR_DAYS} дней или после rs-du --purge).", "\nFreed: {}. In quarantine: {} (the space returns in {QUAR_DAYS} days or after rs-du --purge).", ja: "\n解放: {}。隔離中: {} ({QUAR_DAYS} 日後、または rs-du --purge の後に容量が戻ります)。", pt: "\nLiberado: {}. Em quarentena: {} (o espaço volta em {QUAR_DAYS} dias ou após rs-du --purge).", zh: "已释放：{}。隔离区中：{}（这部分空间将在 {QUAR_DAYS} 天后或执行 rs-du --purge 后收回）。", es: "\nLiberado: {}. En cuarentena: {} (el espacio vuelve en {QUAR_DAYS} días o tras rs-du --purge).", de: "\nFreigegeben: {}. In Quarantäne: {} (der Platz wird in {QUAR_DAYS} Tagen oder nach rs-du --purge frei).", fr: "\nEspace libéré : {}. En quarantaine : {} (l’espace sera récupéré dans {QUAR_DAYS} jours ou après rs-du --purge).", tr: "\nAçılan alan: {}. Karantinada: {} (alan {QUAR_DAYS} gün sonra veya rs-du --purge ile geri alınır).", tw: "\n已釋放：{}。隔離區中：{}（空間將於 {QUAR_DAYS} 天後或執行 rs-du --purge 後釋出）。", uk: "\nЗвільнено: {}. У карантині: {} (місце повернеться через {QUAR_DAYS} днів або після rs-du --purge).", human(freed), human(held)));
-    println!("{}", tf!("Список: {}", "List: {}", ja: "一覧: {}", pt: "Lista: {}", zh: "列表：{}", es: "Lista: {}", de: "Liste: {}", fr: "Liste : {}", tr: "Liste: {}", tw: "清單：{}", uk: "Список: {}", log.join("clean-log.txt").display()));
+    if log.join("clean-log.txt").exists() { println!("{}", tf!("Список: {}", "List: {}", ja: "一覧: {}", pt: "Lista: {}", zh: "列表：{}", es: "Lista: {}", de: "Liste: {}", fr: "Liste : {}", tr: "Liste: {}", tw: "清單：{}", uk: "Список: {}", log.join("clean-log.txt").display())); }
     if ask { line(t!("Нажмите Enter, чтобы закрыть.", "Press Enter to close.", ja: "Enter キーを押すと閉じます。", pt: "Pressione Enter para fechar.", zh: "按 Enter 关闭。", es: "Pulsa Enter para cerrar.", de: "Drücken Sie Enter zum Schließen.", fr: "Appuyez sur Entrée pour fermer.", tr: "Kapatmak için Enter'a bas.", tw: "按 Enter 鍵關閉。", uk: "Натисніть Enter, щоб закрити.")); }
 }
 

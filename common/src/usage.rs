@@ -82,6 +82,9 @@ fn write_at(path: &Path, counts: &HashMap<String, u32>) -> bool {
 /// Counts one launch of the app called `name`: on top of the file as it is now (the other program may have counted
 /// since), written to a per-process side file and moved over the old one, so a reader never sees half a file.
 pub fn bump(name: &str) {
+    if !crate::records::remember("usage") {
+        return;
+    }
     let mut g = CACHE.lock().unwrap();
     bump_at(g.get_or_insert_with(Cache::default), &file(), name);
 }

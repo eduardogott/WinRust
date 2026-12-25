@@ -21,7 +21,7 @@ pub(super) struct Doc {
 }
 
 pub(super) const SAVE_TIMER: usize = 3;
-pub(super) const WM_SESSION_SYNC: u32 = WM_APP + 22;
+pub(super) const WM_SESSION_SYNC: u32 = winrust_common::records::notepad::WM_SYNC; // Settings sends it too
 
 thread_local! {
     pub(super) static DOCS: RefCell<Vec<Doc>> = const { RefCell::new(Vec::new()) };

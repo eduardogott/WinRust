@@ -7,7 +7,7 @@ mod toast;
 
 use centre::centre_proc;
 use crate::gui::*;
-use history::{history, line, now, split_open};
+use history::{history, line, newest_lines, now, split_open};
 use std::io::Write;
 use toast::toast;
 use winrust_common::{quiet, t};
@@ -18,10 +18,13 @@ pub fn run(args: &[String]) {
         return crate::gui::run(h, &[]);
     };
     let (body, open) = split_open(&args[1..]);
-    if let Some(p) = history() {
+    if let Some(p) = history().filter(|_| winrust_common::records::remember("notifications")) {
         let _ = p.parent().map(std::fs::create_dir_all);
-        if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(p) {
+        if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(&p) {
             let _ = f.write_all(line(&now(), title, &body, open.as_deref()).as_bytes());
+        }
+        if let Some(newest) = std::fs::read(&p).ok().as_deref().and_then(newest_lines) {
+            let _ = winrust_common::style::write_atomic_bytes(&p, newest);
         }
     }
     if !quiet::on() {
@@ -31,7 +34,17 @@ pub fn run(args: &[String]) {
 
 #[cfg(test)]
 mod tests {
-    use super::history::{Entry, entries, line, split_open};
+    use super::history::{Entry, entries, line, newest_lines, split_open};
+
+    #[test]
+    fn a_long_history_loses_its_oldest_lines() {
+        let text = |n: usize| (0..n).map(|i| format!("{i}\n")).collect::<String>();
+        assert_eq!(newest_lines(text(1200).as_bytes()), None, "not rewritten every time");
+        let all = text(1201);
+        let kept = newest_lines(all.as_bytes()).unwrap();
+        assert!(kept.starts_with(b"201\n") && kept.ends_with(b"1200\n"));
+        assert_eq!(kept.iter().filter(|&&b| b == b'\n').count(), 1000);
+    }
 
     #[test]
     fn a_history_line_stays_one_line() {

@@ -26,6 +26,13 @@ pub fn line(time: &str, title: &str, text: &str, open: Option<&str>) -> String {
     format!("{}\t{}\t{}\t{}\n", clean(time), clean(title), clean(text), clean(open.unwrap_or("")))
 }
 
+/// The newest 1000 lines, once there are more than 1200 (so that the file is not rewritten for every notification).
+pub(super) fn newest_lines(text: &[u8]) -> Option<&[u8]> {
+    let ends = || text.iter().enumerate().filter(|(_, b)| **b == b'\n').map(|(i, _)| i + 1);
+    let n = ends().count();
+    (n > 1200).then(|| ends().nth(n - 1001).map(|i| &text[i..])).flatten()
+}
+
 pub(super) fn local() -> SYSTEMTIME {
     let mut t = unsafe { std::mem::zeroed() };
     unsafe { windows_sys::Win32::System::SystemInformation::GetLocalTime(&mut t) };

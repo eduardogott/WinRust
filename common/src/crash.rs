@@ -15,6 +15,7 @@ pub fn log_panics(name: &'static str) {
 
 /// Adds one crash to `file`: for a hook that does more than write.
 pub fn record(file: &Path, what: &dyn std::fmt::Display) {
+    if !crate::records::on("crash") { return }
     if let Some(dir) = file.parent() { let _ = std::fs::create_dir_all(dir); }
     let anew = file.metadata().is_ok_and(|m| m.len() > MAX);
     let Ok(mut f) = std::fs::OpenOptions::new().create(true).write(true).append(!anew).truncate(anew).open(file) else { return };

@@ -162,6 +162,9 @@ fn shown(r: &io::Result<ExitStatus>) -> String {
 }
 
 fn log(line: &str) {
+    if !winrust_common::records::remember("logs") {
+        return;
+    }
     let mut t = unsafe { std::mem::zeroed() };
     unsafe { GetLocalTime(&mut t) };
     if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(crate::data_dir().join("log.txt")) {

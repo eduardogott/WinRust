@@ -108,6 +108,7 @@ pub(crate) fn set_wallpaper() {
 /// Appends a line to %LOCALAPPDATA%\rs-shell\log.txt: a shell has no console, so this is the only way to see what it did.
 pub(crate) fn log(msg: &str) {
     use std::io::Write;
+    if !winrust_common::records::remember("logs") { return }
     let Ok(base) = std::env::var("LOCALAPPDATA") else { return };
     let dir = PathBuf::from(base).join("rs-shell");
     let _ = std::fs::create_dir_all(&dir);

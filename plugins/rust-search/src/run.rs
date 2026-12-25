@@ -86,6 +86,9 @@ pub fn remember_in(list: &mut Vec<String>, line: &str) {
 }
 
 pub fn remember(line: &str) {
+    if !winrust_common::records::remember("run") {
+        return;
+    }
     let mut h = history();
     remember_in(&mut h, line);
     if let Some(f) = history_file() {

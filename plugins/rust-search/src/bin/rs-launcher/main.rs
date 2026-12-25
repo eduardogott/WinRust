@@ -186,6 +186,7 @@ fn main() {
             return;
         }
         load_mods(main);
+        winrust_common::records::keep_tidy();
         run_startups(&st(|s| s.mods.clone()));
         // SearchHost is started by svchost as a packaged app, which ignores the IFEO block the installer sets: end it whenever it appears.
         // Only when the installer's block is present (an uninstalled / unblocked setup must get its search back).

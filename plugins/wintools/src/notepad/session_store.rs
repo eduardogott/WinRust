@@ -5,7 +5,7 @@ use std::fs;
 use std::io::{Error, ErrorKind};
 use std::path::{Path, PathBuf};
 
-const DISABLED_FILE: &str = "disabled.txt";
+const DISABLED_FILE: &str = winrust_common::records::notepad::OFF;
 const MANIFEST_FILE: &str = "session.tsv";
 const HEADER: &str = "v1";
 

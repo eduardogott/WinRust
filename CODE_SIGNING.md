@@ -52,7 +52,7 @@ WinRust programs write down some of what you do, to put frequent things first, r
 | The last 1000 notifications of WinRust programs | wintools | `%LOCALAPPDATA%\WinRust\notifications.tsv` |
 | Notepad's open tabs, with text that was never saved | wintools | `%LOCALAPPDATA%\WinRust\notepad-session` |
 | Registry keys as they were before a delete in the registry editor | wintools | `%LOCALAPPDATA%\WinRust\regedit-backups` |
-| What mods save, and their logs | rs-launcher | `%APPDATA%\WinRust\mods\data`, `%APPDATA%\WinRust\mods\logs` |
+| What mods save (encrypted for mods that may read the clipboard or searches) and their logs. Removing a mod deletes both | rs-launcher | `%APPDATA%\WinRust\mods\data`, `%APPDATA%\WinRust\mods\logs` |
 | Crash reports | all programs | `%LOCALAPPDATA%\WinRust\*-crash.log`, `%APPDATA%\rtaskmgr\crash.log` |
 | Logs of the shell and of the bar's pinned programs | rs-shell, reshell, topbar | `%LOCALAPPDATA%\rs-shell\log.txt`, `%LOCALAPPDATA%\reshell\log.txt`, `%APPDATA%\topbar-taskband\pins.log` |
 | What the last disk cleanup deleted | rs-du | `%LOCALAPPDATA%\rs-du\clean-log.txt`, `clean-log.1.txt` |

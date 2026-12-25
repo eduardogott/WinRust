@@ -9,7 +9,7 @@ use std::{
     collections::HashMap,
     fs,
     os::windows::fs::MetadataExt,
-    path::PathBuf,
+    path::{Path, PathBuf},
     sync::{
         LazyLock, Mutex,
         atomic::{AtomicUsize, Ordering::Relaxed},
@@ -89,7 +89,7 @@ pub fn search(query: &Query, alive: impl Fn() -> bool + Sync, found: impl Fn(&[S
     }
     {
         let mut c = CACHE.lock().unwrap_or_else(|e| e.into_inner());
-        if !c.loaded {
+        if !c.loaded || c.cleared(Cache::file().as_deref()) {
             *c = Cache::load();
         }
     }
@@ -209,6 +209,7 @@ struct Cache {
     files: HashMap<String, ((u64, u64), Vec<u8>)>,
     dirty: bool,
     loaded: bool, // holds what is on disk: only then may it be written back
+    on_disk: bool, // there was a file when it was read or written
 }
 
 impl Cache {
@@ -266,7 +267,12 @@ impl Cache {
     }
 
     fn load() -> Cache {
-        Cache { loaded: true, ..Self::read() }
+        Cache { loaded: true, on_disk: Self::file().is_some_and(|f| f.exists()), ..Self::read() }
+    }
+
+    /// Settings deleted the file since: what is in memory must not bring it back.
+    fn cleared(&self, f: Option<&Path>) -> bool {
+        self.on_disk && f.is_some_and(|f| fs::exists(f).is_ok_and(|there| !there))
     }
 
     fn read() -> Cache {
@@ -274,11 +280,19 @@ impl Cache {
         Self::file().and_then(read).map_or_else(Cache::default, |d| Self::from_bytes(&d))
     }
 
-    /// Temp file and rename: a crash never leaves a torn cache.
     fn save(&mut self) {
-        let (true, Some(f)) = (self.dirty && self.loaded, Self::file()) else { return };
-        if crate::style::write_atomic_bytes(&f, &self.to_bytes()).is_ok() {
-            self.dirty = false;
+        if let Some(f) = Self::file().filter(|_| crate::records::remember("content")) {
+            self.save_to(&f);
+        }
+    }
+
+    /// Temp file and rename: a crash never leaves a torn cache.
+    fn save_to(&mut self, f: &Path) {
+        if self.cleared(Some(f)) {
+            *self = Cache::default();
+        }
+        if self.dirty && self.loaded && crate::style::write_atomic_bytes(f, &self.to_bytes()).is_ok() {
+            (self.dirty, self.on_disk) = (false, true);
         }
     }
 }
@@ -295,6 +309,19 @@ mod tests {
         assert_eq!(parse("text:"), None);
         assert_eq!(parse("text: *.rs"), None);
         assert_eq!(parse("notes"), None);
+    }
+
+    #[test]
+    fn a_cleared_cache_is_not_written_back_from_memory() {
+        let f = std::env::temp_dir().join(format!("winrust-content-{}.bin", std::process::id()));
+        let mut c = Cache { loaded: true, ..Cache::default() };
+        c.put("C:\\a.txt", (1, 1), vec![1]);
+        c.save_to(&f);
+        assert!(f.exists() && !c.cleared(Some(&f)));
+        fs::remove_file(&f).unwrap();
+        c.put("C:\\b.txt", (1, 1), vec![1]);
+        c.save_to(&f);
+        assert!(!f.exists() && c.files.is_empty() && !c.loaded, "read again by the next search");
     }
 
     #[test]

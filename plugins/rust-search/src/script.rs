@@ -96,6 +96,9 @@ impl Ctx {
     }
     /// Appends a line to the mod's log (kept under 256 KB: an old half is dropped).
     pub fn log(&self, line: &str) {
+        if !winrust_common::records::remember("mod-logs") {
+            return;
+        }
         let f = self.log_file();
         let _ = std::fs::create_dir_all(f.parent().unwrap());
         let mut old = std::fs::read_to_string(&f).unwrap_or_default();
