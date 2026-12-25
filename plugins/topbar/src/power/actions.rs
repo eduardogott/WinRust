@@ -6,6 +6,12 @@ fn power_off_marker() -> PathBuf {
 /// The buttons of the pill; none when switched off in the bar's settings (#208), and the pill takes no room then.
 /// The Windows 7 style shows only the touch keyboard here: Restart and Shut down live in Start's shut-down button.
 pub(crate) fn power_keys() -> Vec<i32> {
+    let mut keys = crate::privacy::keys(); // who listens or watches comes first, while it does
+    keys.extend(button_keys());
+    keys
+}
+
+fn button_keys() -> Vec<i32> {
     if win7() {
         return if opt(Opt::Keyboard) != 0 { vec![KEYB] } else { Vec::new() };
     }

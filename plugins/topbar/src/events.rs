@@ -132,7 +132,7 @@ fn hash_windows(wins: &[HWND], mut iconic: impl FnMut(HWND) -> i32, h: &mut impl
 pub(super) unsafe fn view_sig() -> u64 {
     use std::hash::{Hash, Hasher};
     let mut h = std::collections::hash_map::DefaultHasher::new();
-    crate::devbat::list().hash(&mut h);
+    (crate::devbat::list(), privacy::sig()).hash(&mut h);
     BTNS.with_borrow(|buttons| {
         for b in buttons {
             (b.pin, b.icon as usize, &b.title).hash(&mut h);

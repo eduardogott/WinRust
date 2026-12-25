@@ -218,6 +218,14 @@ pub(super) unsafe fn handle_shortcuts(k: &KBDLLHOOKSTRUCT, down0: bool) -> bool 
         }
         return true;
     }
+    // the microphone's mute switch: Core Audio is asked on its own thread, the bar then says what it did
+    if is(Action::BarMicMute) {
+        if first_press(&WIN_HELD, k.vkCode, down0) {
+            eat_win();
+            crate::privacy::toggle(true);
+        }
+        return true;
+    }
     // Win+X: our power-user menu (the one Start's right click opens); Explorer's needs its own taskbar, which is hidden
     if is(Action::BarPowerMenu) {
         if down0 {

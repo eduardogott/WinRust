@@ -68,6 +68,7 @@ The taskbar replacement. `main.rs` declares modules, Win+X tables, and `main`, w
 | `popups.rs` + `popups/` | the small flyout popup and the hover tooltips (`fly_wnd.rs`, `notice.rs`, `notice_draw.rs`, `overflow.rs`, `tip_wnd.rs`, `vol_osd.rs`). |
 | `power.rs` | the power button, its menus and the keys in front of the pins. |
 | `preview_material.rs` | Per-pixel background for the two window preview popups. A normal DWM window, rather than a layered window, kee |
+| `privacy/` | the microphone / camera indicator in the power buttons' pill: `store.rs` reads Windows' notes (pure, tested), `watch.rs` waits for changes, `mic.rs` mutes the default microphones (its own Core Audio thread). |
 | `quick/` | the quick settings states and switches |
 | `quiet.rs` | "Do not disturb": the switch `common::quiet` as the bar sees it. Ask `quiet::on()` before showing anything the user did not ask for. |
 | `rec.rs` | screen recording: the session, its frame and the small window with the time and Stop. Recording tests need an unlocked desktop: `cargo test -p topbar --bin topbar recording_ -- --ignored --test-threads 1` |
