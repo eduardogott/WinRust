@@ -1,5 +1,5 @@
+use crate::{keys, menu, texts::{footer_hint, footer_text, issue_status}, trash, wide};
 use crate::layout::{APP, App, OTHER, Tree, build, color, other, page, rgb, squarify};
-use crate::wide;
 use std::ptr::null;
 use windows_sys::Win32::{
     Foundation::*,
@@ -8,30 +8,15 @@ use windows_sys::Win32::{
     UI::{HiDpi::GetDpiForSystem, Input::KeyboardAndMouse::*, WindowsAndMessaging::*},
 };
 use winrust_common::{backbuf::BackBuffer, mft::*};
-use winrust_common::{t, tf};
+use winrust_common::tf;
 
 const WM_DONE: u32 = WM_APP + 1; // lparam = Box<Result<(Tree, Vec<ScanIssue>), String>>, wparam = the scan it answers
+pub(crate) const WM_DELETED: u32 = WM_APP + 2; // lparam = Box<trash::Done>, wparam = the scan the item was shown from
 const DRIVE_FIXED: u32 = 3;
 
 pub(crate) fn fixed_drives() -> Vec<char> {
     let mask = unsafe { GetLogicalDrives() };
     ('A'..='Z').filter(|c| mask & (1 << (*c as u8 - b'A')) != 0 && unsafe { GetDriveTypeW(wide(&format!("{c}:\\")).as_ptr()) } == DRIVE_FIXED).collect()
-}
-
-pub(crate) fn issue_status(issues: &[ScanIssue]) -> String {
-    match issues {
-        [] => String::new(),
-        [one] => one.message(),
-        [first, rest @ ..] => format!("{} (+{})", first.message(), rest.len()),
-    }
-}
-
-pub(crate) fn footer_text(status: &str, hover: Option<String>, hint: impl FnOnce() -> String) -> String {
-    match hover {
-        Some(s) => s,
-        None if !status.is_empty() => status.to_string(),
-        None => hint(),
-    }
 }
 
 pub(crate) fn rescan(hwnd: HWND, drive: char) {
@@ -55,6 +40,7 @@ pub(crate) fn rescan(hwnd: HWND, drive: char) {
 pub(crate) unsafe fn title_bar(hwnd: HWND) {
     let dark = !winrust_common::style::style().light() as i32;
     unsafe { DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE as u32, &dark as *const _ as _, 4) };
+    menu::theme();
 }
 
 unsafe fn paint(hwnd: HWND) {
@@ -120,7 +106,7 @@ unsafe fn paint(hwnd: HWND) {
                 let size = t.tot.get(&a.cur).copied().unwrap_or(0); // ROOT has its total too: no walk on every repaint
                 if a.offset != 0 {
                     let bytes: u64 = view.items.iter().map(|i| i.1).sum();
-                    head = format!("{head}    {}    {}", other(t.kids[&a.cur].len() - a.offset), human(bytes));
+                    head = format!("{head}    {}    {}", other(t.shown(a.cur).len() - a.offset), human(bytes));
                 } else {
                     head = format!("{head}    {}", human(size));
                 }
@@ -130,7 +116,7 @@ unsafe fn paint(hwnd: HWND) {
                 });
                 foot = footer_text(&a.status, hover, || {
                     use winrust_common::shortcuts::{get, Action};
-                    footer_hint(get(Action::DiskUp), get(Action::DiskNextDrive), get(Action::DiskRefresh))
+                    footer_hint(get(Action::DiskUp), get(Action::DiskNextDrive), get(Action::DiskRefresh), get(Action::DiskDelete))
                 });
             }
             text(&head, RECT { left: (12.0 * k) as i32, top: 0, right: w - 12, bottom: top }, pal.accent, one);
@@ -141,27 +127,22 @@ unsafe fn paint(hwnd: HWND) {
     }
 }
 
-pub(crate) fn footer_hint(up: winrust_common::shortcuts::Shortcut, drive: winrust_common::shortcuts::Shortcut, refresh: winrust_common::shortcuts::Shortcut) -> String {
-    let mut parts = vec![
-        t!("Щелчок: открыть папку / показать файл    Ctrl+щелчок: открыть в проводнике", "Click: open folder / show file    Ctrl+click: reveal in Explorer", ja: "クリック: フォルダーを開く / ファイルを表示    Ctrl+クリック: エクスプローラーで開く", pt: "Clique: abrir pasta / mostrar arquivo    Ctrl+clique: abrir no Explorer", zh: "单击：打开文件夹 / 定位文件    Ctrl+单击：在资源管理器中定位", es: "Clic: abrir carpeta / mostrar archivo    Ctrl+clic: mostrar en el Explorador", fr: "Clic\u{00A0}: ouvrir le dossier / afficher le fichier    Ctrl+clic\u{00A0}: afficher dans l’Explorateur", tw: "按一下：開啟資料夾／顯示檔案    Ctrl+按一下：在檔案總管中顯示", uk: "Клік: відкрити теку / показати файл    Ctrl+клік: показати в Провіднику").to_string(),
-        if up.is_none() {
-            t!("ПКМ: вверх", "Right click: up", ja: "右クリック: 上へ", pt: "Botão direito: subir", zh: "右键：上一层", es: "Clic derecho: subir", fr: "Clic droit\u{00A0}: remonter", tw: "右鍵：上一層", uk: "ПКМ: угору").into()
-        } else {
-            tf!("ПКМ, {}: вверх", "Right click, {}: up", ja: "右クリック、{}: 上へ", pt: "Botão direito, {}: subir", zh: "右键、{}：上一层", es: "Clic derecho, {}: subir", fr: "Clic droit, {}\u{00A0}: remonter", tw: "右鍵、{}：上一層", uk: "ПКМ, {}: угору", up.format())
-        },
-    ];
-    if !drive.is_none() {
-        parts.push(tf!("{}: диск", "{}: drive", ja: "{}: ドライブ", pt: "{}: unidade", zh: "{}：磁盘", es: "{}: unidad", fr: "{}\u{00A0}: lecteur", tw: "{}：磁碟機", uk: "{}: диск", drive.format()));
-    }
-    if !refresh.is_none() {
-        parts.push(tf!("{}: обновить", "{}: rescan", ja: "{}: 再スキャン", pt: "{}: examinar", zh: "{}：重新扫描", es: "{}: volver a analizar", fr: "{}\u{00A0}: réanalyser", tw: "{}：重新掃描", uk: "{}: оновити", refresh.format()));
-    }
-    parts.join("    ")
-}
-
-fn up(hwnd: HWND) {
+pub(crate) fn up(hwnd: HWND) {
     APP.with_borrow_mut(App::back);
     unsafe { InvalidateRect(hwnd, null(), 0) };
+}
+
+/// The deletion thread is done. After a rescan in the meantime the map is read again: that scan may have seen the item still.
+fn deleted(hwnd: HWND, scan: usize, d: trash::Done) {
+    let again = APP.with_borrow_mut(|a| {
+        a.deleting = false;
+        a.status = d.status;
+        let fate = d.fate?;
+        if a.scan != scan { return Some(a.drive); }
+        a.deleted(d.id, fate);
+        None
+    });
+    match again { Some(drive) => rescan(hwnd, drive), None => unsafe { InvalidateRect(hwnd, null(), 0); } }
 }
 
 pub(crate) unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
@@ -203,62 +184,36 @@ pub(crate) unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: 
             WM_MOUSEMOVE => {
                 let mut rc: RECT = std::mem::zeroed();
                 GetClientRect(hwnd, &mut rc);
-                for r in APP.with_borrow_mut(|a| a.hover(lp, rc)) {
+                for r in APP.with_borrow_mut(|a| if std::mem::replace(&mut a.mouse, lp) == lp { vec![] } else { a.hover(lp, rc) }) {
                     InvalidateRect(hwnd, &r, 0);
                 }
                 0
             }
             WM_LBUTTONDOWN => {
-                let ctrl = GetKeyState(VK_CONTROL as i32) < 0;
-                let act = APP.with_borrow_mut(|a| {
-                    let id = a.cells[a.hit(lp)?].1;
-                    if id == OTHER {
-                        a.enter(id);
-                        return None;
-                    }
-                    let t = a.tree.as_ref()?;
-                    let path = path_of(&t.recs, id, a.drive).0;
-                    if t.recs[&id].dir && !ctrl {
-                        // Click: open folder
-                        a.enter(id);
-                        None
-                    } else {
-                        // Ctrl+Click: reveal in Explorer
-                        Some(path)
-                    }
-                });
-                if let Some(p) = act {
-                    winrust_common::reveal(&p);
-                }
-                InvalidateRect(hwnd, null(), 0);
+                APP.with_borrow_mut(|a| a.hot = a.hit(lp));
+                menu::activate(hwnd, GetKeyState(VK_CONTROL as i32) < 0);
                 0
             }
-            WM_RBUTTONDOWN => {
-                up(hwnd);
+            WM_CONTEXTMENU => {
+                menu::context(hwnd, lp);
                 0
             }
+            WM_XBUTTONDOWN if wp >> 16 == 1 => {
+                up(hwnd); // the mouse's Back button
+                1
+            }
+            WM_DELETED => {
+                deleted(hwnd, wp, *Box::from_raw(lp as *mut trash::Done));
+                0
+            }
+            WM_CLOSE if APP.with_borrow(|a| a.deleting) => 0, // never in the middle of a deletion
             m if m == winrust_common::shortcuts::msg() => {
                 winrust_common::shortcuts::reload();
                 InvalidateRect(hwnd, null(), 0);
                 0
             }
             WM_KEYDOWN | WM_SYSKEYDOWN => {
-                use winrust_common::shortcuts::{current_mods, get, Action};
-                let (vk, mods) = (wp as u32, current_mods());
-                let is = |a: Action| get(a).matches(mods, vk);
-                if vk == VK_ESCAPE as u32 && mods == 0 {
-                    DestroyWindow(hwnd);
-                } else if is(Action::DiskUp) {
-                    up(hwnd);
-                } else if is(Action::DiskRefresh) {
-                    rescan(hwnd, APP.with_borrow(|a| a.drive));
-                } else if is(Action::DiskNextDrive) {
-                    let (d, all) = (APP.with_borrow(|a| a.drive), fixed_drives());
-                    if let Some(n) = all.iter().position(|&c| c == d) {
-                        rescan(hwnd, all[(n + 1) % all.len()]);
-                    }
-                }
-                0
+                if keys::down(hwnd, wp as u32) { 0 } else { DefWindowProcW(hwnd, msg, wp, lp) }
             }
             WM_DESTROY => {
                 PostQuitMessage(0);

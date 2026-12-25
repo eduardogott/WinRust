@@ -157,7 +157,8 @@ impl Drop for Volume {
     fn drop(&mut self) { unsafe { CloseHandle(self.0) }; }
 }
 
-fn is_ntfs(drive: char) -> Option<bool> {
+/// Read from the MFT, where a `Rec`'s id is the file's record number (elsewhere the ids are only counted).
+pub fn is_ntfs(drive: char) -> Option<bool> {
     let root: Vec<u16> = format!("{drive}:\\").encode_utf16().chain([0]).collect();
     let mut fs = [0u16; 32];
     let ok = unsafe { GetVolumeInformationW(root.as_ptr(), ptr::null_mut(), 0, ptr::null_mut(), ptr::null_mut(), ptr::null_mut(), fs.as_mut_ptr(), fs.len() as u32) };

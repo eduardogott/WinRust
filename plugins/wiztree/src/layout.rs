@@ -12,14 +12,24 @@ pub(crate) const fn rgb(r: u8, g: u8, b: u8) -> u32 {
 pub(crate) struct Tree {
     pub(crate) recs: HashMap<u32, Rec>,
     pub(crate) tot: HashMap<u32, u64>,
-    pub(crate) kids: HashMap<u32, Vec<u32>>,
+    pub(crate) kids: HashMap<u32, Vec<u32>>, // biggest first; the ones without a size (empty, or kept in the MFT itself) come last
+}
+
+impl Tree {
+    pub(crate) fn size(&self, id: u32) -> u64 { self.tot.get(&id).copied().unwrap_or(0) }
+
+    /// What the map shows of a folder: the children that take space, biggest first.
+    pub(crate) fn shown(&self, dir: u32) -> &[u32] {
+        let ids = self.kids.get(&dir).map_or(&[][..], Vec::as_slice);
+        &ids[..ids.partition_point(|&id| self.size(id) > 0)]
+    }
 }
 
 pub(crate) fn build(recs: HashMap<u32, Rec>) -> Tree {
     let tot = totals(&recs, false);
     let mut kids: HashMap<u32, Vec<u32>> = HashMap::new();
     for (&id, r) in &recs {
-        if id != ROOT && tot.contains_key(&id) {
+        if id != ROOT {
             kids.entry(r.parent).or_default().push(id);
         }
     }
@@ -28,7 +38,7 @@ pub(crate) fn build(recs: HashMap<u32, Rec>) -> Tree {
     for ids in kids.values_mut() {
         if ids.len() < 2 { continue; }
         keys.clear();
-        keys.extend(ids.iter().map(|&id| (std::cmp::Reverse(tot[&id]), id)));
+        keys.extend(ids.iter().map(|&id| (std::cmp::Reverse(tot.get(&id).copied().unwrap_or(0)), id)));
         keys.sort_unstable();
         for (slot, &(_, id)) in ids.iter_mut().zip(&keys) {
             *slot = id;
@@ -48,7 +58,7 @@ pub(crate) struct Page {
 }
 
 pub(crate) fn page(t: &Tree, dir: u32, offset: usize) -> Page {
-    let ids = t.kids.get(&dir).and_then(|v| v.get(offset..)).unwrap_or_default();
+    let ids = t.shown(dir).get(offset..).unwrap_or_default();
     let (shown, rest) = ids.split_at(if ids.len() > MAX_CELLS { MAX_CELLS - 1 } else { ids.len() });
     let mut items: Vec<_> = shown.iter().map(|&id| (id, t.tot[&id])).collect();
     let bytes = rest.iter().map(|id| t.tot[id]).sum();
@@ -79,6 +89,8 @@ pub(crate) struct App {
     pub(crate) dpi: i32,
     pub(crate) font: isize,
     pub(crate) scan: usize, // the newest scan: an older one that finishes later is dropped
+    pub(crate) mouse: LPARAM, // where the last mouse move was: Windows repeats it, and that must not undo a choice made with the keys
+    pub(crate) deleting: bool,
 }
 impl App {
     pub(crate) fn navigate(&mut self, dir: u32, offset: usize) {
@@ -96,6 +108,20 @@ impl App {
         if let Some((dir, offset)) = self.history.pop() {
             self.navigate(dir, offset);
         }
+    }
+
+    /// The highlighted file or folder; not the cell of the smaller ones.
+    pub(crate) fn target(&self) -> Option<u32> {
+        self.cells.get(self.hot?).map(|c| c.1).filter(|&id| id != OTHER)
+    }
+
+    /// The tree changed: folders that are gone leave the way back, and a page past the end starts over.
+    pub(crate) fn settle(&mut self) {
+        let Some(t) = &self.tree else { return };
+        let fits = |&(dir, offset): &(u32, usize)| (dir == ROOT || t.recs.contains_key(&dir)) && (offset == 0 || offset < t.shown(dir).len());
+        self.history.retain(fits);
+        let (dir, offset) = if fits(&(self.cur, self.offset)) { (self.cur, self.offset) } else { self.history.pop().unwrap_or((ROOT, 0)) };
+        self.navigate(dir, offset);
     }
 
     pub(crate) fn hit(&self, lp: LPARAM) -> Option<usize> {
