@@ -12,6 +12,7 @@ mod modes;
 pub(crate) mod hint;
 mod actions;
 mod capture;
+mod delay;
 mod draw;
 mod input;
 mod scroll;
@@ -159,6 +160,7 @@ pub(in crate::clip) fn top_item_meta(act: TopAction) -> (&'static str, &'static 
         TopAction::Mode(Mode::Region) => ("\u{E7A8}", t!("Область", "Region", tw: "區域", zh: "区域", es: "Región", uk: "Регіон")),
         TopAction::Mode(Mode::Window) => ("\u{E737}", t!("Окно", "Window", tw: "視窗", zh: "窗口", es: "Ventana", uk: "Вікно")),
         TopAction::Mode(Mode::Full) => ("\u{E740}", t!("Весь", "Full", tw: "全螢幕", zh: "全屏", es: "Pantalla completa", uk: "Повний")),
+        TopAction::Delay => ("\u{E916}", t!("Таймер", "Delay", ja: "遅延", pt: "Atraso", zh: "延时", cs: "Odklad", es: "Retraso", de: "Timer", fr: "Délai", tr: "Gecikme", tw: "延遲", ko: "지연", uk: "Таймер")),
         TopAction::Close => ("\u{E8BB}", ""),
     }
 }

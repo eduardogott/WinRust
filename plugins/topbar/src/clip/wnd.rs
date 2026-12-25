@@ -120,6 +120,8 @@ pub(super) unsafe extern "system" fn proc(hw: HWND, msg: u32, wp: WPARAM, lp: LP
                 lens::nudge(hw, wp as u16, ctrl, shift);
             } else if !ctrl && !shift && !alt && wp == b'C' as usize {
                 if lens::copy_color(hw) { DestroyWindow(hw); }
+            } else if !ctrl && !shift && !alt && wp == VK_D as usize {
+                delay::menu(hw);
             } else if selected && redo_key(wp as u16, ctrl, shift, alt) {
                 history_step(hw, true);
             } else if let Some(action) = capture_key(wp as u16, ctrl, shift, alt, selected) {

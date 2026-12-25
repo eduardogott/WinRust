@@ -68,7 +68,7 @@ pub(super) unsafe fn paint(hw: HWND) {
         let bar_rad = (14.0 * s.scale).round() as i32;
         let btn_rad = 10.0 * s.scale;
 
-        // Top segmented capture bar (Photo | Video, Region | Window | Full, Close)
+        // Top segmented capture bar (Photo | Video, Region | Window | Full, Delay, Close)
         if top_bar.bar.intersects(paint_r) {
             draw_rrect(hdc, top_bar.bar, pal.bg, Some(pal.line), bar_rad);
             for sx in top_bar.seps {

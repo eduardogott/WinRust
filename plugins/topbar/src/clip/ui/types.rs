@@ -15,11 +15,12 @@ pub(crate) enum Tool {
     Blur,
 }
 
-/// Action on the top capture pill bar (Photo | Video, Region | Window | Full, Close).
+/// Action on the top capture pill bar (Photo | Video, Region | Window | Full, Delay, Close).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(crate) enum TopAction {
     Video(bool), // what the selection becomes: false a picture, true a recording
     Mode(Mode),
+    Delay, // take the screen anew in some seconds: menus and tooltips close when the overlay opens
     Close,
 }
 
@@ -152,7 +153,7 @@ impl Stroke {
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct TopBarLayout {
     pub bar: Rect,
-    pub items: [(TopAction, Rect); 6],
+    pub items: [(TopAction, Rect); 7],
     pub seps: [i32; 2],
 }
 
