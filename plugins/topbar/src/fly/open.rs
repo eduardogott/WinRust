@@ -51,7 +51,8 @@ fn show_panel(k: Kind, catalog: Option<std::thread::JoinHandle<()>>, activate: b
         }
         SELDAY.set((0, 0, 0)); // each opening starts on today
         REM_TEXT.set(String::new());
-        quick_time::dismiss();
+        dismiss_popups();
+        quick_repeat::reset_draft();
         REM_PAST.set(false);
         match k {
             Kind::Wifi => {
@@ -76,11 +77,14 @@ fn show_panel(k: Kind, catalog: Option<std::thread::JoinHandle<()>>, activate: b
                 // a refusal that came back after the last panel closed is old news: do not open Settings for it now
                 crate::quick::take_radio_denied();
                 crate::quick::refresh();
+                crate::privacy::look();
             }
             Kind::Cal => {
                 reset_notes();
                 crate::notif::refresh();
                 crate::days::refresh();
+                day_list::top();
+                crate::ics::refresh();
             }
             Kind::Start => {
                 pinned_load(); // the search card (rs-launcher) can add to this list from another process
@@ -180,11 +184,11 @@ fn show_panel(k: Kind, catalog: Option<std::thread::JoinHandle<()>>, activate: b
             }
             FH.set(hw);
             FLY.set(Some(k));
-            if k == Kind::Cal { refresh_calendar(); }
             if k == Kind::Start {
                 start_changed();
             }
             begin_state_reads(hw, k);
+            if k == Kind::Cal { refresh_calendar(); }
             hw
         });
         if hw.is_null() { return; }

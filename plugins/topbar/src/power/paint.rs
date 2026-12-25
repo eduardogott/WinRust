@@ -1,4 +1,18 @@
 use super::*;
+use crate::privacy::{self, CAM_I, MIC_I};
+
+/// The glyph and the ink of a button of the pill.
+fn face(k: i32) -> (&'static str, u32) {
+    let glyph = match k {
+        MIC_I | CAM_I => return privacy::face(k),
+        POW_R => "\u{E777}",
+        POW_S => "\u{E7E8}",
+        POW_H => hibernate_glyph(),
+        _ => "\u{E765}",
+    };
+    (glyph, pal().text)
+}
+
 /// Draws the power buttons; `cell(start, len)` is the button's rectangle along the bar.
 pub(crate) unsafe fn paint_power(dc: HDC, l: &Layout, hot: i32, f_glyph: HFONT, cell: impl Fn(i32, i32) -> RECT) {
     let pill = cell(l.power.0, l.power.1 - l.power.0);
@@ -10,7 +24,8 @@ pub(crate) unsafe fn paint_power(dc: HDC, l: &Layout, hot: i32, f_glyph: HFONT, 
             let rc = cell(l.power.0 + i as i32 * sc(32), sc(32));
             let lit = hv(k, hot == k) * 0.1 + press_t(k) * 0.07;
             crate::mac::wash(dc, rc, lit, sc(8));
-            text(dc, match k { POW_R => "\u{E777}", POW_S => "\u{E7E8}", POW_H => hibernate_glyph(), _ => "\u{E765}" }, rc, pal().text, DT_CENTER);
+            let (glyph, ink) = face(k);
+            text(dc, glyph, rc, ink, DT_CENTER);
         }
         SelectObject(dc, f_glyph);
         return;
@@ -20,7 +35,8 @@ pub(crate) unsafe fn paint_power(dc: HDC, l: &Layout, hot: i32, f_glyph: HFONT, 
     for (i, &k) in power_keys().iter().enumerate() {
         let rc = cell(l.power.0 + i as i32 * sc(32), sc(32));
         glow(dc, k, hot == k, rc, mix(pal().bg, pal().hover, 0.6), mix(pal().hover, pal().accent, 0.35), sc(8));
-        text(dc, match k { POW_R => "\u{E777}", POW_S => "\u{E7E8}", POW_H => hibernate_glyph(), _ => "\u{E765}" }, rc, pal().text, DT_CENTER);
+        let (glyph, ink) = face(k);
+        text(dc, glyph, rc, ink, DT_CENTER);
     }
     SelectObject(dc, f_glyph);
 }

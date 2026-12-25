@@ -146,6 +146,7 @@ pub(super) unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, l
         TILE_WINDOWS => tile_windows(),
         ALT_UP if wp == 2 => alt_close(SW.with_borrow(|(_, i)| *i)),
         ALT_UP => alt_done(wp == 1),
+        privacy::PRIVACY_CHANGED => privacy::changed(hwnd, wp),
         VOLUME_READ => {
             take_volume();
             repaint_if_changed(hwnd, false);

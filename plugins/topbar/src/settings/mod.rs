@@ -97,6 +97,7 @@ const SLIDE_TIMER: usize = 2;
 
 
 pub(crate) mod clock_format;
+mod calendar_files;
 mod dialogs;
 mod draw;
 mod draw_rows;
@@ -122,6 +123,7 @@ use reset::*;
 use rows::*;
 use screenshots::*;
 
+pub(crate) use calendar_files::calendar_files_read;
 pub(crate) use dialogs::{ask_color, pick_file};
 pub(crate) use screenshots::record_key;
 pub(crate) use wnd::bar_settings;

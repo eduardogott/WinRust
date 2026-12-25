@@ -22,7 +22,7 @@ pub(in crate::fly::draw) unsafe fn mac_quick(dc: HDC, w: i32, h: i32, hot: &dyn 
     };
 
     let drawn = tiles_drawn();
-    let vis = visible_tiles();
+    let vis = shown_tiles();
     let grab = TILE_GRAB.get().filter(|&g| dragging(g) && vis.contains(&g.0));
     let lifted = grab.map(|g| g.0 as usize);
     // the place each tile is in, or is making for while one is dragged over the others; the dragged one keeps the
@@ -128,6 +128,25 @@ pub(in crate::fly::draw) unsafe fn mac_quick(dc: HDC, w: i32, h: i32, hot: &dyn 
         });
         SelectObject(dc, f_gs);
         text(dc, "\u{E76C}", RECT { left: row.right - sc(32), ..row }, soft, DT_CENTER);
+    }
+
+    if let Some(b) = at(Act::MixToggle) {
+        badge(b, mixer_ui::on(), hot(Act::MixToggle));
+        SelectObject(dc, f_gs);
+        text(dc, "\u{E9E9}", b, if mixer_ui::on() { on_accent() } else { pal().text }, DT_CENTER);
+    }
+    if mixer_ui::on() {
+        // the capsule of the sliders below, thinner: its ends are where `track` has them
+        let bar = |rc: RECT, frac: f32| {
+            let (l, len, mid) = ((rc.left + sc(10)) as f32, (rc.right - rc.left - sc(20 + SL_PCT_W)) as f32, (rc.top + rc.bottom) as f32 / 2.0);
+            let (t, k) = (sc(3) as f32, sc(9) as f32);
+            wash(dc, RECT { left: l as i32, top: (mid - t) as i32, right: (l + len) as i32, bottom: (mid + t) as i32 }, 0.14, sc(3));
+            let x = l + len * frac.clamp(0.0, 1.0);
+            fill_round(dc, l, mid - t, (x - l).max(2.0 * t), 2.0 * t, t, if light { pal().accent } else { rgb(236, 237, 240) }, 1.0);
+            fill_round(dc, x - k - 1.0, mid - k - 1.0, 2.0 * k + 2.0, 2.0 * k + 2.0, k + 1.0, rgb(0, 0, 0), 0.16);
+            fill_round(dc, x - k, mid - k, 2.0 * k, 2.0 * k, k, white, 1.0);
+        };
+        mixer_ui::paint(dc, w, [f_small, f_glyph, f_gs, f_semi], &bar, &|a, rc| wash(dc, rc, if hot(a) { 0.16 } else { 0.0 }, sc(16)));
     }
 
     // the player: what plays now, previous / play or pause / next

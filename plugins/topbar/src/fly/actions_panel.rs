@@ -10,6 +10,7 @@ pub(super) unsafe fn run_panel_act(a: Act, rect: RECT, x: i32) {
             (y, m) = if m < 1 { (y - 1, 12) } else if m > 12 { (y + 1, 1) } else { (y, m) };
             CAL.set((y, m));
         }
+        Act::MixToggle | Act::MixSlide(_) | Act::MixMute(_) | Act::MixPage(_) => mixer_ui::act(a, rect, x),
         Act::Note(id) => crate::notif::dismiss(id),
         Act::NoteOpen(id) => {
             if READING.get() == Some(id) {
@@ -31,8 +32,11 @@ pub(super) unsafe fn run_panel_act(a: Act, rect: RECT, x: i32) {
         Act::CalDay(d) => {
             let (y, m) = CAL.get();
             SELDAY.set((y, m, d));
+            day_list::top();
         }
         Act::RemTime(choice) => quick_time::activate(choice),
+        Act::RemRepeat(row) => quick_repeat::toggle(row),
+        Act::RemEvery(i) => quick_repeat::pick(i),
         Act::RemAdd => {
             REM_PAST.set(false);
             rem_commit();

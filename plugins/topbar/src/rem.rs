@@ -1,25 +1,33 @@
 //! Reminders of the calendar flyout: added for a day with "HH:MM text", kept in `%APPDATA%\topbar-reminders.txt`
-//! (one `yyyy-mm-dd hh:mm|text` per line). One that fell due is asked about: done, or remind again later.
+//! (one `yyyy-mm-dd hh:mm|text` per line, `|weekly` and the like after the text of one that repeats, see `rem/repeat.rs`).
+//! One that fell due is asked about: done, or remind again later.
 //! One that fell due hours ago, while the PC was off or asleep, was missed: it stays in the calendar until it is deleted.
+//! A repeating one is told once however many times it was missed, and waits for its next time.
+
+mod due;
+mod repeat;
+pub use due::missed;
+use due::*;
+pub use repeat::{CHOICES, Repeat};
 
 use std::sync::{LazyLock, Mutex};
 
 type When = (i32, i32, i32, i32, i32); // y, m, d, hh, mm
 
-/// When a due reminder comes back.
-#[derive(Clone, Copy)]
-enum Snooze {
-    Minutes(i32),
-    Tomorrow, // at its own time of day
-}
-
-/// How many minutes late a reminder is still shown as one that is due now.
-const GRACE: i32 = 4 * 60;
-
 #[derive(Clone, Debug, PartialEq)]
 pub struct Rem {
     pub at: When,
     pub text: String,
+    pub repeat: Repeat,
+}
+
+impl Rem {
+    fn day(&self) -> (i32, i32, i32) { (self.at.0, self.at.1, self.at.2) }
+
+    /// The one of a repeating reminder that comes on `d`.
+    fn on(&self, d: (i32, i32, i32)) -> Option<Rem> {
+        self.repeat.falls(self.day(), d).then(|| Rem { at: (d.0, d.1, d.2, self.at.3, self.at.4), ..self.clone() })
+    }
 }
 
 static LIST: LazyLock<Mutex<Vec<Rem>>> = LazyLock::new(|| Mutex::new(load()));
@@ -41,11 +49,18 @@ fn line(l: &str) -> Option<Rem> {
     let mut d = date.split('-').map(|x| x.parse::<i32>());
     let mut t = time.split(':').map(|x| x.parse::<i32>());
     let at = (d.next()?.ok()?, d.next()?.ok()?, d.next()?.ok()?, t.next()?.ok()?, t.next()?.ok()?);
-    Some(Rem { at, text: text.to_string() })
+    let repeat = text.rsplit_once('|').and_then(|(text, r)| Some((text, Repeat::read(r, (at.0, at.1, at.2))?)));
+    let (text, repeat) = repeat.unwrap_or((text, Repeat::Never)); // anything else after a '|' was typed into the file by hand
+    Some(Rem { at, text: text.to_string(), repeat })
+}
+
+fn write_line(r: &Rem) -> String {
+    let (at, word) = (r.at, r.repeat.word());
+    format!("{:04}-{:02}-{:02} {:02}:{:02}|{}{}{word}\n", at.0, at.1, at.2, at.3, at.4, r.text, if word.is_empty() { "" } else { "|" })
 }
 
 fn save(v: &[Rem]) {
-    let s: String = v.iter().map(|r| format!("{:04}-{:02}-{:02} {:02}:{:02}|{}\n", r.at.0, r.at.1, r.at.2, r.at.3, r.at.4, r.text)).collect();
+    let s: String = v.iter().map(write_line).collect();
     let _ = std::fs::write(file(), s);
 }
 
@@ -83,7 +98,7 @@ pub fn parse(input: &str, day: (i32, i32, i32), now: (i32, i32, i32, i32, i32)) 
             (if day == (now.0, now.1, now.2) { (later / 60, later % 60) } else { (9, 0) }, s)
         }
     };
-    Some(Rem { at: (day.0, day.1, day.2, h, m), text: text.to_string() })
+    Some(Rem { at: (day.0, day.1, day.2, h, m), text: text.to_string(), repeat: Repeat::Never })
 }
 
 pub fn now() -> (i32, i32, i32, i32, i32) {
@@ -102,16 +117,35 @@ pub fn add(r: Rem) {
 
 pub fn remove(r: &Rem) {
     let mut v = LIST.lock().unwrap();
-    if let Some(i) = v.iter().position(|x| x == r) {
+    if let Some(i) = stored(&v, r) {
         v.remove(i);
         save(&v);
     }
 }
 
-fn day_mask(rows: &[Rem], (year, month): (i32, i32)) -> u32 {
-    rows.iter().map(|r| r.at).filter(|&(y, m, d, ..)| {
-        y == year && m == month && (1..=31).contains(&d)
-    }).fold(0, |bits, (_, _, d, ..)| bits | (1 << d))
+/// The row that `on_day` made `r` of: a repeating one is kept with its next time only.
+fn stored(rows: &[Rem], r: &Rem) -> Option<usize> {
+    rows.iter().position(|x| x == r).or_else(|| rows.iter().position(|x| x.on(r.day()).as_ref() == Some(r)))
+}
+
+/// `r` with another repetition, moved to its first time to come. One that is no longer to come and repeats no more keeps
+/// its time.
+pub fn repeated(r: &Rem, repeat: Repeat, now: When) -> Rem {
+    let repeat = repeat.from(r.at.2);
+    Rem { at: if repeat == Repeat::Never { r.at } else { repeat.next(r.at, now) }, text: r.text.clone(), repeat }
+}
+
+pub fn set_repeat(r: &Rem, repeat: Repeat) {
+    let mut v = LIST.lock().unwrap();
+    if let Some(i) = stored(&v, r) {
+        v[i] = repeated(r, repeat, now());
+        v.sort_by_key(|r| r.at);
+        save(&v);
+    }
+}
+
+fn day_mask(rows: &[Rem], (y, m): (i32, i32)) -> u32 {
+    (1..=crate::civil::month_len(y, m)).filter(|&d| rows.iter().any(|r| r.repeat.falls(r.day(), (y, m, d)))).fold(0, |bits, d| bits | (1 << d))
 }
 
 pub fn marked_days(month: (i32, i32)) -> u32 {
@@ -119,35 +153,9 @@ pub fn marked_days(month: (i32, i32)) -> u32 {
 }
 /// The reminders of one day, in time order.
 pub fn on_day(d: (i32, i32, i32)) -> Vec<Rem> {
-    LIST.lock().unwrap().iter().filter(|r| (r.at.0, r.at.1, r.at.2) == d).cloned().collect()
-}
-
-fn next_day((y, m, d): (i32, i32, i32)) -> (i32, i32, i32) {
-    let days = |y: i32, m: i32| crate::lunar::days_from_civil(y, m as u32, 1);
-    let (ny, nm) = if m == 12 { (y + 1, 1) } else { (y, m + 1) };
-    if d < days(ny, nm) - days(y, m) { (y, m, d + 1) } else { (ny, nm, 1) }
-}
-
-/// When a reminder of `at` comes back if it is put off at `n`. By the clock on the wall: in the hour that daylight saving
-/// skips it comes when the clock jumps, in the one it repeats up to an hour late, never at once.
-fn snoozed(at: When, by: Snooze, n: When) -> When {
-    let (minutes, day) = match by {
-        Snooze::Minutes(m) => (n.3 * 60 + n.4 + m, (n.0, n.1, n.2)),
-        Snooze::Tomorrow => (at.3 * 60 + at.4 + 24 * 60, (n.0, n.1, n.2)),
-    };
-    let (y, m, d) = if minutes >= 24 * 60 { next_day(day) } else { day };
-    (y, m, d, minutes / 60 % 24, minutes % 60)
-}
-
-/// The answer for the `due` ones: put off, or done (None) and dropped. One deleted in the calendar meanwhile stays deleted.
-fn settle(rows: &mut Vec<Rem>, due: &[Rem], by: Option<Snooze>, n: When) {
-    for r in due {
-        if let Some(i) = rows.iter().position(|x| x == r) {
-            let r = rows.remove(i);
-            rows.extend(by.map(|by| Rem { at: snoozed(r.at, by, n), text: r.text }));
-        }
-    }
-    rows.sort_by_key(|r| r.at);
+    let mut v: Vec<Rem> = LIST.lock().unwrap().iter().filter_map(|r| r.on(d)).collect();
+    v.sort_by_key(|r| r.at);
+    v
 }
 
 /// Shows the due ones in one dialog and waits. Only its Done button ends them: Enter or Space from somebody who was typing,
@@ -174,25 +182,9 @@ fn ask(due: &[Rem]) -> Option<Snooze> {
     }
 }
 
-/// Is a reminder for `at` too late at `n` to be shown as due?
-pub fn missed(at: When, n: When) -> bool {
-    let minutes = |w: When| crate::lunar::days_from_civil(w.0, w.1 as u32, w.2 as u32) * 1440 + w.3 * 60 + w.4;
-    at <= n && minutes(n) - minutes(at) > GRACE
-}
-
-/// Due at `n` and not too late for it.
-fn is_due(at: When, n: When) -> bool {
-    at <= n && !missed(at, n)
-}
-
-/// The missed ones nobody was told about: they fell due after `told`, the last look before `n`.
-fn missed_since(rows: &[Rem], told: When, n: When) -> Vec<String> {
-    rows.iter().filter(|r| r.at > told && missed(r.at, n)).map(|r| format!("{:04}-{:02}-{:02} {:02}:{:02}  {}", r.at.0, r.at.1, r.at.2, r.at.3, r.at.4, r.text)).collect()
-}
-
 /// Says by the clock, for a few seconds and without taking the keyboard, which reminders were missed: after the start of the
-/// bar and after a long sleep.
-fn tell_missed(n: When) {
+/// bar and after a long sleep. False: there are some, but nobody would see it now.
+fn tell_missed(n: When) -> bool {
     use std::sync::atomic::Ordering::Relaxed;
     thread_local! { static TOLD: std::cell::Cell<When> = const { std::cell::Cell::new((0, 0, 0, 0, 0)) }; }
     let mut lines = missed_since(&LIST.lock().unwrap(), TOLD.get(), n);
@@ -201,12 +193,12 @@ fn tell_missed(n: When) {
         let mut quns = 0;
         let away = unsafe { windows_sys::Win32::UI::Shell::SHQueryUserNotificationState(&mut quns) } >= 0 && matches!(quns, 1..=4); // QUNS_NOT_PRESENT..=QUNS_PRESENTATION_MODE
         if away || crate::BAR.load(Relaxed) == 0 || crate::FULLSCREEN.load(Relaxed) || crate::fly::any_open() {
-            return; // asked again the next second
+            return false; // asked again the next second
         }
     }
     TOLD.set(n);
     if lines.is_empty() {
-        return;
+        return true;
     }
     let more = lines.len().saturating_sub(5);
     if more > 0 {
@@ -216,6 +208,7 @@ fn tell_missed(n: When) {
     let title = t!("Пропущенные напоминания", "Missed reminders", ja: "見逃したリマインダー", pt: "Lembretes perdidos", zh: "错过的提醒", es: "Recordatorios perdidos", de: "Verpasste Erinnerungen", fr: "Rappels manqués", tr: "Kaçırılan anımsatıcılar", tw: "錯過的提醒", ko: "놓친 알림", uk: "Пропущені нагадування");
     crate::notif::FRESH.lock().unwrap().push(crate::notif::Note { id: 0, aumid: String::new(), app: title.into(), text: lines.join("\n") });
     unsafe { windows_sys::Win32::UI::WindowsAndMessaging::PostMessageW(crate::BAR.load(Relaxed) as _, crate::TOAST, 0, 0) };
+    true
 }
 
 /// Called every second: the ones that fell due are asked about, one dialog for all; the missed ones stay. A full-screen
@@ -226,10 +219,24 @@ pub fn check() {
         static WAITING: std::cell::RefCell<Vec<Rem>> = const { std::cell::RefCell::new(Vec::new()) }; // for the full-screen program to be left
     }
     let n = now();
-    tell_missed(n);
+    let waited = |r: &Rem| WAITING.with_borrow(|w| w.contains(r));
+    let busy = |r: &Rem| waited(r) || ASKED.lock().unwrap().contains(r);
+    {
+        let mut v = LIST.lock().unwrap();
+        if catch_up(&mut v, n, busy) {
+            v.sort_by_key(|r| r.at);
+            save(&v);
+        }
+    }
+    if tell_missed(n) {
+        let mut v = LIST.lock().unwrap();
+        if go_on(&mut v, n, busy) {
+            v.sort_by_key(|r| r.at);
+            save(&v);
+        }
+    }
     let due: Vec<Rem> = {
         let asked = ASKED.lock().unwrap();
-        let waited = |r: &Rem| WAITING.with_borrow(|w| w.contains(r));
         LIST.lock().unwrap().iter().filter(|r| (is_due(r.at, n) || waited(r)) && !asked.contains(r)).cloned().collect()
     };
     if due.is_empty() {
@@ -278,8 +285,57 @@ mod tests {
 
     #[test]
     fn file_line_round_trip() {
-        let r = Rem { at: (2026, 1, 2, 3, 4), text: "x y".into() };
-        assert_eq!(line("2026-01-02 03:04|x y"), Some(r));
+        let r = Rem { at: (2026, 1, 2, 3, 4), text: "x y".into(), repeat: Repeat::Never };
+        assert_eq!(line("2026-01-02 03:04|x y"), Some(r.clone()));
+        assert_eq!(write_line(&r), "2026-01-02 03:04|x y\n"); // as versions without repetition wrote it
+        let weekly = Rem { repeat: Repeat::Weekly, ..r.clone() };
+        assert_eq!(write_line(&weekly), "2026-01-02 03:04|x y|weekly\n");
+        assert_eq!(line(write_line(&weekly).trim_end()), Some(weekly));
+        assert_eq!(line("2026-01-02 03:04|x|y"), Some(Rem { text: "x|y".into(), ..r })); // typed by hand: still the text
+    }
+
+    #[test]
+    fn a_repeating_reminder_goes_on_and_only_this_time_is_put_off() {
+        let daily = Rem { at: (2026, 12, 9, 14, 0), text: "pills".into(), repeat: Repeat::Daily };
+        let next = Rem { at: (2026, 12, 10, 14, 0), ..daily.clone() };
+        let mut rows = vec![daily.clone()];
+        settle(&mut rows, std::slice::from_ref(&daily), None, NOW);
+        assert_eq!(rows, std::slice::from_ref(&next));
+        let mut rows = vec![daily.clone()];
+        settle(&mut rows, &[daily], Some(Snooze::Minutes(5)), NOW);
+        assert_eq!(rows, [Rem { at: (2026, 12, 9, 14, 35), text: "pills".into(), repeat: Repeat::Never }, next]);
+    }
+
+    #[test]
+    fn a_week_off_is_told_once() {
+        let mut rows = [
+            Rem { at: (2026, 12, 2, 9, 0), text: "a".into(), repeat: Repeat::Daily },
+            Rem { at: (2026, 12, 2, 14, 0), text: "b".into(), repeat: Repeat::Daily },
+            Rem { at: (2026, 12, 2, 9, 0), text: "c".into(), repeat: Repeat::Never },
+        ];
+        assert!(catch_up(&mut rows, NOW, |_| false));
+        assert!(!catch_up(&mut rows, NOW, |_| false));
+        assert_eq!(rows.iter().map(|r| (r.at.2, missed(r.at, NOW))).collect::<Vec<_>>(), [(9, true), (9, false), (2, true)]);
+        assert_eq!(missed_since(&rows, (0, 0, 0, 0, 0), NOW), ["2026-12-09 09:00  a", "2026-12-02 09:00  c"]); // "b" is due: the dialog asks
+        assert!(go_on(&mut rows, NOW, |_| false));
+        assert_eq!(rows.iter().map(|r| r.at.2).collect::<Vec<_>>(), [10, 9, 2]);
+        assert!(!go_on(&mut rows, NOW, |_| false));
+        let mut held = [Rem { at: (2026, 12, 2, 9, 0), text: "a".into(), repeat: Repeat::Daily }];
+        assert!(!catch_up(&mut held, NOW, |_| true) && !go_on(&mut held, NOW, |_| true)); // a dialog is open for it
+    }
+
+    #[test]
+    fn a_later_day_shows_and_finds_the_repeating_reminder() {
+        let r = Rem { at: (2026, 12, 9, 9, 0), text: "a".into(), repeat: Repeat::Weekly };
+        assert_eq!(r.on((2026, 12, 2)), None); // before it was set
+        assert_eq!(r.on((2026, 12, 17)), None);
+        let later = r.on((2026, 12, 16)).unwrap();
+        assert_eq!(later.at, (2026, 12, 16, 9, 0));
+        assert_eq!(stored(std::slice::from_ref(&r), &later), Some(0));
+        assert_eq!(stored(std::slice::from_ref(&r), &Rem { text: "b".into(), ..later.clone() }), None);
+        assert_eq!(day_mask(std::slice::from_ref(&r), (2026, 12)), 1 << 9 | 1 << 16 | 1 << 23 | 1 << 30);
+        assert_eq!(repeated(&r, Repeat::Monthly(0), NOW), Rem { at: (2027, 1, 9, 9, 0), text: "a".into(), repeat: Repeat::Monthly(9) });
+        assert_eq!(repeated(&later, Repeat::Never, NOW), Rem { repeat: Repeat::Never, ..later }); // the day it was shown on
     }
 
     #[test]
@@ -295,14 +351,14 @@ mod tests {
 
     #[test]
     fn an_answer_moves_or_drops_only_the_due_ones() {
-        let at = |d, text: &str| Rem { at: (2026, 12, d, 14, 0), text: text.into() };
+        let at = |d, text: &str| Rem { at: (2026, 12, d, 14, 0), text: text.into(), repeat: Repeat::Never };
         let all = [at(9, "a"), at(9, "b"), at(10, "c")];
         let mut rows = all.to_vec();
         settle(&mut rows, &all[..2], None, NOW);
         assert_eq!(rows, [at(10, "c")]);
         let mut rows = all[1..].to_vec(); // "a" was deleted in the calendar while the dialog was open
         settle(&mut rows, &all[..2], Some(Snooze::Minutes(5)), NOW);
-        assert_eq!(rows, [Rem { at: (2026, 12, 9, 14, 35), text: "b".into() }, at(10, "c")]);
+        assert_eq!(rows, [Rem { at: (2026, 12, 9, 14, 35), text: "b".into(), repeat: Repeat::Never }, at(10, "c")]);
     }
 
     #[test]
@@ -318,7 +374,7 @@ mod tests {
 
     #[test]
     fn missed_reminders_are_told_once() {
-        let at = |d, h, text: &str| Rem { at: (2026, 12, d, h, 0), text: text.into() };
+        let at = |d, h, text: &str| Rem { at: (2026, 12, d, h, 0), text: text.into(), repeat: Repeat::Never };
         let rows = [at(7, 9, "a"), at(8, 9, "b"), at(9, 14, "due"), at(10, 9, "later")];
         assert_eq!(missed_since(&rows, (0, 0, 0, 0, 0), NOW), ["2026-12-07 09:00  a", "2026-12-08 09:00  b"]); // at the start
         assert_eq!(missed_since(&rows, (2026, 12, 7, 20, 0), NOW), ["2026-12-08 09:00  b"]); // asleep since the 7th
@@ -328,7 +384,7 @@ mod tests {
 
 #[test]
 fn month_marks_ignore_other_months_and_combine_duplicates() {
-    let at = |y, m, d| Rem { at: (y, m, d, 8, 30), text: String::new() };
+    let at = |y, m, d| Rem { at: (y, m, d, 8, 30), text: String::new(), repeat: Repeat::Never };
     let rows = [at(2026, 1, 1), at(2026, 1, 31), at(2026, 1, 1), at(2026, 2, 9), at(2025, 1, 2)];
     assert_eq!(day_mask(&rows, (2026, 1)), 2 | (1 << 31));
     assert_eq!(day_mask(&rows, (2026, 3)), 0);

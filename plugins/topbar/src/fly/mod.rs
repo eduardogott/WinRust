@@ -6,8 +6,11 @@ mod start_pins_ui;
 mod radio;
 mod bt;
 mod calendar;
+mod quick_repeat;
+mod day_list;
 mod quick_time;
 mod tiles;
+mod mixer_ui;
 pub(crate) mod menus; // the bar's right-click menu; its labels are shown in the settings' Bar menu page too
 mod admin;
 mod uninstall;
@@ -48,7 +51,7 @@ pub(crate) use panel::{move_over_pill, preview_type, toggle_month, typed};
 pub(crate) use pos::{move_menu, move_to_bar};
 pub use state::{MItem, sleep_now};
 pub(crate) use state::{menu_row_h, menu_width};
-pub(crate) use sync::{bt_changed, radios_changed, wifi_changed};
+pub(crate) use sync::{bt_changed, events_changed, mixer_changed, radios_changed, wifi_changed};
 use reads::ReadSlot;
 pub(crate) use appicons::*;
 pub(crate) use start::*;
@@ -83,7 +86,11 @@ pub enum Kind {
 enum Act {
     VolSlide,
     Outputs,
-    Mixer, // the button after the volume slider: Windows' volume mixer, one slider per app
+    MixToggle, // the button after the volume slider: the programs' volumes in place of the tiles
+    MixSlide(usize), // by row of that list
+    MixMute(usize),
+    MixPage(bool), // down / up
+    Mixer, // Windows' own volume mixer
     BrightSlide,
     Mute,
     WifiSwitch,
@@ -111,6 +118,8 @@ enum Act {
     CalDay(i32), // a day of the shown month: the reminders below are for it
     RemAdd,
     RemTime(Option<usize>), // clock button, or one of its presets
+    RemRepeat(Option<usize>), // how often: of the reminder being typed, or of a row
+    RemEvery(usize), // a choice of that menu
     RemDel(usize), // the picked day's reminder, by row
     Note(u32), // dismiss this notification
     NoteOpen(u32), // read it in full (#339)
@@ -170,6 +179,8 @@ const WIFI_CHANGED: u32 = WM_APP + 2;
 const BRIGHTNESS_CHANGED: u32 = WM_APP + 3;
 const RADIOS_CHANGED: u32 = WM_APP + 4;
 const BT_CHANGED: u32 = WM_APP + 5;
+const MIXER_CHANGED: u32 = WM_APP + 6;
+const EVENTS_CHANGED: u32 = WM_APP + 7;
 static BT_NOTE: Mutex<Option<String>> = Mutex::new(None);
 static READ_TARGET: AtomicIsize = AtomicIsize::new(0);
 const ROWS: usize = 10;

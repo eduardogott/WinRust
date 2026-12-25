@@ -58,6 +58,7 @@ pub(crate) fn refresh_status() {
         rem::check(); // a reminder that fell due pops up; with "Do not disturb" on it waits
     }
     devbat::start();
+    privacy::start();
     unsafe {
         shelf::update(); // the notch's clock and apps
         shelf::retop();

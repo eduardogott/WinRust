@@ -72,6 +72,7 @@ pub(super) unsafe fn tip_text(h: i32) -> String {
         },
         CPU_METER => widgets::cpu_tip(),
         VOL_I => vol_tip(),
+        crate::privacy::MIC_I | crate::privacy::CAM_I => crate::privacy::tip(h),
         DEV_I => crate::devbat::list().iter().map(|d| format!("{} {}%", d.name, d.pct)).collect::<Vec<_>>().join("  ·  "),
         BAT_I => match BAT.get() {
             (p, ac) if p >= 0 => tf!("Battery {p}%{}", "Battery {p}%{}", tw: "電量 {p}%{}", uk: "Батарея {p}%{}", es: "Batería {p}%{}", if ac { t!(" · plugged in", " · plugged in", tw: " · 已接上電源", uk: " · від мережі", es: " · con corriente") } else { "" }),

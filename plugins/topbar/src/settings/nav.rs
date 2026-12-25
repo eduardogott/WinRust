@@ -166,13 +166,13 @@ pub(super) unsafe fn key(h: HWND, vk: u16) {
         },
         VK_RETURN if !IN_SIDE.get() => {
             if let Some(i) = FOCUS.get() {
-                activate(h, i, None);
+                activate(h, i, only_button(rs.get(i)));
             }
         }
         // Space switches too — unless it belongs to the search: typing there never runs a row
         VK_SPACE if !IN_SIDE.get() && !SEARCH_F.get() && Q.with_borrow(|q| q.is_empty()) => {
             if let Some(i) = FOCUS.get() {
-                activate(h, i, None);
+                activate(h, i, only_button(rs.get(i)));
             }
         }
         _ => return,
@@ -189,6 +189,11 @@ pub(super) unsafe fn key(h: HWND, vk: u16) {
         }
     }
     InvalidateRect(h, null(), 0);
+}
+
+/// Enter and Space press the button of a row that has a single one.
+fn only_button(r: Option<&Row>) -> Option<usize> {
+    r.is_some_and(|r| matches!(&r.kind, Kind::Choice(o, None) if o.len() == 1)).then_some(0)
 }
 
 pub(super) unsafe fn hit(x: i32, y: i32) -> Option<Hit> {

@@ -8,7 +8,10 @@ pub(super) fn rects(k: Kind) -> Vec<(RECT, Act)> {
         Kind::Quick => {
             // 3-column grid of supported tiles; Wi-Fi, Bluetooth and the hotspot have a round "more" button in the corner (found first: act_at searches backwards)
             let mut v = vec![];
-            for i in visible_tiles() {
+            if mixer_ui::on() {
+                v.extend(mixer_ui::rects(w));
+            }
+            for i in shown_tiles() {
                 if let Some(rc) = tile_rect(i) {
                     v.push((rc, Act::Tile(i)));
                 }
@@ -34,6 +37,7 @@ pub(super) fn rects(k: Kind) -> Vec<(RECT, Act)> {
                 v.push((r(QM, y + 4, QM + 32, y + 36), Act::Mute));
                 v.push((row(y), Act::VolSlide));
                 v.push((out_row(w, y + 44), Act::Outputs));
+                v.push((r(w - QM - 32, y + 46, w - QM, y + 78), Act::MixToggle));
                 v.push((r(w - QM - 36, h - QM - 36, w - QM, h - QM), Act::Settings("ms-settings:")));
                 return v;
             }
@@ -44,7 +48,7 @@ pub(super) fn rects(k: Kind) -> Vec<(RECT, Act)> {
             }
             v.push((r(24, y, 60, y + 40), Act::Mute));
             v.push((r(64, y, w - 64, y + 40), Act::VolSlide));
-            v.push((r(w - 60, y, w - 24, y + 40), Act::Mixer));
+            v.push((r(w - 60, y, w - 24, y + 40), Act::MixToggle));
             v.push((r(24, y + 44, w - 24, y + 44 + OUTPUT_H), Act::Outputs));
             v.push((r(w - 54, h - 50, w - 14, h - 10), Act::Settings("ms-settings:")));
             v
@@ -62,7 +66,7 @@ pub(super) fn rects(k: Kind) -> Vec<(RECT, Act)> {
             }
             v.push((rem_add(w), Act::RemAdd));
             let page = calendar_page();
-            v.extend((0..page.reminders.len().min(REM_ROWS)).map(|i| (rem_del(w, i as i32), Act::RemDel(i))));
+            v.extend(day_list::rects(&page, w));
             if let Some(list) = page.notes.as_ref().filter(|l| !l.is_empty()) {
                 v.push((r(w - 110, NOTE_Y + 6, w - 16, NOTE_Y + 34), Act::NoteClear));
                 v.extend(note_cards(list, w).flat_map(|(n, rect, x)| {

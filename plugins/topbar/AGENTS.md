@@ -20,6 +20,7 @@ The taskbar replacement. `main.rs` declares modules, Win+X tables, and `main`, w
 | `clip.rs` + `clip/` | Win+Shift+S: interactive snip overlay (`actions.rs`, `capture.rs`, `draw.rs`, `input.rs`, `paint_view.rs`, `wnd.rs`), Region/Window/Full, inline annotations (Pen/Box/Arrow/Blur/Label/Steps), Pin, Edit, Save, Copy. `label.rs`: typing a label, with an IME (its text and caret: `label_text.rs`, pure); `marks.rs`: marks made of characters (labels, numbered steps). `delay.rs`: the picture after 3 / 5 / 10 seconds (Delay in the top bar, or D), for open menus. Win+Shift+R opens it on Video: the selection is recorded by `rec.rs`. `topbar --clip [video]` opens it without a bar. |
 | `clip/ui.rs` | Pure layout, hit-testing, and geometry for the snip overlay (host-tested). |
 | `clock.rs` | clock texts, their settings, and the Discord badge. |
+| `civil.rs` | Dates as whole days, for `rem/` and `ics/` (pure) |
 | `days.rs` | Days off, moved working days and day names of the calendar flyout, from the user's `%APPDATA%\topbar-days.txt` (format: `docs/calendar-days.md`) |
 | `dim/` | optional idle taskbar dimming (`mod.rs`, `state.rs`): smoothstep fade after mouse leaves, reveal on hover/keys/flyouts/menus, paused under fullscreen |
 | `discord.rs` | Discord's unread count, read from its window title ("(3) Discord \| Friends"). Under Explorer the app's own ove |
@@ -30,7 +31,7 @@ The taskbar replacement. `main.rs` declares modules, Win+X tables, and `main`, w
 | `fit.rs` | how long the bar must be to fit its buttons (pure, tested) |
 | `fly/mod.rs` | Own flyouts instead of the stock Windows ones: Start, Wi-Fi, volume, battery, calendar (`state.rs`, `sync.rs`, `layout.rs`, `pos.rs`, `panel.rs`, `open.rs`, `actions.rs`, `actions_panel.rs`, `wnd.rs`, `wnd_mouse.rs`, `wnd_key.rs`). |
 | `fly/appicons.rs` | loading icons of the Start list in the background. |
-| `fly/calendar.rs` | the month grid and reminders. |
+| `fly/calendar.rs` | the month grid and reminders; `fly/quick_time.rs` and `fly/quick_repeat.rs` are the menus of its clock and repeat buttons. |
 | `fly/draw.rs` | drawing the flyouts. |
 | `fly/hover.rs` | which rows of Start a moving pointer repaints. |
 | `fly/menus.rs` | context menus and the output device list. |
@@ -68,6 +69,9 @@ The taskbar replacement. `main.rs` declares modules, Win+X tables, and `main`, w
 | `popups.rs` + `popups/` | the small flyout popup and the hover tooltips (`fly_wnd.rs`, `notice.rs`, `notice_draw.rs`, `overflow.rs`, `tip_wnd.rs`, `vol_osd.rs`). |
 | `power.rs` | the power button, its menus and the keys in front of the pins. |
 | `preview_material.rs` | Per-pixel background for the two window preview popups. A normal DWM window, rather than a layered window, kee |
+| `ics/` | Events of the user's `.ics` files in the calendar flyout (`docs/calendar-files.md`): `lex.rs` reads the text, `rule.rs` repeats, `zones.rs` time zones, `expand.rs` a month's events (all pure, with limits: the files are not trusted), `clock.rs` Windows' zones, `mod.rs` the list of files and the worker. Shown by `fly/day_list.rs`, chosen in `settings/calendar_files.rs` |
+| `mixer/` | the volume of each program for the quick settings: `work.rs` owns the audio sessions on its own thread while the list is open, `list.rs` groups them (pure), `fly/mixer_ui.rs` draws them. |
+| `privacy/` | the microphone / camera indicator in the power buttons' pill: `store.rs` reads Windows' notes (pure, tested), `watch.rs` waits for changes, `mic.rs` mutes the default microphones (its own Core Audio thread). |
 | `quick/` | the quick settings states and switches |
 | `quiet.rs` | "Do not disturb": the switch `common::quiet` as the bar sees it. Ask `quiet::on()` before showing anything the user did not ask for. |
 | `rec.rs` | screen recording: the session, its frame and the small window with the time and Stop. Recording tests need an unlocked desktop: `cargo test -p topbar --bin topbar recording_ -- --ignored --test-threads 1` |
@@ -76,7 +80,7 @@ The taskbar replacement. `main.rs` declares modules, Win+X tables, and `main`, w
 | `rec/mp4.rs` | the MP4 file through Media Foundation (its DLLs are loaded by hand: "N" editions have none) |
 | `rec/plan.rs` | sizes, bit rate, clock, filling silence, where the small window goes (pure, tested) |
 | `rec/sound.rs` | what the computer plays (WASAPI loopback) |
-| `rem.rs` | Reminders of the calendar flyout: added for a day with "HH:MM text", kept in `%APPDATA%\topbar-reminders.txt` |
+| `rem.rs` | Reminders of the calendar flyout: added for a day with "HH:MM text", kept in `%APPDATA%\topbar-reminders.txt`; `rem/repeat.rs` (when a repeating one comes again) and `rem/due.rs` (due, missed, answered) are pure |
 | `run/` | the keyboard hook and the Win-key shortcuts (`mod.rs`, `desktops.rs`, `hook.rs`, `hook_match.rs`, `hook_shortcuts.rs`, `synth.rs`, `run_tests.rs`) |
 | `second/` | a bar on every other monitor (#124), like Windows 11's (`mod.rs`, `dock.rs` and `dock_mouse.rs`: the Oxid dock there, `draw.rs`, `layout.rs`, `monitors.rs`, `wnd.rs`, `second_tests.rs`). |
 | `settings/` | the bar's settings window (the gear, "Bar settings" in the bar's right-click menu): sections on the left, the |

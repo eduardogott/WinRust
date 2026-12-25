@@ -34,7 +34,11 @@ pub(super) unsafe fn on_mouse(hw: HWND, msg: u32, wp: WPARAM, lp: LPARAM, k: Kin
                     }
                 }
             }
-            if DRAG.get() != 0 {
+            if DRAG.get() == 3 {
+                if mixer_ui::drag(x) {
+                    InvalidateRect(hw, null(), 0);
+                }
+            } else if DRAG.get() != 0 {
                 let want = if DRAG.get() == 1 { Act::VolSlide } else { Act::BrightSlide };
                 let changed = rects(k).into_iter().find(|(_, a)| *a == want).is_some_and(|(rc, a)| slide(a, x, rc));
                 if changed {
@@ -57,7 +61,7 @@ pub(super) unsafe fn on_mouse(hw: HWND, msg: u32, wp: WPARAM, lp: LPARAM, k: Kin
         }
         WM_LBUTTONDOWN => {
             let hit = act_at(k, x, y);
-            if k == Kind::Cal && hit.is_none() && quick_time::dismiss() {
+            if k == Kind::Cal && hit.is_none() && dismiss_popups() {
                 InvalidateRect(hw, null(), 0);
                 return 0;
             }
@@ -172,6 +176,8 @@ pub(super) unsafe fn on_mouse(hw: HWND, msg: u32, wp: WPARAM, lp: LPARAM, k: Kin
                     set_brightness(BRIGHT.get());
                 } else if d == 1 {
                     read_volume();
+                } else {
+                    mixer_ui::drop_slider();
                 }
                 // the volume slider let go: a short sound at the new level, so it can be heard (the Default Beep of the
                 // sound scheme, at the system sounds level; none when muted or at 0, or with the "No Sounds" scheme)
@@ -185,6 +191,9 @@ pub(super) unsafe fn on_mouse(hw: HWND, msg: u32, wp: WPARAM, lp: LPARAM, k: Kin
         WM_MOUSEWHEEL => {
             if k == Kind::Cal {
                 wheel_notes(hw, POINT { x, y }, (wp >> 16) as i16 as i32);
+            } else if k == Kind::Quick && mixer_ui::on() {
+                mixer_ui::wheel((wp >> 16) as i16 > 0);
+                InvalidateRect(hw, null(), 0);
             } else if k == Kind::Start {
                 let up = (wp >> 16) as i16 > 0;
                 if crate::mac() {

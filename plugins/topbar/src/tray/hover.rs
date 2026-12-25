@@ -131,6 +131,14 @@ pub(crate) unsafe fn moved(window: HWND) {
     }
 }
 
+/// What one of the bar's own icons says changed while the pointer is on it.
+pub(crate) unsafe fn text_changed(bar: HWND) {
+    if let Some(active) = ACTIVE.get().filter(|v| v.owner.is_none()) {
+        ACTIVE.set(Some(Hover { visible: false, ..active }));
+        present(bar);
+    }
+}
+
 fn has_text(tip: &str, key: &str) -> bool {
     !tip.trim().is_empty() && !tip.trim().eq_ignore_ascii_case(key)
 }

@@ -26,7 +26,7 @@ pub(super) const NOTES_H: i32 = 40 + 56 * crate::notif::ROWS as i32 + 8; // the 
 pub(super) const SCAN_MS: u64 = 4000;
 
 /// Quick settings: how many slider rows (volume, plus brightness on a laptop).
-pub(super) const TILES: u8 = 12; // a grid 3 wide
+pub(super) const TILES: u8 = 13; // a grid 3 wide
 
 // the tiles can be dragged into another order (#166)
 thread_local! {
@@ -230,6 +230,9 @@ pub(super) unsafe fn resize_state_panel(hw: HWND, k: Kind) {
 }
 
 pub(super) unsafe fn begin_state_reads(hw: HWND, k: Kind) {
+    if k == Kind::Cal {
+        READ_TARGET.store(hw as isize, Relaxed);
+    }
     if !matches!(k, Kind::Quick | Kind::Wifi | Kind::Bt) {
         return;
     }

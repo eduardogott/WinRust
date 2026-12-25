@@ -10,7 +10,7 @@ pub(in crate::fly::draw) unsafe fn paint_quick(dc: HDC, k: Kind, w: i32, h: i32,
     let (vol, muted) = VOL.get();
         let rs = rects(k);
         let (q, states, tiles) = tile_faces();
-        let vis = visible_tiles();
+        let vis = shown_tiles();
         let drawn = tiles_drawn();
         let lifted = TILE_GRAB.get().filter(|&g| dragging(g) && vis.contains(&g.0)).map(|g| g.0 as usize);
         // the dragged tile last, so it passes over the others
@@ -63,6 +63,10 @@ pub(in crate::fly::draw) unsafe fn paint_quick(dc: HDC, k: Kind, w: i32, h: i32,
                 text(dc, sub, r(tl + 12, tt + 62, tl + 100, tt + 76), pal().dim, DT_LEFT);
             }
         }
+        if mixer_ui::on() {
+            panel(dc, r(16, 12, w - 16, sl_top() - 12), card, edge(card), sc(24));
+            mixer_ui::paint(dc, w, [f_small, f_glyph, f_gs, f_semi], &|rc, f| track(dc, rc, f), &|a, rc| g(a, rc, card, mix(card, pal().text, 0.08), sc(32)));
+        }
         // sliders sit together on one card
         let n = sliders();
         let sl = sl_top();
@@ -86,12 +90,17 @@ pub(in crate::fly::draw) unsafe fn paint_quick(dc: HDC, k: Kind, w: i32, h: i32,
         track(dc, vrc, vpct as f32 / 100.0);
         SelectObject(dc, f_semi);
         text(dc, &format!("{}%", vpct.clamp(0, 100)), RECT { left: vrc.right - sc(SL_PCT_W), right: vrc.right - sc(4), ..vrc }, pal().dim, DT_RIGHT);
-        if let Some(&(mr, _)) = rs.iter().find(|(_, a)| *a == Act::Mixer) {
-            g(Act::Mixer, RECT { top: mr.top + sc(2), bottom: mr.bottom - sc(2), ..mr }, card, mix(card, pal().text, 0.08), sc(36));
+        if let Some(&(mr, _)) = rs.iter().find(|(_, a)| *a == Act::MixToggle) {
+            let ground = if mixer_ui::on() { pal().accent } else { card };
+            let mb = RECT { top: mr.top + sc(2), bottom: mr.bottom - sc(2), ..mr };
+            if mixer_ui::on() {
+                fill(dc, mb, ground, sc(36)); // lit like a tile that is on
+            }
+            g(Act::MixToggle, mb, ground, mix(ground, pal().text, 0.08), sc(36));
             SelectObject(dc, f_glyph);
             // Windows 11's own Volume mixer icon (sliders and a speaker); Segoe MDL2 Assets has only the sliders
             let mixer = if winrust_common::style::icon_face() == "Segoe Fluent Icons" { "\u{F4C3}" } else { "\u{E9E9}" };
-            text(dc, mixer, mr, mix(pal().dim, pal().text, 0.5), DT_CENTER);
+            text(dc, mixer, mr, if mixer_ui::on() { on_accent() } else { mix(pal().dim, pal().text, 0.5) }, DT_CENTER);
         }
         let row = rs.iter().find(|(_, a)| *a == Act::Outputs).unwrap().0;
         g(Act::Outputs, row, card, mix(card, pal().text, 0.08), sc(12));

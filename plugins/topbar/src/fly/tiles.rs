@@ -24,6 +24,7 @@ pub(super) struct TileCaps {
     pub airplane: bool,
     pub hotspot: bool,
     pub vpn: bool,
+    pub mic: bool,
 }
 
 pub(super) fn tile_caps() -> TileCaps {
@@ -34,6 +35,7 @@ pub(super) fn tile_caps() -> TileCaps {
         hotspot: crate::quick::has_hotspot(),
         // not on the glass panel: its row of round switches has room for five
         vpn: crate::quick::has_vpn() && !crate::mac(),
+        mic: crate::privacy::muted().is_some(),
     }
 }
 
@@ -45,12 +47,18 @@ pub(super) fn visible_order(order: [u8; TILES as usize], caps: TileCaps) -> Vec<
         2 => caps.airplane,
         6 => caps.hotspot,
         9 => caps.vpn,
+        12 => caps.mic,
         _ => true,
     }).collect()
 }
 
 pub(super) fn visible_tiles() -> Vec<u8> {
     visible_order(order(), tile_caps())
+}
+
+/// The tiles on screen: none while the programs' volumes are in their place.
+pub(super) fn shown_tiles() -> Vec<u8> {
+    if mixer_ui::on() { vec![] } else { visible_tiles() }
 }
 
 pub(super) fn tile_rows_for(visible_count: usize) -> i32 {
@@ -93,11 +101,11 @@ const Q_ROUND_Y: i32 = QM + 2 * (60 + 8) + 2;
 const Q_OUT: i32 = 40; // the sound output's row under the volume slider
 /// The order when nothing was moved: Wi-Fi, Bluetooth, the hotspot and airplane mode wide; then energy saver, night
 /// light, accessibility, live captions and projecting.
-const Q_ORDER: [u8; TILES as usize] = [0, 1, 6, 2, 4, 7, 3, 5, 8, 9, 10, 11];
+const Q_ORDER: [u8; TILES as usize] = [0, 1, 6, 2, 4, 7, 3, 5, 8, 9, 10, 11, 12];
 
 /// The sound output's capsule in the glass panel: `y` is the top of its row, right under the volume slider.
 pub(super) fn out_row(w: i32, y: i32) -> RECT {
-    r(QM, y + 2, w - QM, y + 2 + 32)
+    r(QM, y + 2, w - QM - 40, y + 2 + 32)
 }
 
 /// Rows of round buttons on the glass panel.
@@ -213,7 +221,7 @@ pub(super) fn tile_at(id: u8) -> Option<(i32, i32)> {
 
 /// The visible tile whose place is under client point `x, y`.
 pub(super) fn tile_under(x: i32, y: i32) -> Option<u8> {
-    visible_tiles().into_iter().find(|&i| {
+    shown_tiles().into_iter().find(|&i| {
         let Some(rc) = tile_rect(i) else { return false };
         x >= rc.left && x < rc.right && y >= rc.top && y < rc.bottom
     })
