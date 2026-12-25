@@ -114,6 +114,7 @@ pub(super) unsafe fn on_create(h: HWND) -> LRESULT {
         ST.with_borrow_mut(|st| { st.list = list; st.main_list = list; st.glist = glist; st.ghiml = ghiml; st.tab = tab; st.edit = edit; st.tabs = vec![Tab::new(PathBuf::new())]; });
         if !desk() { details::init(h); }
         if !desk() { ui::place_edit(tab); }
+        zippass::init(h);
         clipcue::listen(h); // cut / copied files wait with a cue (#681)
         let _ = sh::register_drop(list as _, h as isize);
         if !glist.is_null() { let _ = sh::register_drop(glist as _, h as isize); }

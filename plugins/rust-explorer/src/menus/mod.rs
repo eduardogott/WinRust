@@ -39,7 +39,7 @@ pub(super) fn zip_menu(h: HWND, paths: &[PathBuf]) {
         1 => if let [p] = paths {
             unsafe { split::open_row(h, p) };
         },
-        2 => match materialize(&arc, &names) {
+        2 => match jobs::materialize(&arc, &names) {
             Ok(v) => { let _ = sh::clip_set(h, &v, false); }
             Err(e) => warn(h, &e),
         },
@@ -97,6 +97,7 @@ pub(super) fn quick_menu(h: HWND, paths: &[PathBuf], extra: &[(u32, &str)], shor
         menu::sep(m);
         reuse(MENU_EXTRACT, "\u{E896}");
         reuse(MENU_ZIP, "\u{E8B7}");
+        reuse(MENU_ZIP_LOCK, "\u{E72E}");
         reuse(if extra.iter().any(|e| e.0 == MENU_TERM) { MENU_TERM } else { MENU_CMD }, "\u{E756}");
         reuse(MENU_CODE, "\u{E943}");
         reuse(MENU_PIN, "\u{E718}");
@@ -154,6 +155,7 @@ pub(super) fn item_menu(h: HWND, dir: &Path, paths: &[PathBuf], at: Option<POINT
     let mut extra = vec![
         (MENU_CMD, cmd_label()),
         (MENU_ZIP, t!("Сжать в ZIP", "Compress to ZIP", ja: "ZIP に圧縮", pt: "Compactar em ZIP", zh: "压缩为 ZIP", es: "Comprimir en ZIP", de: "In ZIP-Datei komprimieren", fr: "Compresser en ZIP", tr: "ZIP olarak sıkıştır", tw: "壓縮為 ZIP", uk: "Стиснути в ZIP")),
+        (MENU_ZIP_LOCK, zippass::label()),
     ];
     if !desk() && matches!(paths, [p] if p.is_dir()) { extra.insert(0, (MENU_OPEN_TAB, open_tab_label())); }
     if !paths.is_empty() && code().is_some() && (paths.len() == 1 || paths.iter().all(|p| p.is_file())) {
@@ -248,10 +250,11 @@ pub(super) fn item_menu(h: HWND, dir: &Path, paths: &[PathBuf], at: Option<POINT
         Ok(sh::MenuChoice::Custom(MENU_RENAME)) | Ok(sh::MenuChoice::Rename) => batch::rename_in_row(),
         Ok(sh::MenuChoice::Custom(MENU_RENAME_MANY)) => batch::start(h, paths.to_vec()),
         Ok(sh::MenuChoice::Custom(id @ (MENU_COPY_OTHER | MENU_MOVE_OTHER))) => split::send(h, paths, id == MENU_MOVE_OTHER),
-        Ok(sh::MenuChoice::Custom(MENU_ZIP)) => {
+        Ok(sh::MenuChoice::Custom(id @ (MENU_ZIP | MENU_ZIP_LOCK))) => {
+            let secret = if id == MENU_ZIP_LOCK { let Some(s) = zippass::choose(h) else { return }; Some(s) } else { None };
             let base = if paths.len() == 1 { paths[0].file_stem().unwrap_or_default().to_string_lossy().into_owned() } else { own.file_name().map_or("Archive".into(), |n| n.to_string_lossy().into_owned()) };
             let dest = jobs::free_name(own, &format!("{base}.zip"), false);
-            jobs::zip(h as isize, paths.to_vec(), dest);
+            jobs::zip(h as isize, paths.to_vec(), dest, secret);
         }
         Ok(sh::MenuChoice::Custom(MENU_EXTRACT)) => _ = jobs::extract(h as isize, paths.iter().map(|p| (p.clone(), item_folder(dir, p, searching).to_path_buf())).collect()),
         Ok(sh::MenuChoice::Dismissed) | Err(_) if desk() => {} // keep the desktop selection when no command ran

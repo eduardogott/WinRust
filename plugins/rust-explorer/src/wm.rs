@@ -44,6 +44,7 @@ pub(crate) const WM_ROWS: u32 = WM_APP + 48; // folder reader -> UI: wp = Box<li
 pub(crate) const WM_LINK_MADE: u32 = WM_APP + 49; // worker of the New shortcut dialog -> dialog: wp = Box<Result<file, error text>>
 pub(crate) const WM_NAMES: u32 = WM_APP + 51; // folder reader -> the "Rename several" dialog: wp = Box<batch::Names> (+50 is the dialogs' own)
 pub(crate) const WM_SPLIT: u32 = WM_APP + 52; // folder reader -> second pane: wp = Box<split::Answer>
+pub(crate) const WM_PASSWORD: u32 = WM_APP + 53; // unpacking worker -> window, sent: ask for a password (zippass)
 pub(crate) const WM_PREVIEW: u32 = WM_APP + 47; // details preview worker -> pane: picture or icon waiting in PREVIEW_DONE
 
 /// Typed handle for a `WM_APP` message whose `WPARAM` carries an owned `Box<T>`.
@@ -172,6 +173,7 @@ mod tests {
             ("WM_ROWS", WM_ROWS),
             ("WM_NAMES", WM_NAMES),
             ("WM_SPLIT", WM_SPLIT),
+            ("WM_PASSWORD", WM_PASSWORD),
         ];
         let mut seen = HashSet::new();
         for &(name, id) in ids {

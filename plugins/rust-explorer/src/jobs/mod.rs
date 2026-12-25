@@ -239,16 +239,20 @@ mod archive;
 mod copy;
 mod delete;
 mod rename;
+mod takeout;
 mod under;
 mod volume;
 mod walk;
 pub use archive::{zip, is_archive, extract, extract_names};
+use archive::extract_label;
+use walk::complete;
 #[cfg(test)]
 use archive::{extract_one, zip_name, zip_now};
 #[cfg(test)]
 use copy::{Copied, changed_since_copy, copy_now, finish_move_with};
 pub use delete::{delete, recycle_delete};
 pub use rename::rename_batch;
+pub(crate) use takeout::materialize;
 pub(crate) use delete::{recycle_modal};
 #[cfg(test)]
 use delete::{recycle_with};

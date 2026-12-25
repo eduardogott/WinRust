@@ -1,4 +1,4 @@
-use super::*; use super::deflate::{CHUNK, Deflater, deflate}; use crate::exact as fs; use std::{io::{self, Write}, path::{Path}, time::{Duration, SystemTime, UNIX_EPOCH}};
+use super::*; use super::deflate::{CHUNK, Deflater, deflate}; use crate::exact as fs; use super::{crypt::{Seal, Secret}, times::dos_time}; use std::{io::{self, Read, Write}, path::{Path}};
 // ---------- ZIP container: writing ----------
 
 pub(super) const U32_MAX: u64 = 0xFFFF_FFFF;
@@ -11,12 +11,24 @@ pub struct Prepared {
     crc: u32,
     usize: u64,
     data: Vec<u8>,
+    sealed: bool, // `data` is encrypted, `crc` left empty
 }
 
 impl Prepared {
     pub fn uncompressed_size(&self) -> u64 {
         self.usize
     }
+}
+
+/// `prepare` for an archive with a password.
+pub fn prepare_sealed(name: String, path: &Path, secret: &Secret) -> io::Result<Prepared> {
+    let mut p = prepare(name, path)?;
+    let mut seal = Seal::new(secret)?;
+    seal.data(&mut p.data);
+    p.data.splice(0..0, seal.head.iter().copied());
+    p.data.extend_from_slice(&seal.tag());
+    (p.crc, p.sealed) = (0, true); // AE-2: the checksum would tell something about the file
+    Ok(p)
 }
 
 /// Reads and compresses one file (the caller keeps these small: it all sits in memory).
@@ -26,9 +38,9 @@ pub fn prepare(name: String, path: &Path) -> io::Result<Prepared> {
     let crc = crc32(0, &raw);
     let data = deflate(&raw);
     if raw.is_empty() || data.len() >= raw.len() {
-        return Ok(Prepared { name, time, method: 0, crc, usize: raw.len() as u64, data: raw });
+        return Ok(Prepared { name, time, method: 0, crc, usize: raw.len() as u64, data: raw, sealed: false });
     }
-    Ok(Prepared { name, time, method: 8, crc, usize: raw.len() as u64, data })
+    Ok(Prepared { name, time, method: 8, crc, usize: raw.len() as u64, data, sealed: false })
 }
 
 struct Cd {
@@ -40,6 +52,7 @@ struct Cd {
     usize: u64,
     offset: u64,
     dir: bool,
+    sealed: bool,
 }
 
 pub struct Writer<W: Write> {
@@ -81,31 +94,33 @@ impl<W: Write> Writer<W> {
         let name = format!("{}/", name.trim_end_matches('/'));
         let offset = self.pos;
         let mut h = vec![];
-        local_header(&mut h, &name, time, 0, 0, 0, 0, false);
+        local_header(&mut h, &name, time, 0, 0, 0, 0, false, false);
         self.put(&h)?;
-        self.cd.push(Cd { name, time, method: 0, crc: 0, csize: 0, usize: 0, offset, dir: true });
+        self.cd.push(Cd { name, time, method: 0, crc: 0, csize: 0, usize: 0, offset, dir: true, sealed: false });
         Ok(())
     }
 
     pub fn add_prepared(&mut self, f: Prepared) -> io::Result<()> {
         let offset = self.pos;
         let mut h = vec![];
-        local_header(&mut h, &f.name, f.time, f.method, f.crc, f.data.len() as u32, f.usize as u32, false);
+        local_header(&mut h, &f.name, f.time, f.method, f.crc, f.data.len() as u32, f.usize as u32, false, f.sealed);
         self.put(&h)?;
         self.put(&f.data)?;
-        self.cd.push(Cd { name: f.name, time: f.time, method: f.method, crc: f.crc, csize: f.data.len() as u64, usize: f.usize, offset, dir: false });
+        self.cd.push(Cd { name: f.name, time: f.time, method: f.method, crc: f.crc, csize: f.data.len() as u64, usize: f.usize, offset, dir: false, sealed: f.sealed });
         Ok(())
     }
 
     /// A big file streamed from disk (sizes are unknown up front: ZIP64 data descriptor). A reader thread keeps the next chunk
-    /// coming while this one is compressed. `done` is told the bytes read in each step; false stops with an Interrupted error.
-    pub fn add_stream(&mut self, name: String, path: &Path, mut done: impl FnMut(u64) -> bool) -> io::Result<()> {
+    /// coming while this one is compressed. With a `secret` the entry is encrypted. `done` is told the bytes read in each step; false stops with an Interrupted error.
+    pub fn add_stream(&mut self, name: String, path: &Path, secret: Option<&Secret>, mut done: impl FnMut(u64) -> bool) -> io::Result<()> {
         let time = dos_time(path);
         let mut f = fs::File::open(path)?;
         let offset = self.pos;
         let mut h = vec![];
-        local_header(&mut h, &name, time, 8, 0, U32_MAX as u32, U32_MAX as u32, true);
+        local_header(&mut h, &name, time, 8, 0, U32_MAX as u32, U32_MAX as u32, true, secret.is_some());
         self.put(&h)?;
+        let mut seal = secret.map(Seal::new).transpose()?;
+        if let Some(s) = &seal { self.put(&s.head)?; }
         let (mut d, mut out) = (Deflater::new(), Vec::new());
         let (mut crc, mut total, mut csize) = (0u32, 0u64, 0u64);
         let (tx, rx) = std::sync::mpsc::sync_channel::<io::Result<Vec<u8>>>(2);
@@ -138,6 +153,7 @@ impl<W: Write> Writer<W> {
                 total += buf.len() as u64;
                 out.clear();
                 d.chunk(&buf, &mut out);
+                if let Some(s) = &mut seal { s.data(&mut out); }
                 csize += out.len() as u64;
                 self.put(&out)?;
                 if !done(buf.len() as u64) {
@@ -148,15 +164,17 @@ impl<W: Write> Writer<W> {
         })?;
         out.clear();
         d.finish(&mut out);
+        if let Some(s) = &mut seal { s.data(&mut out); }
         csize += out.len() as u64;
         self.put(&out)?;
+        if let Some(s) = seal { self.put(&s.tag())?; (crc, csize) = (0, csize + Seal::OVERHEAD); }
         let mut dd = vec![];
         le32(&mut dd, 0x0807_4b50);
         le32(&mut dd, crc);
         le64(&mut dd, csize);
         le64(&mut dd, total);
         self.put(&dd)?;
-        self.cd.push(Cd { name, time, method: 8, crc, csize, usize: total, offset, dir: false });
+        self.cd.push(Cd { name, time, method: 8, crc, csize, usize: total, offset, dir: false, sealed: secret.is_some() });
         Ok(())
     }
 
@@ -176,29 +194,32 @@ impl<W: Write> Writer<W> {
                 le64(&mut x, e.offset);
             }
             let big = |b: bool, v: u64| if b { U32_MAX as u32 } else { v as u32 };
+            let mut extra = vec![];
+            if !x.is_empty() {
+                le16(&mut extra, 1);
+                le16(&mut extra, x.len() as u16);
+                extra.extend_from_slice(&x);
+            }
+            if e.sealed { aes_extra(&mut extra, e.method); }
             le32(&mut v, 0x0201_4b50);
             le16(&mut v, 45 | 10 << 8); // made by: 4.5, FAT
-            le16(&mut v, if x.is_empty() { 20 } else { 45 });
-            le16(&mut v, 0x0800); // UTF-8 names
-            le16(&mut v, e.method);
+            le16(&mut v, if e.sealed { 51 } else if x.is_empty() { 20 } else { 45 });
+            le16(&mut v, 0x0800 | e.sealed as u16); // UTF-8 names
+            le16(&mut v, if e.sealed { 99 } else { e.method });
             le16(&mut v, e.time.0);
             le16(&mut v, e.time.1);
             le32(&mut v, e.crc);
             le32(&mut v, big(cs, e.csize));
             le32(&mut v, big(us, e.usize));
             le16(&mut v, e.name.len() as u16);
-            le16(&mut v, if x.is_empty() { 0 } else { x.len() as u16 + 4 });
+            le16(&mut v, extra.len() as u16);
             le16(&mut v, 0);
             le16(&mut v, 0);
             le16(&mut v, 0);
             le32(&mut v, if e.dir { 0x10 } else { 0x20 }); // DOS attributes: directory / archive
             le32(&mut v, big(of, e.offset));
             v.extend_from_slice(e.name.as_bytes());
-            if !x.is_empty() {
-                le16(&mut v, 1);
-                le16(&mut v, x.len() as u16);
-                v.extend_from_slice(&x);
-            }
+            v.extend_from_slice(&extra);
         }
         let (n, size) = (self.cd.len() as u64, v.len() as u64);
         let z64 = n >= 0xFFFF || start >= self.limit || size >= self.limit;
@@ -235,18 +256,18 @@ impl<W: Write> Writer<W> {
 }
 
 #[allow(clippy::too_many_arguments)]
-fn local_header(h: &mut Vec<u8>, name: &str, time: (u16, u16), method: u16, crc: u32, csize: u32, usize: u32, stream: bool) {
+fn local_header(h: &mut Vec<u8>, name: &str, time: (u16, u16), method: u16, crc: u32, csize: u32, usize: u32, stream: bool, sealed: bool) {
     le32(h, 0x0403_4b50);
-    le16(h, if stream { 45 } else { 20 });
-    le16(h, 0x0800 | if stream { 8 } else { 0 });
-    le16(h, method);
+    le16(h, if sealed { 51 } else if stream { 45 } else { 20 });
+    le16(h, 0x0800 | if stream { 8 } else { 0 } | sealed as u16);
+    le16(h, if sealed { 99 } else { method });
     le16(h, time.0);
     le16(h, time.1);
     le32(h, crc);
     le32(h, csize);
     le32(h, usize);
     le16(h, name.len() as u16);
-    le16(h, if stream { 20 } else { 0 });
+    le16(h, if stream { 20 } else { 0 } + if sealed { 11 } else { 0 });
     h.extend_from_slice(name.as_bytes());
     if stream {
         le16(h, 1); // zip64 extra: the real sizes follow in the data descriptor
@@ -254,45 +275,14 @@ fn local_header(h: &mut Vec<u8>, name: &str, time: (u16, u16), method: u16, crc:
         le64(h, 0);
         le64(h, 0);
     }
+    if sealed { aes_extra(h, method); }
 }
 
-/// (DOS time, DOS date) of the file's modification, in local time.
-pub fn dos_time(p: &Path) -> (u16, u16) {
-    use windows_sys::Win32::{Foundation::{FILETIME, SYSTEMTIME}, Storage::FileSystem::FileTimeToLocalFileTime, System::Time::FileTimeToSystemTime};
-    let t = fs::metadata(p).and_then(|m| m.modified()).ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok());
-    let Some(t) = t else { return (0, 0x21) };
-    let ft100 = t.as_secs() * 10_000_000 + (t.subsec_nanos() / 100) as u64 + 116_444_736_000_000_000;
-    let (ft, mut local, mut st) = (FILETIME { dwLowDateTime: ft100 as u32, dwHighDateTime: (ft100 >> 32) as u32 }, unsafe { std::mem::zeroed::<FILETIME>() }, unsafe { std::mem::zeroed::<SYSTEMTIME>() });
-    unsafe {
-        if FileTimeToLocalFileTime(&ft, &mut local) == 0 || FileTimeToSystemTime(&local, &mut st) == 0 || st.wYear < 1980 {
-            return (0, 0x21);
-        }
-    }
-    ((st.wHour << 11) | (st.wMinute << 5) | (st.wSecond / 2), ((st.wYear - 1980) << 9) | (st.wMonth << 5) | st.wDay)
-}
-
-/// The moment a (DOS time, DOS date) pair stands for (local time); None for "no time" (date 0 or the 1980-01-01 placeholder).
-pub(super) fn from_dos(t: (u16, u16)) -> Option<SystemTime> {
-    use windows_sys::Win32::{Foundation::{FILETIME, SYSTEMTIME}, Storage::FileSystem::LocalFileTimeToFileTime, System::Time::SystemTimeToFileTime};
-    let (tm, dt) = t;
-    if dt == 0 || (dt == 0x21 && tm == 0) {
-        return None;
-    }
-    let st = SYSTEMTIME { wYear: (dt >> 9) + 1980, wMonth: (dt >> 5) & 15, wDayOfWeek: 0, wDay: dt & 31, wHour: tm >> 11, wMinute: (tm >> 5) & 63, wSecond: (tm & 31) * 2, wMilliseconds: 0 };
-    let (mut local, mut utc) = unsafe { (std::mem::zeroed::<FILETIME>(), std::mem::zeroed::<FILETIME>()) };
-    unsafe {
-        if SystemTimeToFileTime(&st, &mut local) == 0 || LocalFileTimeToFileTime(&local, &mut utc) == 0 {
-            return None;
-        }
-    }
-    let t100 = (utc.dwHighDateTime as u64) << 32 | utc.dwLowDateTime as u64;
-    t100.checked_sub(116_444_736_000_000_000).map(|x| UNIX_EPOCH + Duration::from_nanos(x * 100))
-}
-
-pub(super) fn set_mtime(path: &Path, t: SystemTime) {
-    use std::os::windows::fs::OpenOptionsExt;
-    // FILE_FLAG_BACKUP_SEMANTICS lets a folder be opened too
-    if let Ok(f) = fs::OpenOptions::new().write(true).custom_flags(0x0200_0000).open(fs::exact(path)) {
-        let _ = f.set_modified(t);
-    }
+/// The field that says an entry is encrypted with AES-256 the AE-2 way, and how it was packed before.
+fn aes_extra(v: &mut Vec<u8>, method: u16) {
+    le16(v, 0x9901);
+    le16(v, 7);
+    le16(v, 2);
+    v.extend_from_slice(b"AE\x03");
+    le16(v, method);
 }
