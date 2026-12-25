@@ -28,6 +28,7 @@ Use it with `#[macro_use] extern crate winrust_common;` at the crate root.
 | `power_mode.rs` | Windows' power mode (efficiency / balanced / performance), the undocumented overlay calls |
 | `launch/`, `settings/`, `power.rs`, `desktop.rs`, `fg.rs`, `place.rs` | shell-less versions of what Explorer normally does (`launch/{mod,paths}.rs`, `settings/{mod,explorer}.rs`) |
 | `window_list.rs`, `bar_displays.rs` | which windows and displays the bar and Alt+Tab use (pure rules) |
+| `net_bytes.rs` | network bytes per process from an ETW session (administrator only): rtaskmgr-win32, rust-network |
 | `numbers.rs` | commas and percents as typed into the two calculators (wintools, rust-search) |
 | `folders.rs` | known folders as Windows reports them, and which temp folders may be emptied (never what `%TEMP%` alone says) |
 | `files.rs`, `wallpaper.rs` | file-manager commands subset, age-aware Temp cleaning (`clean_dir`), the desktop wallpaper bitmap |

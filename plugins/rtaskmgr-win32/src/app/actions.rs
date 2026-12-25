@@ -60,7 +60,7 @@ impl App {
                         d.cfg.etw = false;
                         t!("Сеть по процессам выключена", "Per-process network is off", ja: "プロセスごとのネットワークはオフです", pt: "A rede por processo está desligada", zh: "按进程统计网络已关闭", es: "La red por proceso está desactivada", de: "Netzwerk pro Prozess ist aus", fr: "Le réseau par processus est désactivé", tr: "İşlem başına ağ kapalı", tw: "已關閉個別處理程序網路流量", uk: "Мережа за процесами вимкнена").into()
                     } else {
-                        d.etw = crate::net::start();
+                        d.etw = crate::net::start(crate::ETW_SESSION);
                         d.cfg.etw = d.etw.is_some();
                         if d.etw.is_some() { t!("Сеть по процессам включена (колонка «Сеть»)", "Per-process network is on ('Network' column)", ja: "プロセスごとのネットワークはオンです (「ネットワーク」列)", pt: "A rede por processo está ligada (coluna 'Rede')", zh: "按进程统计网络已开启（「网络」列）", es: "La red por proceso está activada (columna «Red»)", de: "Netzwerk pro Prozess ist an (Spalte „Netzwerk“)", fr: "Le réseau par processus est activé (colonne « Réseau »)", tr: "İşlem başına ağ açık ('Ağ' sütunu)", tw: "已開啟個別處理程序網路流量（「網路」欄）", uk: "Мережа за процесами увімкнена (колонка «Мережа»)").into() } else { t!("Не удалось запустить ETW", "Could not start ETW", ja: "ETW を開始できませんでした", pt: "Não foi possível iniciar o ETW", zh: "无法启动 ETW", es: "No se pudo iniciar ETW", de: "ETW konnte nicht gestartet werden", fr: "Impossible de démarrer ETW", tr: "ETW başlatılamadı", tw: "無法啟動 ETW", uk: "Не вдалося запустити ETW").into() }
                     }

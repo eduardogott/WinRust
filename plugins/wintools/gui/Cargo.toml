@@ -7,7 +7,7 @@ license = "MIT OR Apache-2.0"
 # The window, controls, dialogs and theming that wintools and the small tools share.
 [dependencies]
 winrust-picker = { path = "../../rust-explorer/picker" }
-winrust-common = { path = "../../../common" }
+winrust-common = { path = "../../../common", features = ["dwrite"] }
 windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_Graphics_Gdi", "Win32_Security", "Win32_System_LibraryLoader", "Win32_System_Registry", "Win32_UI_Controls", "Win32_UI_Controls_Dialogs", "Win32_UI_HiDpi", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 # COM only for the window property store (taskbar identity)
 windows = { version = "0.62", features = ["Win32_Foundation", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_Variant", "Win32_UI_Shell_PropertiesSystem"] }

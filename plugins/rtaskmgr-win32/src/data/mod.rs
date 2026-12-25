@@ -234,7 +234,7 @@ impl Data {
             rules: cfg.rules.clone(),
             rule_cnt: HashMap::new(),
             acc: HistAcc::default(),
-            etw: if is_admin && cfg.etw { net::start() } else { None },
+            etw: if is_admin && cfg.etw { net::start(crate::ETW_SESSION) } else { None },
             cfg,
             sig: suspect::SigCache::new(),
             assessed: Default::default(),
