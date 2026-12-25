@@ -9,7 +9,7 @@ use windows_sys::Win32::{
     Foundation::{CloseHandle, HANDLE},
     System::{
         Registry::{HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ, REG_NOTIFY_CHANGE_LAST_SET, REG_NOTIFY_CHANGE_NAME, RegCloseKey, RegNotifyChangeKeyValue, RegOpenKeyExW},
-        Threading::{CreateEventW, INFINITE, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SYNCHRONIZE, ResetEvent, WaitForMultipleObjects, WaitForSingleObject},
+        Threading::{CreateEventW, INFINITE, OpenProcess, PROCESS_SYNCHRONIZE, ResetEvent, WaitForMultipleObjects, WaitForSingleObject},
     },
 };
 
@@ -103,24 +103,7 @@ unsafe fn boot() -> u64 {
 
 /// Some process belongs to the package `family`.
 unsafe fn package_runs(family: &str) -> bool {
-    use windows_sys::Win32::Storage::Packaging::Appx::GetPackageFamilyName;
-    winrust_common::proc::list().into_iter().any(|(pid, _)| {
-        let h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
-        if h.is_null() {
-            return false;
-        }
-        let (mut b, mut n) = ([0u16; 256], 256u32);
-        let ok = GetPackageFamilyName(h, &mut n, b.as_mut_ptr()) == 0;
-        CloseHandle(h);
-        ok && String::from_utf16_lossy(&b[..(n as usize).saturating_sub(1)]).eq_ignore_ascii_case(family)
-    })
-}
-
-thread_local! { static APPS: RefCell<Option<Vec<(String, String)>>> = const { RefCell::new(None) }; } // the shell's app list, read for the first package
-
-fn package_name(family: &str) -> String {
-    let find = || APPS.with_borrow_mut(|a| store::package_name(family, a.get_or_insert_with(winrust_common::apps::apps_folder)));
-    find().or_else(|| { APPS.set(None); find() }).unwrap_or_else(|| store::package_word(family)) // once more: just installed
+    winrust_common::proc::list().into_iter().any(|(pid, _)| program::family_of(pid).is_some_and(|f| f.eq_ignore_ascii_case(family)))
 }
 
 /// The names of the programs that use `device`; their processes go into `pids`.
@@ -142,7 +125,7 @@ unsafe fn users(device: &str, pids: &mut Vec<u32>) -> Vec<String> {
             // Windows closes a Store app's note itself, but not when the power went
             Owner::Package(family) => {
                 if e.start >= boot() || package_runs(family) {
-                    names.push(package_name(family));
+                    names.push(program::package_name(family));
                 }
             }
         }

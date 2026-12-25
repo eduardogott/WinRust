@@ -45,18 +45,6 @@ pub(super) fn path_of(key: &str) -> String {
     key.replace('#', "\\")
 }
 
-/// A name for a package nobody can name better: "Microsoft.WindowsCamera_8wekyb3d8bbwe" is "WindowsCamera".
-pub(super) fn package_word(family: &str) -> String {
-    let name = family.split('_').next().unwrap_or(family);
-    name.rsplit('.').find(|s| !s.is_empty()).unwrap_or(name).to_string()
-}
-
-/// The display name of the package `family` in the shell's app list, (name, app id) each.
-pub(super) fn package_name(family: &str, apps: &[(String, String)]) -> Option<String> {
-    let start = format!("{}!", family.to_lowercase());
-    apps.iter().find(|(name, id)| !name.is_empty() && id.to_lowercase().starts_with(&start)).map(|(name, _)| name.clone())
-}
-
 /// `names` once each, in alphabetical order, so the indicator does not change when Windows lists them another way.
 pub(super) fn tidy(mut names: Vec<String>) -> Vec<String> {
     names.sort_by_key(|n| n.to_lowercase());
@@ -96,16 +84,6 @@ mod tests {
         let procs = [Proc { pid: 9, exe: "Obs64.exe".into(), path: String::new() }];
         assert_eq!(running("C:#obs#bin#obs64.exe", &procs).len(), 1);
         assert!(running("C:#obs#bin#obs32.exe", &procs).is_empty());
-    }
-
-    #[test]
-    fn packages_get_a_readable_name() {
-        let apps = [("Camera".to_string(), "Microsoft.WindowsCamera_8wekyb3d8bbwe!App".to_string())];
-        assert_eq!(package_name("microsoft.windowscamera_8wekyb3d8bbwe", &apps).as_deref(), Some("Camera"));
-        assert_eq!(package_name("Microsoft.WindowsCamera_8wekyb3d8bbw", &apps), None);
-        assert_eq!(package_word("Microsoft.WindowsCamera_8wekyb3d8bbwe"), "WindowsCamera");
-        assert_eq!(package_word("MSTeams_8wekyb3d8bbwe"), "MSTeams");
-        assert_eq!(package_word(""), "");
     }
 
     #[test]

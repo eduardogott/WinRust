@@ -56,6 +56,11 @@ pub(super) fn visible_tiles() -> Vec<u8> {
     visible_order(order(), tile_caps())
 }
 
+/// The tiles on screen: none while the programs' volumes are in their place.
+pub(super) fn shown_tiles() -> Vec<u8> {
+    if mixer_ui::on() { vec![] } else { visible_tiles() }
+}
+
 pub(super) fn tile_rows_for(visible_count: usize) -> i32 {
     visible_count.div_ceil(3).max(1) as i32
 }
@@ -100,7 +105,7 @@ const Q_ORDER: [u8; TILES as usize] = [0, 1, 6, 2, 4, 7, 3, 5, 8, 9, 10, 11, 12]
 
 /// The sound output's capsule in the glass panel: `y` is the top of its row, right under the volume slider.
 pub(super) fn out_row(w: i32, y: i32) -> RECT {
-    r(QM, y + 2, w - QM, y + 2 + 32)
+    r(QM, y + 2, w - QM - 40, y + 2 + 32)
 }
 
 /// Rows of round buttons on the glass panel.
@@ -216,7 +221,7 @@ pub(super) fn tile_at(id: u8) -> Option<(i32, i32)> {
 
 /// The visible tile whose place is under client point `x, y`.
 pub(super) fn tile_under(x: i32, y: i32) -> Option<u8> {
-    visible_tiles().into_iter().find(|&i| {
+    shown_tiles().into_iter().find(|&i| {
         let Some(rc) = tile_rect(i) else { return false };
         x >= rc.left && x < rc.right && y >= rc.top && y < rc.bottom
     })

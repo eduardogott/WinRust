@@ -68,6 +68,7 @@ The taskbar replacement. `main.rs` declares modules, Win+X tables, and `main`, w
 | `popups.rs` + `popups/` | the small flyout popup and the hover tooltips (`fly_wnd.rs`, `notice.rs`, `notice_draw.rs`, `overflow.rs`, `tip_wnd.rs`, `vol_osd.rs`). |
 | `power.rs` | the power button, its menus and the keys in front of the pins. |
 | `preview_material.rs` | Per-pixel background for the two window preview popups. A normal DWM window, rather than a layered window, kee |
+| `mixer/` | the volume of each program for the quick settings: `work.rs` owns the audio sessions on its own thread while the list is open, `list.rs` groups them (pure), `fly/mixer_ui.rs` draws them. |
 | `privacy/` | the microphone / camera indicator in the power buttons' pill: `store.rs` reads Windows' notes (pure, tested), `watch.rs` waits for changes, `mic.rs` mutes the default microphones (its own Core Audio thread). |
 | `quick/` | the quick settings states and switches |
 | `quiet.rs` | "Do not disturb": the switch `common::quiet` as the bar sees it. Ask `quiet::on()` before showing anything the user did not ask for. |

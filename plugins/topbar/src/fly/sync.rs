@@ -33,6 +33,9 @@ pub(crate) fn bt_changed() { wake_reads(BT_CHANGED); }
 /// Radio presence or state finished refreshing in `quick`: resize and repaint Quick Settings if open.
 pub(crate) fn radios_changed() { wake_reads(RADIOS_CHANGED); }
 
+/// The programs' volumes were read anew.
+pub(crate) fn mixer_changed() { wake_reads(MIXER_CHANGED); }
+
 pub(super) unsafe fn deliver_reads(hw: HWND, k: Kind) {
     let generation = READ_GENERATION.get();
     let quick = QUICK_READ.with_borrow_mut(|slot| slot.take(generation));

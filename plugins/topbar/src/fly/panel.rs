@@ -21,6 +21,7 @@ pub fn close() {
     draw::release_canvas();
     match FLY.replace(None) {
         Some(Kind::Start) => start_changed(),
+        Some(Kind::Quick) => mixer_ui::close(),
         Some(Kind::Menu) => { MPICK.take(); } // release a pin's shell context menu even on dismissal
         _ => {}
     }

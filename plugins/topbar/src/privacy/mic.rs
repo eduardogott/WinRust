@@ -3,18 +3,17 @@
 //! interface of a device does not open it.
 
 use super::{MIC_SAID, PRIVACY_CHANGED};
-use crate::*;
+use crate::{*, sound::Watched};
 use std::sync::{atomic::AtomicU8, mpsc::{Receiver, Sender, channel}};
 use windows::{
     Win32::{
-        Foundation::PROPERTYKEY,
         Media::Audio::{
-            AUDIO_VOLUME_NOTIFICATION_DATA, DEVICE_STATE, EDataFlow, ERole, Endpoints::{IAudioEndpointVolume, IAudioEndpointVolumeCallback, IAudioEndpointVolumeCallback_Impl},
-            IMMDeviceEnumerator, IMMNotificationClient, IMMNotificationClient_Impl, MMDeviceEnumerator, eCapture, eCommunications, eConsole,
+            AUDIO_VOLUME_NOTIFICATION_DATA, Endpoints::{IAudioEndpointVolume, IAudioEndpointVolumeCallback, IAudioEndpointVolumeCallback_Impl},
+            IMMDeviceEnumerator, eCapture, eCommunications, eConsole,
         },
-        System::Com::{CLSCTX_ALL, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx},
+        System::Com::{CLSCTX_ALL, COINIT_MULTITHREADED, CoInitializeEx},
     },
-    core::{PCWSTR, implement},
+    core::implement,
 };
 
 #[derive(Clone, Copy, PartialEq)]
@@ -70,28 +69,6 @@ fn ask(what: Ask) {
     }
 }
 
-#[implement(IMMNotificationClient)]
-struct Devices(Mutex<Sender<Ask>>);
-
-impl Devices {
-    fn look(&self) -> windows::core::Result<()> {
-        if let Ok(tx) = self.0.lock() {
-            _ = tx.send(Ask::Look);
-        }
-        Ok(())
-    }
-}
-
-impl IMMNotificationClient_Impl for Devices_Impl {
-    fn OnDeviceStateChanged(&self, _: &PCWSTR, _: DEVICE_STATE) -> windows::core::Result<()> { self.look() }
-    fn OnDeviceAdded(&self, _: &PCWSTR) -> windows::core::Result<()> { Ok(()) } // its state change follows
-    fn OnDeviceRemoved(&self, _: &PCWSTR) -> windows::core::Result<()> { self.look() }
-    fn OnDefaultDeviceChanged(&self, flow: EDataFlow, _: ERole, _: &PCWSTR) -> windows::core::Result<()> {
-        if flow == eCapture { self.look() } else { Ok(()) }
-    }
-    fn OnPropertyValueChanged(&self, _: &PCWSTR, _: &PROPERTYKEY) -> windows::core::Result<()> { Ok(()) }
-}
-
 #[implement(IAudioEndpointVolumeCallback)]
 struct Level(Mutex<Sender<Ask>>);
 
@@ -119,30 +96,24 @@ impl Drop for Bound {
 
 unsafe fn run(rx: Receiver<Ask>, tx: Sender<Ask>) {
     _ = CoInitializeEx(None, COINIT_MULTITHREADED);
-    let devices: IMMNotificationClient = Devices(Mutex::new(tx.clone())).into();
-    let mut en: Option<IMMDeviceEnumerator> = None;
+    let watch = || {
+        let tx = Mutex::new(tx.clone());
+        Watched::new(eCapture, move || _ = tx.lock().map(|tx| tx.send(Ask::Look)))
+    };
+    let mut devices: Option<Watched> = None;
     let mut bound: Vec<Bound> = vec![];
     while let Ok(first) = rx.recv() {
         // a slider being dragged elsewhere sends many notices: one look answers them all, the presses are kept
         let asks: Vec<Ask> = std::iter::once(first).chain(rx.try_iter()).collect();
-        if en.is_none() {
-            en = CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL).ok();
-            if let Some(e) = &en {
-                _ = e.RegisterEndpointNotificationCallback(&devices);
-            }
+        if devices.is_none() {
+            devices = watch();
         }
-        let mut now = en.as_ref().and_then(|e| bind(e, &mut bound, &tx));
-        if now.is_none() && !bound.is_empty() {
-            // the audio service was restarted: everything made before that is dead
+        let mut now = devices.as_ref().and_then(|d| bind(&d.list, &mut bound, &tx));
+        if now.is_none() {
+            // no microphone, or the audio service was restarted and everything made before that is dead
             bound.clear();
-            if let Some(e) = en.take() {
-                _ = e.UnregisterEndpointNotificationCallback(&devices);
-            }
-            en = CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL).ok();
-            if let Some(e) = &en {
-                _ = e.RegisterEndpointNotificationCallback(&devices);
-                now = bind(e, &mut bound, &tx);
-            }
+            devices = watch();
+            now = devices.as_ref().and_then(|d| bind(&d.list, &mut bound, &tx));
         }
         let presses = asks.iter().filter(|a| matches!(a, Ask::Toggle(_))).count();
         if let Some(is) = now.filter(|_| presses % 2 == 1) {
