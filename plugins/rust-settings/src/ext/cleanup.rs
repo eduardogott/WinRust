@@ -1,6 +1,6 @@
 //! Temporary files and Recycle Bin measurement and cleanup.
 
-use winrust_common::files::{TEMP_AGE, clean_dir, dir_bytes};
+use winrust_common::{files::{TEMP_AGE, clean_dir, dir_bytes}, folders::user_temps};
 use std::{
     ptr::null,
     sync::atomic::{AtomicU64, Ordering::Relaxed},
@@ -14,14 +14,12 @@ pub(super) const BIN_BUSY: u64 = u64::MAX - 1;
 /// BIN_UNSET: not measured yet; BIN_BUSY: query in flight off the UI thread (#720).
 pub static BIN_BYTES: AtomicU64 = AtomicU64::new(BIN_UNSET);
 
-fn temp_dir() -> std::path::PathBuf {
-    std::env::temp_dir()
-}
+fn temp_bytes() -> u64 { user_temps().iter().map(|d| dir_bytes(d, TEMP_AGE)).sum() }
 
 /// Measures the temp folder in a thread (it can be large); `done` runs afterwards.
 pub fn measure_temp(done: impl FnOnce() + Send + 'static) {
     std::thread::spawn(move || {
-        TEMP_BYTES.store(dir_bytes(&temp_dir(), TEMP_AGE), Relaxed);
+        TEMP_BYTES.store(temp_bytes(), Relaxed);
         done();
     });
 }
@@ -29,8 +27,8 @@ pub fn measure_temp(done: impl FnOnce() + Send + 'static) {
 /// Deletes the user's temp files older than a day, in a thread; `done` gets the message to show.
 pub fn clean_temp(done: impl FnOnce(String) + Send + 'static) {
     std::thread::spawn(move || {
-        let (b, n) = clean_dir(&temp_dir(), TEMP_AGE);
-        TEMP_BYTES.store(dir_bytes(&temp_dir(), TEMP_AGE), Relaxed);
+        let (b, n) = user_temps().iter().map(|d| clean_dir(d, TEMP_AGE)).fold((0, 0), |a, b| (a.0 + b.0, a.1 + b.1));
+        TEMP_BYTES.store(temp_bytes(), Relaxed);
         done(tf!("Удалено файлов: {} ({})", "Files deleted: {} ({})", ja: "削除したファイル: {} ({})", pt: "Arquivos excluídos: {} ({})", zh: "已删除文件：{}（{}）", es: "Archivos eliminados: {} ({})", de: "Gelöschte Dateien: {} ({})", fr: "Fichiers supprimés : {} ({})", tr: "Silinen dosyalar: {} ({})", tw: "已刪除檔案：{}（{}）", uk: "Видалено файлів: {} ({})", n, crate::power::size(b)));
     });
 }

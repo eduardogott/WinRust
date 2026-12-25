@@ -80,6 +80,13 @@ fn take_note() -> Option<Vec<String>> {
     fresh.then(|| text.split_whitespace().map(String::from).collect())
 }
 
+/// The cleaner's quarantine has no clock of its own: whoever looks at the disk sees the cleanings whose days are over gone.
+fn expire_quarantine() {
+    use std::os::windows::process::CommandExt;
+    let exe = std::path::Path::new(&winrust_common::launch::program_files_dir()).join(r"rtaskmgr\rs-du.exe");
+    if exe.is_file() { let _ = std::process::Command::new(exe).arg("--expire").creation_flags(windows_sys::Win32::System::Threading::CREATE_NO_WINDOW).spawn(); }
+}
+
 fn main() {
     unsafe {
         let mut args: Vec<String> = winrust_common::launch::args().skip(1).collect();
@@ -120,6 +127,7 @@ fn main() {
         winrust_common::icons::apply(hwnd, 1);
         title_bar(hwnd);
         rescan(hwnd, drive);
+        expire_quarantine();
         let mut m: MSG = std::mem::zeroed();
         while winrust_common::msg::next(&mut m) {
             TranslateMessage(&m);

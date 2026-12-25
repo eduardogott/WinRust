@@ -1,7 +1,14 @@
 // rs-du [X:] [--top N] [--depth D] [--logical] [--json]
 // rs-du [X:] --clean --ask       numbered list by risk, asks what to clean, waits for Enter at the end (used by the topbar menu)
-// rs-du [X:] --clean [--apply [--all|--safe]]   list (or delete: default = green+yellow, --all = everything, --safe = green only)
-// rs-du [X:] --restore | --purge   bring quarantined files back | empty the quarantine now (it also empties itself after 30 days)
+// rs-du [X:] --clean [--paths] [--apply [--all|--safe]]   list (or clean: default = green+yellow, --all = everything, --safe =
+//                                green only); --paths adds every file and folder that would go
+// rs-du [X:] --undo              what earlier cleanings put in quarantine, as a dialogue: bring it back or delete it for good
+// rs-du [X:] --runs [N]          the cleanings in quarantine, 1 = the newest | the files of cleaning N
+// rs-du [X:] --restore [N [--items 1,3-5]]   bring back everything | cleaning N | only these files of it
+// rs-du [X:] --purge [N [--items 1,3-5]]     the same choice, deleted for good
+// rs-du --keep-days N            cleanings from now on stay N days (7 at first). Those whose days are over are deleted when rs-du
+//                                cleans, lists or restores, and when WinRust Disk starts (--expire)
+// Without X: the quarantine commands mean all drives.
 #[macro_use]
 extern crate winrust_common;
 mod clean;
@@ -12,19 +19,6 @@ use winrust_common::mft::*;
 // On the directory-walk path hard links are counted per directory entry, ReFS block clones can make allocated totals exceed physical
 // usage, inaccessible folders are skipped with a warning on stderr, and reparse points are listed with zero size and not followed.
 use std::{collections::{HashMap, HashSet}, env, fs, io::Write, path::{Path, PathBuf}};
-
-/// Bytes under `p`, not following symlinks/junctions.
-fn dir_size(p: &Path) -> u64 {
-    let Ok(rd) = fs::read_dir(p) else { return 0 };
-    rd.flatten()
-        .map(|e| match e.file_type() {
-            Ok(t) if t.is_symlink() => 0,
-            Ok(t) if t.is_dir() => dir_size(&e.path()),
-            Ok(_) => fs::symlink_metadata(e.path()).map_or(0, |m| m.len()),
-            Err(_) => 0,
-        })
-        .sum()
-}
 
 fn json_escape(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
@@ -42,31 +36,6 @@ fn json_escape(s: &str) -> String {
     out
 }
 
-/// Empties a folder. Entries touched within `min_age` stay: running programs and installers still need them.
-fn wipe(p: &Path, min_age: std::time::Duration) {
-    if let Ok(rd) = fs::read_dir(p) {
-        for e in rd.flatten() {
-            let q = e.path();
-            if !min_age.is_zero() && !older(&q, min_age) {
-                if e.file_type().is_ok_and(|t| t.is_dir()) { wipe(&q, min_age); } // it, or something in it, is new: it stays, even if empty now
-                continue;
-            }
-            let _ = match e.file_type() {
-                Ok(t) if t.is_dir() => fs::remove_dir_all(&q),
-                Ok(t) if std::os::windows::fs::FileTypeExt::is_symlink_dir(&t) => fs::remove_dir(&q), // the link, not its target
-                _ => fs::remove_file(&q),
-            }; // locked/in-use: skipped
-        }
-    }
-}
-
-/// Neither written nor created within `age` (a folder: nothing inside it either).
-fn older(p: &Path, age: std::time::Duration) -> bool {
-    let Ok(m) = p.symlink_metadata() else { return false };
-    let own = [m.modified(), m.created()].into_iter().flatten().all(|t| t.elapsed().is_ok_and(|e| e >= age));
-    own && (!m.is_dir() || fs::read_dir(p).into_iter().flatten().flatten().all(|e| older(&e.path(), age)))
-}
-
 /// `path_of(recs, id, _).1`, capped at `cap`, without building the path: stops walking once `cap` parts are counted.
 fn depth_of(recs: &HashMap<u32, Rec>, mut id: u32, cap: usize) -> usize {
     let mut d = 0;
@@ -80,42 +49,75 @@ fn depth_of(recs: &HashMap<u32, Rec>, mut id: u32, cap: usize) -> usize {
     d
 }
 
-fn scan_args<'a>(args: impl IntoIterator<Item = &'a str>) -> Option<(char, usize, usize)> {
-    let mut args = args.into_iter();
-    let (mut drive, mut top, mut depth) = (None, None, None);
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Op { Undo, Runs, Restore, Purge, Expire }
+
+#[derive(PartialEq, Eq, Debug, Default)]
+struct Args<'a> { drive: Option<char>, top: Option<usize>, depth: Option<usize>, op: Option<(Op, Option<usize>)>, items: Option<&'a str>, keep: Option<u64> }
+
+fn scan_args<'a>(args: impl IntoIterator<Item = &'a str>) -> Option<Args<'a>> {
+    let mut args = args.into_iter().peekable();
+    let mut r = Args::default();
     while let Some(arg) = args.next() {
         match arg {
             "--top" | "--depth" => {
                 let value = args.next()?.parse().ok()?;
-                (if arg == "--top" { &mut top } else { &mut depth }).get_or_insert(value);
+                (if arg == "--top" { &mut r.top } else { &mut r.depth }).get_or_insert(value);
             }
-            "--logical" | "--json" | "--clean" | "--apply" | "--ask" | "--all" | "--safe" | "--restore" | "--purge" => {}
+            "--undo" | "--runs" | "--restore" | "--purge" | "--expire" => {
+                let op = match arg { "--undo" => Op::Undo, "--runs" => Op::Runs, "--restore" => Op::Restore, "--purge" => Op::Purge, _ => Op::Expire };
+                let n = args.next_if(|a| matches!(op, Op::Runs | Op::Restore | Op::Purge) && a.bytes().all(|c| c.is_ascii_digit()) && !a.is_empty());
+                if r.op.is_some() { return None; }
+                r.op = Some((op, match n { Some(n) => Some(n.parse().ok()?), None => None }));
+            }
+            "--items" => r.items = Some(args.next()?),
+            "--keep-days" => r.keep = Some(args.next()?.parse().ok().filter(|d| (1..=365).contains(d))?),
+            "--logical" | "--json" | "--clean" | "--apply" | "--ask" | "--all" | "--safe" | "--paths" => {}
             _ => match arg.as_bytes() {
-                [c, b':'] | [c, b':', b'\\' | b'/'] if c.is_ascii_alphabetic() && drive.is_none() => drive = Some(c.to_ascii_uppercase() as char),
+                [c, b':'] | [c, b':', b'\\' | b'/'] if c.is_ascii_alphabetic() && r.drive.is_none() => r.drive = Some(c.to_ascii_uppercase() as char),
                 _ => return None,
             },
         }
     }
-    Some((drive.unwrap_or('C'), top.unwrap_or(20), depth.unwrap_or(2)))
+    // --items means nothing without a run: it must not turn into "everything"
+    (r.items.is_none() || matches!(r.op, Some((Op::Restore | Op::Purge, Some(_))))).then_some(r)
 }
 
 fn main() {
     winrust_common::utf8_console();
     let a: Vec<String> = winrust_common::launch::args().skip(1).collect();
     let flag = |f: &str| a.iter().any(|x| x == f);
-    let Some((drive, top, depth)) = scan_args(a.iter().map(String::as_str)) else {
-        eprintln!("rs-du [X:] [--top N] [--depth N] [--logical] [--json] [--clean [--apply | --ask] [--all | --safe] | --restore | --purge]");
+    let Some(args) = scan_args(a.iter().map(String::as_str)) else {
+        eprintln!("rs-du [X:] [--top N] [--depth N] [--logical] [--json] [--clean [--paths] [--apply | --ask] [--all | --safe] | --undo | --runs [N] | --restore [N [--items 1,3-5]] | --purge [N [--items 1,3-5]] | --keep-days N]");
         std::process::exit(2);
     };
+    let (drive, top, depth) = (args.drive.unwrap_or('C'), args.top.unwrap_or(20), args.depth.unwrap_or(2));
+    if let Some(days) = args.keep {
+        if let Err(e) = clean::set_keep_days(days) { eprintln!("{e}"); std::process::exit(1); }
+        println!("{}", tf!("Карантин хранит чистки дней: {}", "The quarantine keeps cleanings for this many days: {}", ja: "隔離の保存日数: {}", pt: "Dias que a quarentena guarda cada limpeza: {}", zh: "隔离区保留天数：{}", es: "Días que la cuarentena guarda cada limpieza: {}", de: "So viele Tage bleiben Bereinigungen in Quarantäne: {}", fr: "Nombre de jours de conservation en quarantaine : {}", tr: "Karantinada saklama süresi (gün): {}", tw: "隔離區保留天數：{}", uk: "Карантин зберігає чистки днів: {}", clean::keep_days()));
+        if args.op.is_none() && !flag("--clean") { return; }
+    }
+    if args.op.is_some() || flag("--clean") {
+        let freed = clean::expire();
+        if freed > 0 { println!("{}", tf!("Срок карантина вышел, освобождено {}", "Quarantine time was over, {} freed", ja: "隔離期限が切れたため {} を解放しました", pt: "Prazo da quarentena encerrado, {} liberados", zh: "隔离到期，已释放 {}", es: "Terminó el plazo de la cuarentena, {} liberados", de: "Quarantänezeit abgelaufen, {} freigegeben", fr: "Délai de quarantaine écoulé, {} libérés", tr: "Karantina süresi doldu, {} açıldı", tw: "隔離期限已到，已釋放 {}", uk: "Термін карантину минув, звільнено {}", human(freed))); }
+    }
+    if let Some((op, n)) = args.op {
+        let ok = match op {
+            Op::Undo => { clean::screen(args.drive); true }
+            Op::Runs => clean::print_runs(args.drive, n),
+            Op::Restore => clean::restore(args.drive, n, args.items),
+            Op::Purge => clean::purge(args.drive, n, args.items),
+            Op::Expire => true,
+        };
+        std::process::exit(!ok as i32);
+    }
     let (logical, json) = (flag("--logical"), flag("--json"));
-    if flag("--restore") { return clean::restore(drive); }
-    if flag("--purge") { return clean::purge(drive, true); }
     let t = std::time::Instant::now();
     let out = scan_detailed(drive).unwrap_or_else(|e| { eprintln!("{e}"); std::process::exit(1) });
     for issue in &out.issues { eprintln!("{}", issue.message()); }
     let recs = out.recs; // warnings go to stderr, keeping --json stdout valid
     let tot = totals(&recs, logical);
-    if flag("--clean") { clean::clean(&recs, &tot, drive, flag("--apply"), flag("--ask"), flag("--all"), flag("--safe")); return; }
+    if flag("--clean") { clean::clean(&recs, &tot, drive, clean::Options { apply: flag("--apply"), ask: flag("--ask"), all: flag("--all"), safe: flag("--safe"), paths: flag("--paths") }); return; }
     let mut dirs: Vec<(u32, u64)> = vec![];
     let mut files: Vec<(u32, u64)> = vec![];
     for (&id, &s) in &tot {
@@ -144,15 +146,28 @@ mod tests {
 
     #[test]
     fn explicit_volume_never_falls_back_to_c() {
-        assert_eq!(scan_args(["--json"]), Some(('C', 20, 2)));
+        assert_eq!(scan_args(["--json"]), Some(Args::default()));
         for target in ["d:", r"D:\", "d:/"] {
-            assert_eq!(scan_args(["--top", "7", target, "--depth", "0", "--json"]), Some(('D', 7, 0)));
+            assert_eq!(scan_args(["--top", "7", target, "--depth", "0", "--json"]), Some(Args { drive: Some('D'), top: Some(7), depth: Some(0), ..Default::default() }));
         }
         for target in [r"D:\folder", "1:", "D", r"\\server\share", ""] {
             assert_eq!(scan_args([target]), None);
         }
         assert_eq!(scan_args(["C:", "D:"]), None);
         assert_eq!(scan_args(["--depth", r"D:\"]), None);
+    }
+
+    #[test]
+    fn quarantine_commands_take_a_run_and_items() {
+        let op = |a: &[&'static str]| scan_args(a.iter().copied()).map(|r| (r.op, r.items, r.drive, r.keep));
+        assert_eq!(op(&["--restore"]), Some((Some((Op::Restore, None)), None, None, None)));
+        assert_eq!(op(&["--restore", "2", "--items", "1,3-5"]), Some((Some((Op::Restore, Some(2))), Some("1,3-5"), None, None)));
+        assert_eq!(op(&["d:", "--purge", "1"]), Some((Some((Op::Purge, Some(1))), None, Some('D'), None)));
+        assert_eq!(op(&["--purge", "D:"]), Some((Some((Op::Purge, None)), None, Some('D'), None)));
+        assert_eq!(op(&["--keep-days", "14"]), Some((None, None, None, Some(14))));
+        for bad in [&["--purge", "--items", "1"][..], &["--items", "1"], &["--purge", "--restore"], &["--undo", "3"], &["--keep-days", "0"], &["--keep-days", "9999"], &["--purge", "99999999999999999999999"]] {
+            assert_eq!(op(bad), None, "{bad:?}");
+        }
     }
 
     #[test]
@@ -217,38 +232,6 @@ mod tests {
         let mut b = record();
         b[0x16] = 0;
         assert!(parse(&mut b).is_none());
-    }
-
-    #[test]
-    fn wipe_empties_dir_but_keeps_it() {
-        let d = env::temp_dir().join("rs-du-test-wipe");
-        let _ = fs::remove_dir_all(&d);
-        fs::create_dir_all(d.join("a/b")).unwrap();
-        fs::write(d.join("a/b/f"), [0u8; 100]).unwrap();
-        fs::write(d.join("g"), [0u8; 50]).unwrap();
-        assert_eq!(dir_size(&d), 150);
-        wipe(&d, std::time::Duration::from_secs(3600));
-        assert_eq!(dir_size(&d), 150, "new files stay");
-        wipe(&d, std::time::Duration::ZERO);
-        assert!(d.is_dir() && dir_size(&d) == 0 && fs::read_dir(&d).unwrap().count() == 0);
-        fs::remove_dir(&d).unwrap();
-    }
-
-    #[test]
-    fn wipe_by_age_keeps_new_folders_and_takes_old_ones() {
-        use std::os::windows::fs::{FileTimesExt, OpenOptionsExt};
-        let d = env::temp_dir().join(format!("rs-du-test-age-{}", std::process::id()));
-        for p in ["new/old", "old/deeper"] { fs::create_dir_all(d.join(p)).unwrap(); }
-        let t = std::time::SystemTime::now() - std::time::Duration::from_secs(7200);
-        for p in ["new/old", "old/deeper", "old"] {
-            // FILE_FLAG_BACKUP_SEMANTICS opens a folder
-            let f = fs::OpenOptions::new().write(true).custom_flags(0x0200_0000).open(d.join(p)).unwrap();
-            f.set_times(fs::FileTimes::new().set_created(t).set_modified(t)).unwrap();
-        }
-        wipe(&d, std::time::Duration::from_secs(3600));
-        let there = ["new", "new/old", "old"].map(|p| d.join(p).exists());
-        fs::remove_dir_all(&d).unwrap();
-        assert_eq!(there, [true, false, false], "a folder made just now stays, old ones go");
     }
 
     #[test]

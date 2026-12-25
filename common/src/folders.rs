@@ -47,6 +47,15 @@ pub fn user_temps() -> Vec<PathBuf> {
     v
 }
 
+/// `%TEMP%` when `user_temps` left it out, to tell the user why it stays full.
+pub fn refused_temp() -> Option<PathBuf> {
+    let env = std::env::var_os("TEMP").map(PathBuf::from).filter(|p| p.is_dir())?;
+    let real = |p: &Path| p.canonicalize().ok().map(|p| p.to_string_lossy().to_lowercase());
+    // inside one of them is fine: a remote session has its own folder there
+    let known = user_temps().iter().filter_map(|t| real(t)).any(|t| real(&env).is_some_and(|e| Path::new(&e).starts_with(&t)));
+    (!known).then_some(env)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -68,5 +77,6 @@ mod tests {
         assert!(known(&FOLDERID_Windows).is_some_and(|p| p.is_dir()));
         let t = user_temps();
         assert!(t.iter().all(|p| p.is_absolute() && p.is_dir() && !linked(p)), "{t:?}");
+        assert!(refused_temp().is_none_or(|r| !t.contains(&r)));
     }
 }
