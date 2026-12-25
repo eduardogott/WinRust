@@ -6,6 +6,15 @@ Each item says how far it was checked: **tests** (unit tests), **built** (compil
 
 ## Done
 
+### v0.9.0
+
+How to use each of these: [docs/new-in-0.9.md](docs/new-in-0.9.md).
+
+- **Updates and releases** (*built, tests; the release workflow has not run yet*): updates come from this repository only; GitHub builds, signs and publishes a release from one button ([docs/releasing.md](docs/releasing.md)).
+- **Privacy** (*built, tests; not run on a live system*): Settings > "Stored on this PC" shows, limits and clears what WinRust writes about its user; mods need a permission of their own to see searches, never see what password managers copy, keep clipboard and search data encrypted, and lose their data when removed; removing search deletes its index.
+- **New, the bar** (*built, tests; not run on a live system*): microphone and camera use with a mute button, volume of each program, repeating reminders, `.ics` files in the calendar; screenshots after a delay, text and numbered steps on them, recordings as GIF.
+- **New, the rest** (*built, tests; not run on a live system*): filters and unit conversion in search; rust-explorer: renaming several files at once, split view, ZIP passwords, 7z and TAR as folders; photoview: moving pictures, Ctrl+C, a details panel; WinRust Disk: Recycle Bin and a view by file type; rs-du: undo of a cleaning.
+
 ### v0.8.9
 
 - **New, the bar** (*built, tests; not run on a live system*): the Oxid dock on every monitor (#2024), a low battery notice without Explorer (#2104), scrolling screenshots (#1854), pins and pixel tools in the snipping overlay (#1438), clock format, lunar dates, days off and the week number, reminders that can be put off, a Do not disturb and a light / dark tile, the mixer from the speaker menu, thumbnail-toolbar buttons under previews, export and selective import of bar settings (#1579), Start or the Win key opening another program (#2150), an idle dimmed bar, snapping between two monitors, titles on a side bar; Windows 7 and 98 looks with Aero glass, a Start orb and 3D bevels.

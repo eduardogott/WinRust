@@ -6,6 +6,15 @@ Chaque élément indique le niveau de vérification : **tests** (tests unitaires
 
 ## Terminé
 
+### v0.9.0
+
+Mode d’emploi (en anglais) : [docs/new-in-0.9.md](docs/new-in-0.9.md).
+
+- **Mises à jour et versions** (*compilé, testé ; la publication automatique n’a pas encore tourné*) : les mises à jour viennent uniquement de ce dépôt ; GitHub compile, signe et publie une version d’un seul bouton ([docs/releasing.md](docs/releasing.md)).
+- **Vie privée** (*compilé, testé ; jamais lancé sur un système réel*) : Paramètres > « Stocké sur ce PC » montre, limite et efface ce que WinRust écrit sur son utilisateur ; les mods ont besoin d’une autorisation propre pour voir les recherches, ne voient jamais ce que copient les gestionnaires de mots de passe, chiffrent les données du presse-papiers et des recherches, et les perdent quand on les retire ; retirer la recherche efface son index.
+- **Nouveautés de la barre** (*compilé, testé ; jamais lancé sur un système réel*) : usage du micro et de la caméra avec bouton muet, volume de chaque programme, rappels répétés, fichiers `.ics` dans le calendrier ; captures différées, texte et étapes numérotées, enregistrements en GIF.
+- **Autres nouveautés** (*compilé, testé ; jamais lancé sur un système réel*) : filtres et conversion d’unités dans la recherche ; rust-explorer : renommage de plusieurs fichiers, affichage divisé, mots de passe ZIP, 7z et TAR comme des dossiers ; photoview : images animées, Ctrl+C, volet de détails ; WinRust Disk : Corbeille et vue par type de fichier ; rs-du : annulation d’un nettoyage.
+
 ### v0.8.9
 
 - **Nouveautés de la barre** (*compilé, testé ; jamais lancé sur un système réel*) : le dock Oxid sur chaque écran (#2024), une alerte de batterie faible sans l’Explorateur (#2104), les captures avec défilement (#1854), l’épinglage et les outils au pixel dans la capture (#1438), le format de l’horloge, les dates lunaires, les jours fériés et le numéro de semaine, des rappels que l’on peut reporter, des tuiles Ne pas déranger et clair / sombre, le mélangeur depuis le menu du haut-parleur, les boutons des programmes sous les aperçus, l’export et l’import sélectif des réglages (#1579), un autre programme pour Démarrer ou la touche Win (#2150), la barre atténuée au repos, l’ancrage entre deux écrans, les titres sur une barre latérale ; les styles Windows 7 et 98 avec verre Aero, bouton Démarrer rond et reliefs 3D.
