@@ -1,0 +1,115 @@
+# Builds, tests, signs and publishes a release. By hand only: Actions > release > Run workflow, with the new version.
+# Needs the repository secret UPDATE_SIGNING_KEY (docs/releasing.md). Installed copies update only to a release signed with it.
+name: release
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: New version, like v0.9.0
+        required: true
+
+permissions: {}
+
+concurrency:
+  group: release
+
+env:
+  VERSION: ${{ inputs.version }}
+
+jobs:
+  # The key is only ever given to our own signing tool, never to a step that compiles or runs other code.
+  check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      pubkey: ${{ steps.key.outputs.pubkey }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: The version is new
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -X utf8 scripts/set-version.py "$VERSION"
+          last=$(gh release list --limit 100 --json tagName --jq '.[].tagName' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
+          echo "last release: ${last:-none}"
+          if [ -n "$last" ] && { [ "$last" = "$VERSION" ] || [ "$(printf '%s\n%s\n' "$last" "$VERSION" | sort -V | tail -1)" != "$VERSION" ]; }; then
+            echo "::error::$VERSION is not newer than $last: installed copies would refuse it"
+            exit 1
+          fi
+      - name: Build the signing tool
+        run: cargo build --release --locked --target x86_64-unknown-linux-gnu -p winrust-sign
+      - name: Public key
+        id: key
+        env:
+          WINRUST_SIGNING_SEED: ${{ secrets.UPDATE_SIGNING_KEY }}
+        run: |
+          if [ -z "$WINRUST_SIGNING_SEED" ]; then
+            echo "::error::The secret UPDATE_SIGNING_KEY is missing. docs/releasing.md says how to make it."
+            exit 1
+          fi
+          echo "pubkey=$(target/x86_64-unknown-linux-gnu/release/winrust-sign pubkey)" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: check
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    env:
+      WINRUST_UPDATE_KEY: ${{ needs.check.outputs.pubkey }}
+    steps:
+      - uses: actions/checkout@v4 # and no build cache: another run could have put something into it
+      - name: Set the version
+        shell: bash
+        run: python -X utf8 scripts/set-version.py "$VERSION"
+      - name: Build all (plugins, payload, installer)
+        run: powershell -ExecutionPolicy Bypass -File scripts\build-all.ps1
+      - uses: actions/upload-artifact@v4 # before the tests run, so that they cannot change it
+        with:
+          name: WinRust
+          path: target/release/plugin-launcher.exe
+          if-no-files-found: error
+      - name: Clippy and tests
+        run: powershell -ExecutionPolicy Bypass -File scripts\check.ps1
+
+  publish:
+    needs: [check, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: WinRust
+          path: out
+      - name: Build the signing tool
+        run: cargo build --release --locked --target x86_64-unknown-linux-gnu -p winrust-sign
+      - name: Manifest
+        run: |
+          mv out/plugin-launcher.exe out/WinRust.exe
+          printf 'winrust-manifest 1\nversion %s\n%s WinRust.exe\n' "$VERSION" "$(sha256sum out/WinRust.exe | cut -d' ' -f1)" > out/manifest.txt
+          cat out/manifest.txt
+      - name: Sign
+        env:
+          WINRUST_SIGNING_SEED: ${{ secrets.UPDATE_SIGNING_KEY }}
+        run: target/x86_64-unknown-linux-gnu/release/winrust-sign sign out/manifest.txt out/manifest.sig
+      - name: Prove where the exe was built # gh attestation verify WinRust.exe --repo <this repository>
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: out/WinRust.exe
+      - name: Commit the version, tag and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -X utf8 scripts/set-version.py "$VERSION"
+          python3 -X utf8 scripts/set-version.py "$VERSION" --scoop-hash "$(sha256sum out/WinRust.exe | cut -d' ' -f1)"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Release $VERSION" -- Cargo.toml Cargo.lock bucket/winrust.json
+          git tag "$VERSION"
+          git push --atomic origin HEAD:main "$VERSION" # fails as a whole when main has moved on: run the release again
+          gh release create "$VERSION" out/WinRust.exe out/manifest.txt out/manifest.sig --verify-tag --latest --title "WinRust $VERSION" --generate-notes

@@ -3,15 +3,19 @@ use super::write_update_state;
 use crate::t;
 use std::path::PathBuf;
 
-/// Official signed releases base URL.
-pub const RELEASE_BASE: &str = "https://github.com/HuhDept/WinRust/releases";
-
 /// Releases carry x64 exes only. A build for another CPU must not take them: the updater would replace its native programs
 /// with emulated ones. Such a build is updated by building a newer one and running it.
-pub const RELEASES_FIT_CPU: bool = cfg!(target_arch = "x86_64");
+const RELEASES_FIT_CPU: bool = cfg!(target_arch = "x86_64");
 
-/// What the update checks answer when `RELEASES_FIT_CPU` is false.
-pub fn no_release_for_cpu() -> String {
+/// The key an update has to be signed with, or why this build takes no released updates.
+pub fn release_key() -> Result<&'static str, String> {
+    if !RELEASES_FIT_CPU {
+        return Err(no_release_for_cpu());
+    }
+    crate::repo::UPDATE_KEY.ok_or_else(|| t!("Эта сборка сделана вручную и не обновляется сама: соберите новую или установите выпуск с GitHub.", "This build was made by hand and does not update itself: build a newer one or install a release from GitHub.", ja: "このビルドは手動で作成されたため自動更新されません。新しくビルドするか、GitHub のリリースをインストールしてください。", pt: "Esta compilação foi feita manualmente e não se atualiza sozinha: compile uma mais nova ou instale uma versão do GitHub.", zh: "此版本为手动构建，不会自动更新：请构建新版本或安装 GitHub 上的发行版。", cs: "Toto sestavení vzniklo ručně a samo se neaktualizuje: sestavte novější nebo nainstalujte vydání z GitHubu.", es: "Esta compilación se hizo a mano y no se actualiza sola: compile una más nueva o instale una versión de GitHub.", de: "Dieser Build wurde von Hand erstellt und aktualisiert sich nicht selbst: Erstellen Sie einen neueren oder installieren Sie ein Release von GitHub.", fr: "Cette version a été compilée à la main et ne se met pas à jour seule : compilez-en une plus récente ou installez une version de GitHub.", tr: "Bu derleme elle yapıldı ve kendini güncellemez: daha yenisini derleyin ya da GitHub’dan bir sürüm yükleyin.", tw: "此版本為手動建置，不會自動更新：請建置較新的版本，或安裝 GitHub 上的發行版本。", ko: "직접 빌드한 버전이라 자동으로 업데이트되지 않습니다. 새로 빌드하거나 GitHub 릴리스를 설치하세요.", uk: "Цю збірку зроблено вручну, вона не оновлюється сама: зберіть новішу або встановіть випуск із GitHub.").into())
+}
+
+fn no_release_for_cpu() -> String {
     t!("Для ARM64 нет готовых выпусков: соберите новую версию из исходников.", "No ARM64 releases: build the newer version from source.", ja: "ARM64 版のリリースはありません。新しいバージョンはソースからビルドしてください。", pt: "Não há versões para ARM64: compile a versão mais nova a partir do código-fonte.", zh: "没有 ARM64 版本：请从源代码构建新版本。", cs: "Pro ARM64 nejsou vydání: sestavte novější verzi ze zdrojového kódu.", es: "No hay versiones para ARM64: compila la versión nueva desde el código fuente.", de: "Keine ARM64-Releases: Die neuere Version aus dem Quellcode erstellen.", fr: "Pas de version ARM64 : compilez la nouvelle version à partir du code source.", tr: "ARM64 sürümü yok: yeni sürümü kaynak koddan derleyin.", tw: "沒有 ARM64 版本：請從原始碼建置新版本。", ko: "ARM64 릴리스가 없습니다. 새 버전은 소스에서 빌드하세요.", uk: "Для ARM64 немає готових випусків: зберіть нову версію з вихідного коду.").into()
 }
 
@@ -207,13 +211,11 @@ pub fn friendly_update_error(raw: &str) -> String {
 /// Full Ed25519 signature + SHA-256 verification still runs in the elevated updater before applying anything.
 pub fn check_latest_unelevated(installed_ver: &str) -> Result<Option<String>, String> {
     use std::os::windows::process::CommandExt;
-    if !RELEASES_FIT_CPU {
-        return Err(no_release_for_cpu());
-    }
-    let url = format!("{RELEASE_BASE}/latest/download/manifest.txt");
+    release_key()?;
+    let url = format!("{}/latest/download/manifest.txt", crate::repo::RELEASES);
     let curl = PathBuf::from(std::env::var("SystemRoot").unwrap_or_else(|_| r"C:\Windows".into())).join(r"System32\curl.exe");
     let out = std::process::Command::new(curl)
-        .args(["-sSL", "--retry", "1", "--max-time", "15", "-w", "\n__HTTP__%{http_code}", &url])
+        .args(["-q", "-sSL", "--retry", "1", "--max-time", "15", "-w", "\n__HTTP__%{http_code}", &url])
         .creation_flags(0x0800_0000)
         .output()
         .map_err(|e| friendly_update_error(&e.to_string()))?;

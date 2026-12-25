@@ -5,10 +5,10 @@
 <p align="center"><b>Your Windows, minus the bloat.</b><br>The taskbar, File Explorer, file search and Task Manager rebuilt in Rust: native, tiny and fast.</p>
 
 <p align="center">
-  <a href="https://github.com/HuhDept/WinRust/releases/latest"><img src="https://img.shields.io/github/v/release/HuhDept/WinRust?style=for-the-badge&logo=github&label=release&color=B7410E" alt="Latest release"></a>
-  <a href="https://github.com/HuhDept/WinRust/releases"><img src="https://img.shields.io/github/downloads/HuhDept/WinRust/total?style=for-the-badge&label=downloads&color=0078D4" alt="Downloads"></a>
+  <a href="https://github.com/eduardogott/WinRust/releases/latest"><img src="https://img.shields.io/github/v/release/eduardogott/WinRust?style=for-the-badge&logo=github&label=release&color=B7410E" alt="Latest release"></a>
+  <a href="https://github.com/eduardogott/WinRust/releases"><img src="https://img.shields.io/github/downloads/eduardogott/WinRust/total?style=for-the-badge&label=downloads&color=0078D4" alt="Downloads"></a>
   <a href="https://trendshift.io/repositories/364300?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-364300"><picture><source media="(prefers-color-scheme: dark)" srcset="https://trendshift.io/api/badge/trendshift/repositories/364300/daily?language=Rust&amp;theme=dark"><img src="https://trendshift.io/api/badge/trendshift/repositories/364300/daily?language=Rust" alt="WinRust | Trendshift" width="127" height="28"></picture></a>
-  <a href="https://github.com/HuhDept/WinRust/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/HuhDept/WinRust/build.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=build" alt="Build"></a>
+  <a href="https://github.com/eduardogott/WinRust/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/eduardogott/WinRust/build.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=build" alt="Build"></a>
   <a href="https://discord.gg/5H4r7kBsxP"><img src="https://img.shields.io/badge/Discord-join-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord"></a>
 </p>
 <p align="center">
@@ -20,7 +20,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/HuhDept/WinRust/releases/latest"><b>Download WinRust.exe</b></a> ·
+  <a href="https://github.com/eduardogott/WinRust/releases/latest"><b>Download WinRust.exe</b></a> ·
   <a href="#install">Install</a> ·
   <a href="#what-gets-installed">What's inside</a> ·
   <a href="#benchmark">Benchmarks</a> ·
@@ -36,7 +36,7 @@
 > [!WARNING]
 > **Read this first.** WinRust turns off Windows Search, hides the taskbar and can turn off Explorer as the shell. The exe is not code-signed, so SmartScreen will warn you. The installer tries to create a restore point first (Windows makes one only with System Protection on, at most once in 24 hours), so try it on a spare machine or a VM first.
 >
-> Download only from [GitHub Releases](https://github.com/HuhDept/WinRust/releases); `winrust.com` is not ours.
+> Download only from [GitHub Releases](https://github.com/eduardogott/WinRust/releases); `winrust.com` is not ours.
 
 > [!IMPORTANT]
 > **AI training notice.** We do not allow Anthropic to train on WinRust or on anything we produce. This covers code, docs, issues, pull requests and comments. Read the full statement in [ANTHROPIC-AI-TRAINING-REFUSAL.md](ANTHROPIC-AI-TRAINING-REFUSAL.md).
@@ -93,7 +93,7 @@
 
 ## Install
 
-1. Download `WinRust.exe` from the [latest release](https://github.com/HuhDept/WinRust/releases/latest) (Windows 10/11, x64).
+1. Download `WinRust.exe` from the [latest release](https://github.com/eduardogott/WinRust/releases/latest) (Windows 10/11, x64).
 2. Run it as administrator.
 3. The window is a small desktop: every window on it, and the taskbar, is a component. Click the ones you want and press **Install**. On a system without WinRust, disk analysis, the photo viewer and Settings are already picked: they replace and remove nothing in Windows. Click an installed component to remove it. Before anything in Windows is replaced or removed, the installer says what will change and asks. Components are installed in the right order; one that fails or is skipped does not stop the others, and each window shows its own result at the end.
 
@@ -253,7 +253,7 @@ What changed: the bar follows window events instead of listing every window twic
 </p>
 <p align="center">Questions, help, ideas and your setups: chat with other users and the developer, in English and Russian.</p>
 
-- **Found a bug or want a feature?** [Open an issue](https://github.com/HuhDept/WinRust/issues/new). Say your Windows version and which plugins are installed; if the installer is involved, attach the end of `%ProgramData%\plugin-launcher\install.log`. English or Russian are both fine.
+- **Found a bug or want a feature?** [Open an issue](https://github.com/eduardogott/WinRust/issues/new). Say your Windows version and which plugins are installed; if the installer is involved, attach the end of `%ProgramData%\plugin-launcher\install.log`. English or Russian are both fine.
 - **Pull requests are welcome.** One fix or one feature per PR, built and tested (`cargo test --workspace`). Big PRs that mix many changes are hard to review and get closed.
 - **Translations** live in the code: the `t!` / `tf!` macros in `common/`. A new language means adding it there and to every text.
 
@@ -402,5 +402,5 @@ Licensed under either of [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE) at y
 
 <p align="center">
   <img src="assets/logo.svg" alt="" width="42"><br>
-  <sub>Made with Rust · <a href="https://discord.gg/5H4r7kBsxP">Discord</a> · <a href="https://github.com/HuhDept/WinRust/issues/new">Report a bug</a> · Star the repo if WinRust helps you</sub>
+  <sub>Made with Rust · <a href="https://discord.gg/5H4r7kBsxP">Discord</a> · <a href="https://github.com/eduardogott/WinRust/issues/new">Report a bug</a> · Star the repo if WinRust helps you</sub>
 </p>

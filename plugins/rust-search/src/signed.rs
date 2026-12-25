@@ -1,13 +1,19 @@
 //! "Checked by a moderator": `mods/verified.txt` lists the SHA-256 of every reviewed mod file, `mods/verified.sig` is the
 //! owner's ed25519 signature of its exact bytes (scripts\sign-mods.ps1, the same key as the update manifests; the first
-//! line keeps the two kinds of file apart). Only the public key is built in, so nobody else can mark a mod as checked.
+//! line keeps the two kinds of file apart). Only public keys are built in, so nobody else can mark a mod as checked.
 //!
 //!   winrust-mods 1
 //!   <sha256 hex> <file name>
 use ed25519_dalek::{Signature, Verifier, VerifyingKey};
 use sha2::{Digest, Sha256};
 
-pub const KEY: &str = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../update-key.pub"));
+/// HuhDept/WinRust, where this repository's list comes from: its marks stay good. It can mark mods, never sign an update.
+const UPSTREAM: &str = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../mods/upstream-key.pub"));
+
+/// The list, signed by this repository's owner or by upstream's.
+pub fn checked(text: &[u8], sig_hex: &str) -> Option<Vec<(String, String)>> {
+    winrust_common::repo::UPDATE_KEY.into_iter().chain([UPSTREAM]).find_map(|key| verified(text, sig_hex, key))
+}
 
 pub fn sha256_hex(b: &[u8]) -> String {
     Sha256::digest(b).iter().map(|x| format!("{x:02x}")).collect()
@@ -20,7 +26,7 @@ fn unhex(s: &str) -> Option<Vec<u8>> {
 }
 
 /// (sha256, file) pairs of a correctly signed list; None when the signature or the format is wrong.
-pub fn verified(text: &[u8], sig_hex: &str, key_hex: &str) -> Option<Vec<(String, String)>> {
+fn verified(text: &[u8], sig_hex: &str, key_hex: &str) -> Option<Vec<(String, String)>> {
     let key = VerifyingKey::from_bytes(&unhex(key_hex)?.try_into().ok()?).ok()?;
     let sig = Signature::from_bytes(&unhex(sig_hex)?.try_into().ok()?);
     key.verify(text, &sig).ok()?;
@@ -54,6 +60,12 @@ mod tests {
         assert!(verified(body.as_bytes(), &sig, &other).is_none(), "another key fails");
         let manifest = "winrust-manifest 1\n";
         assert!(verified(manifest.as_bytes(), &hex(&k.sign(manifest.as_bytes()).to_bytes()), &pubk).is_none(), "a release manifest is not a mod list");
-        assert_eq!(KEY.trim().len(), 64);
+        assert_eq!(UPSTREAM.trim().len(), 64);
+    }
+
+    #[test]
+    fn the_repositorys_list_is_signed() {
+        let (list, sig) = (include_bytes!("../../../mods/verified.txt"), include_str!("../../../mods/verified.sig"));
+        assert!(!checked(list, sig).unwrap().is_empty());
     }
 }

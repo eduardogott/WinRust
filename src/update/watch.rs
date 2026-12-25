@@ -46,6 +46,11 @@ pub(crate) fn autoupdate_watch() -> Result<String, String> {
     if !autoupdate_enabled() {
         return Ok(t!("автообновление отключено", "autoupdate: disabled", ja: "自動更新: 無効", pt: "autoupdate: desativado", zh: "自动更新：已禁用", es: "autoupdate: desactivado", de: "autoupdate: deaktiviert", fr: "autoupdate : désactivé", tr: "autoupdate: devre dışı", tw: "自動更新：已停用", ko: "자동 업데이트: 사용 안 함", uk: "автооновлення: вимкнено").into());
     }
+    if i18n::install::notify_only_enabled() {
+        if let Err(why) = i18n::install::release_key() {
+            return Ok(why); // nothing to look for
+        }
+    }
     if !internet_online() {
         return Ok("autoupdate watch: offline".into()); // the task only knows that some network is up
     }

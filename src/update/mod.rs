@@ -14,9 +14,7 @@ use engine::{ReleaseConfig, ReleaseTransport, apply_targets, check_release, comb
 use i18n::install::{ARP_KEY as ARP, autoupdate_enabled, home, self_exe, version_file};
 use manifest::{marker_outdated, sha256_hex, ver};
 
-/// The owner's ed25519 public key (`winrust-sign keygen`). The private half never enters the repository.
-const KEY: &str = include_str!("../../update-key.pub");
-pub(crate) const BASE: &str = i18n::install::RELEASE_BASE;
+pub(crate) const BASE: &str = i18n::repo::RELEASES;
 const TASK: &str = "WinRust-update";
 const UPDATER_LNK: &str = "WinRust Updater";
 

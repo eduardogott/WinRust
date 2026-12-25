@@ -23,14 +23,12 @@ pub(super) fn is_standalone_updater() -> bool {
 }
 
 pub(super) fn probe() -> Result<Option<String>, String> {
-    if !i18n::install::RELEASES_FIT_CPU {
-        return Err(i18n::install::no_release_for_cpu());
-    }
+    let key = i18n::install::release_key()?;
     let nonce = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_nanos());
     let work = env::temp_dir().join(format!("winrust-vercheck-{}-{nonce}", std::process::id()));
     fs::create_dir(&work).map_err(|e| e.to_string())?;
     let base_ver = tracked_version();
-    let r = available_version(BASE, &work, KEY, &base_ver, &CurlTransport);
+    let r = available_version(BASE, &work, key, &base_ver, &CurlTransport);
     let _ = fs::remove_dir_all(&work);
     r
 }
@@ -45,9 +43,10 @@ pub(crate) fn manual_check(confirm: impl FnOnce(&str) -> bool) -> Result<String,
 }
 
 pub(super) fn check(work: &Path, approved: Option<&str>) -> Result<String, String> {
-    if !i18n::install::RELEASES_FIT_CPU {
-        return Ok(i18n::install::no_release_for_cpu()); // not an error: the scheduled run still applies this build's own payload
-    }
+    let key = match i18n::install::release_key() {
+        Ok(key) => key,
+        Err(why) => return Ok(why), // not an error: the scheduled run still applies this build's own payload
+    };
     let running = env::current_exe().ok().and_then(|p| p.canonicalize().ok()).zip(self_exe().canonicalize().ok());
     let running_own = if running.is_some_and(|(running, own)| running == own) {
         ver(current())
@@ -56,7 +55,7 @@ pub(super) fn check(work: &Path, approved: Option<&str>) -> Result<String, Strin
     } else {
         None
     };
-    let cfg = ReleaseConfig { base: BASE, approved, work, home: &home(), running_own: running_own.as_deref(), key: KEY };
+    let cfg = ReleaseConfig { base: BASE, approved, work, home: &home(), running_own: running_own.as_deref(), key };
     check_release(&cfg, &CurlTransport, &targets, &put)
 }
 

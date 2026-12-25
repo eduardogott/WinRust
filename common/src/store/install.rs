@@ -142,7 +142,7 @@ pub fn install_project(entry: &IndexEntry) -> Result<std::path::PathBuf, String>
     if !pin_matches(&manifest, entry, &entry.commit) {
         return Err("manifest does not match the pinned index entry".into());
     }
-    let deny = fetch_deny_list(crate::mods::DENY_LIST).ok_or_else(|| "could not fetch the deny list".to_string())?;
+    let deny = fetch_deny_list(&crate::mods::deny_list_url()).ok_or_else(|| "could not fetch the deny list".to_string())?;
     if is_blocked(&deny, &entry.commit, &manifest.sha256) {
         return Err("project is on the deny list".into());
     }
