@@ -46,6 +46,7 @@ pub mod protect;
 pub mod quiet;
 #[cfg(feature = "radios")]
 pub mod radios;
+pub mod records;
 pub mod reg;
 pub mod repo;
 pub mod content;

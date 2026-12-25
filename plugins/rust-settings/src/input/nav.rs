@@ -60,6 +60,7 @@ pub(crate) unsafe fn goto(hwnd: HWND, i: usize) {
             }
             BT_PAGE => bt::refresh(ping),
             WINRUST_UPDATE_PAGE => maybe_auto_check_winrust(),
+            STORED_PAGE => stored::refresh(),
             2 => {
                 if ext::TEMP_BYTES.load(std::sync::atomic::Ordering::Relaxed) == u64::MAX {
                     ext::measure_temp(ping);

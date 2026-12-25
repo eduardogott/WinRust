@@ -139,5 +139,12 @@ pub(crate) fn uninstall() -> Result<(), String> {
     if let Some(local) = std::env::var_os("LOCALAPPDATA") {
         let _ = fs::remove_file(std::path::Path::new(&local).join(r"rs-search\content.bin"));
     }
+    // the names of all files of each drive: the service writes them into the profile of its account, SYSTEM
+    if let Some(windows) = std::env::var_os("SystemRoot") {
+        let dir = std::path::Path::new(&windows).join(r"System32\config\systemprofile\AppData\Local\rs-search");
+        ('A'..='Z').for_each(|d| _ = fs::remove_file(dir.join(format!("index-{d}.bin"))));
+        ('A'..='Z').for_each(|d| _ = fs::remove_file(dir.join(format!("index-{d}.tmp"))));
+        let _ = fs::remove_dir(dir);
+    }
     files
 }

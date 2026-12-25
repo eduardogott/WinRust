@@ -100,7 +100,7 @@ pub fn drop_gone(rows: &mut Vec<String>, sel: usize, gone: &[String]) -> usize {
 
 /// Moves `path` to the top of the history (no duplicates, any case), at most MAX kept.
 pub fn remember(path: &str) {
-    if let Some(f) = history_file() {
+    if let Some(f) = history_file().filter(|_| winrust_common::records::remember("search")) {
         remember_in(&f, path);
     }
 }

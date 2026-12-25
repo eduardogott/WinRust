@@ -195,6 +195,7 @@ fn hist_path() -> PathBuf {
 }
 
 pub fn append_history(line: &str) {
+    if !winrust_common::records::remember("tasks") { return; }
     let _ = fs::create_dir_all(dir());
     if let Ok(mut f) = fs::OpenOptions::new().create(true).append(true).open(hist_path()) {
         let _ = writeln!(f, "{line}");

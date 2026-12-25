@@ -1,6 +1,6 @@
 //! Shared UI row, command, action, prompt, theme, and geometry types for rust-settings.
 
-use crate::{audio, bright, ext, live, menu, net, overview, power, sidebar, wifi};
+use crate::{audio, bright, ext, live, menu, net, overview, power, sidebar, stored, wifi};
 use windows_sys::Win32::Foundation::RECT;
 
 pub(crate) enum Row {
@@ -132,6 +132,7 @@ pub(crate) enum Op {
     EdgePua,
     Cfa,
     MemoryIntegrity,
+    Stored(stored::Ask), // the page "Stored on this PC"
 }
 
 /// The languages the drop-down offers, in the order it shows them.
@@ -191,6 +192,7 @@ pub(crate) enum Cmd {
     AddExclusion,
     /// Removes a Defender path exclusion after a second click.
     RemoveExclusion(String),
+    Stored(stored::Do),
 }
 
 

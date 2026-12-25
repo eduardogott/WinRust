@@ -209,6 +209,9 @@ pub fn dock_seen() -> Vec<(String, String)> {
 }
 
 pub fn set_dock_seen(apps: &[(String, String)]) {
+    if !crate::records::remember("dock") {
+        return;
+    }
     let _ = write_file("dock-seen.txt", &apps.iter().map(|(e, n)| format!("{e}\t{n}")).collect::<Vec<_>>().join("\n"));
 }
 

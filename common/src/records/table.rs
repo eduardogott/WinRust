@@ -1,0 +1,176 @@
+//! Which files each record is. Nothing outside this table is ever cleared.
+
+/// The folder a path starts from.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Base {
+    /// %APPDATA%
+    Roaming,
+    /// %LOCALAPPDATA%
+    Local,
+    /// %TEMP%
+    Temp,
+    /// %ProgramData%\WinRust
+    Shared,
+}
+
+/// Which files of the folder.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Names {
+    One(&'static str),
+    /// Start, end, and only digits between them.
+    Digits(&'static str, &'static str),
+    /// Start, end, and anything between them.
+    Like(&'static str, &'static str),
+    /// Every file: only for a folder that holds nothing else.
+    Any,
+    /// Folders named `<digits>-<digits>` with a `.done` file next to each (`materialize` in rust-explorer).
+    Unpacked,
+}
+
+/// How old a part of the file is.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Dates {
+    /// No dates in it: it is forgotten as a whole.
+    Whole,
+    /// By the time the file was last changed.
+    File,
+    /// Lines with unix seconds before the first tab.
+    First,
+    /// Lines with unix seconds after the last tab.
+    Last,
+    /// Lines that start with `[unix seconds]`.
+    Bracket,
+    /// Lines that start with a local `2026-12-31 23:59`.
+    Local,
+    /// Lines of folders.txt: the day (since 1970) before the path.
+    Day,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct Place {
+    pub base: Base,
+    pub dir: &'static str,
+    pub names: Names,
+    pub dates: Dates,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Group {
+    Bar,
+    Search,
+    Files,
+    Tools,
+    Mods,
+    Logs,
+}
+
+#[derive(Debug)]
+pub struct Record {
+    pub id: &'static str,
+    pub group: Group,
+    /// The programs that write it.
+    pub program: &'static str,
+    /// The program asks `remember`, so there is a switch. The others are working copies a function cannot do without.
+    pub switch: bool,
+    /// May hold the only copy of something the user wrote: cleared only by itself, after a warning, and never by age.
+    pub care: bool,
+    /// One text file that Notepad can show.
+    pub text: bool,
+    pub places: &'static [Place],
+}
+
+const fn at(base: Base, dir: &'static str, names: Names, dates: Dates) -> Place {
+    Place { base, dir, names, dates }
+}
+
+const fn rec(id: &'static str, group: Group, program: &'static str, text: bool, places: &'static [Place]) -> Record {
+    Record { id, group, program, switch: true, care: false, text, places }
+}
+
+const fn copies(id: &'static str, group: Group, program: &'static str, places: &'static [Place]) -> Record {
+    Record { id, group, program, switch: false, care: false, text: false, places }
+}
+
+use Base::*;
+use Names::*;
+
+pub const RECORDS: &[Record] = &[
+    rec("usage", Group::Bar, "topbar, rs-launcher", true, &[at(Roaming, "", One("topbar-usage.txt"), Dates::Whole)]),
+    rec("recent-apps", Group::Bar, "topbar", true, &[at(Roaming, "", One("topbar-recent.txt"), Dates::Last)]),
+    rec("dock", Group::Bar, "topbar", true, &[at(Shared, "", One("dock-seen.txt"), Dates::Whole)]),
+    copies("screenshots", Group::Bar, "topbar", &[at(Temp, "", Digits("Screenshot ", ".png"), Dates::File)]),
+    rec("search", Group::Search, "rs-launcher", true, &[at(Local, "WinRust", One("search-history.tsv"), Dates::First)]),
+    rec("run", Group::Search, "rs-launcher", true, &[at(Local, "WinRust", One("run-history.txt"), Dates::Whole)]),
+    rec("content", Group::Search, "rs-launcher, rs", false, &[at(Local, "rs-search", One("content.bin"), Dates::Whole)]),
+    copies("purge-backups", Group::Search, "rs-launcher", &[at(Local, r"rs-search\registry-backups", Like("", ".reg"), Dates::File)]),
+    rec("folders", Group::Files, "rust-explorer", true, &[at(Roaming, "rust-explorer", One("folders.txt"), Dates::Day)]),
+    copies("archives", Group::Files, "rust-explorer", &[at(Temp, "WinRust-zip", Unpacked, Dates::File)]),
+    // layouts saved by hand (save-*.layout) are the user's own
+    copies("icon-layouts", Group::Files, "rust-explorer", &[
+        at(Local, r"WinRust\IconLayouts", Digits("auto-", ".layout"), Dates::File),
+        at(Local, r"WinRust\IconLayouts", One("undo.layout"), Dates::File),
+        at(Local, r"WinRust\IconLayouts", Like("unreadable-", ".bin"), Dates::File),
+    ]),
+    rec("tasks", Group::Tools, "rtaskmgr", true, &[at(Roaming, "rtaskmgr", One("history.csv"), Dates::Local)]),
+    rec("notifications", Group::Tools, "wintools", true, &[at(Local, "WinRust", One("notifications.tsv"), Dates::Local)]),
+    Record {
+        id: super::notepad::ID, group: Group::Tools, program: "wintools", switch: true, care: true, text: false,
+        places: &[
+            at(Local, super::notepad::DIR, One("session.tsv"), Dates::File),
+            at(Local, super::notepad::DIR, Digits("tab-", ".txt"), Dates::File),
+            at(Local, super::notepad::DIR, Digits("base-", ".bin"), Dates::File),
+            // half-written ones
+            at(Local, super::notepad::DIR, Like("session.tsv.", ".tmp"), Dates::File),
+            at(Local, super::notepad::DIR, Like("tab-", ".tmp"), Dates::File),
+            at(Local, super::notepad::DIR, Like("base-", ".tmp"), Dates::File),
+        ],
+    },
+    copies("regedit-backups", Group::Tools, "wintools", &[at(Local, r"WinRust\regedit-backups", Digits("", ".reg"), Dates::File)]),
+    Record {
+        id: "mods-data", group: Group::Mods, program: "rs-launcher", switch: false, care: true, text: false,
+        places: &[at(Roaming, r"WinRust\mods\data", Any, Dates::File)],
+    },
+    rec("mod-logs", Group::Mods, "rs-launcher", false, &[at(Roaming, r"WinRust\mods\logs", Like("", ".log"), Dates::File)]),
+    rec("crash", Group::Logs, "WinRust", false, &[
+        at(Local, "WinRust", Like("", "-crash.log"), Dates::File),
+        at(Roaming, "rtaskmgr", One("crash.log"), Dates::File),
+    ]),
+    rec("logs", Group::Logs, "rs-shell, reshell, topbar", false, &[
+        at(Local, "rs-shell", One("log.txt"), Dates::Bracket),
+        at(Local, "reshell", One("log.txt"), Dates::Local),
+        at(Roaming, "topbar-taskband", One("pins.log"), Dates::File),
+    ]),
+    rec("clean-log", Group::Logs, "rs-du", true, &[
+        at(Local, "rs-du", One("clean-log.txt"), Dates::File),
+        at(Local, "rs-du", One("clean-log.1.txt"), Dates::File), // the one before
+    ]),
+];
+
+fn digits(s: &str) -> bool {
+    !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit())
+}
+
+impl Record {
+    /// (A part of) it has no dates, so it can only be forgotten as a whole.
+    pub fn whole(&self) -> bool {
+        self.places.iter().any(|p| p.dates == Dates::Whole)
+    }
+}
+
+impl Names {
+    /// Whether a file (for `Unpacked`: a folder) called `name` belongs to the record. Windows ignores the case of names.
+    pub fn takes(self, name: &str) -> bool {
+        let name = name.to_ascii_lowercase();
+        let between = |start: &str, end: &str| {
+            let rest = name.strip_prefix(start.to_ascii_lowercase().as_str())?;
+            rest.strip_suffix(end).map(str::to_string)
+        };
+        match self {
+            One(n) => name == n.to_ascii_lowercase(),
+            Digits(a, b) => between(a, b).is_some_and(|m| digits(&m)),
+            Like(a, b) => between(a, b).is_some_and(|m| !m.is_empty()),
+            Any => true,
+            Unpacked => name.split_once('-').is_some_and(|(a, b)| digits(a) && digits(b)),
+        }
+    }
+}

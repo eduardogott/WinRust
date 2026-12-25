@@ -125,6 +125,7 @@ pub(super) unsafe fn display_or_mute(_hwnd: HWND, op: Op) {
             }
         }
         Op::LiveScreen | Op::LiveVolume | Op::LiveSpeed | Op::LiveFit | Op::LivePause => live::change(op),
+        Op::Stored(_) => unsafe { stored::toggle(_hwnd) },
         Op::DeskColor => wall::pick_color(_hwnd),
         Op::FwDomain | Op::FwPrivate | Op::FwPublic | Op::SmartScreen | Op::Pua | Op::EdgeSmartScreen | Op::EdgePua | Op::Cfa | Op::MemoryIntegrity => security::toggle(op),
         Op::HotName => unsafe { open_prompt(_hwnd, Prompt::HotName) },
@@ -163,7 +164,7 @@ pub(super) fn note(s: String) {
 mod commands;
 mod nav;
 
-pub(super) use commands::{run_cmd, sync_ui_font_row};
+pub(super) use commands::{once_more, run_cmd, sync_ui_font_row};
 pub(super) use nav::{
     clamp_scroll, go_home, goto, refresh_page, start_drag, view_max,
 };

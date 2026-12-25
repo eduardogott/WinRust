@@ -79,6 +79,7 @@ impl Log {
     pub(super) fn path() -> PathBuf { winrust_common::folders::known(&FOLDERID_LocalAppData).unwrap_or_default().join(r"rs-du\clean-log.txt") }
 
     pub(super) fn new() -> Log {
+        if !winrust_common::records::remember("clean-log") { return Log(None) }
         let p = Log::path();
         let Some(dir) = p.parent().filter(|d| d.is_absolute()) else { return Log(None) };
         let Some(_held) = files::Held::make(dir) else { return Log(None) };

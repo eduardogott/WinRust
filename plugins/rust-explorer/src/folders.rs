@@ -133,6 +133,7 @@ fn read() -> Option<Vec<Folder>> {
 }
 
 fn write(v: &[Folder]) -> std::io::Result<()> {
+    if !winrust_common::records::on("folders") { return Ok(()); }
     let f = file();
     let tmp = f.with_file_name(format!("folders.{}.tmp", std::process::id()));
     fs::create_dir_all(f.parent().unwrap_or(&f))?;
@@ -177,6 +178,7 @@ fn schedule_flush() {
 
 /// Re-reads the file before each change: other windows write it too.
 fn edit_entry(from: HWND, dir: &Path, today: u32, edit: impl FnOnce(&mut Folder)) {
+    winrust_common::records::remember("folders"); // drops old lines, before they are read
     let mut c = synced();
     let key = norm(&dir.to_string_lossy());
     let i = match c.index.get(&key) {
@@ -252,7 +254,7 @@ pub(super) fn remember_view(from: HWND, dir: &Path, view: (bool, i32)) {
 
 /// `dir` was opened: score it in memory and write back after a pause.
 pub(super) fn visited(dir: &Path) {
-    if this_pc(dir) { return; }
+    if this_pc(dir) || !winrust_common::records::remember("folders") { return; }
     let mut c = synced();
     let key = norm(&dir.to_string_lossy());
     let i = match c.index.get(&key) {

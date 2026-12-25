@@ -75,6 +75,7 @@ mod grouping; // which windows share one taskbar button
 mod discord; // Discord's unread count from its window title
 mod geometry;
 mod options;
+mod recent_use;
 mod popups;
 mod outside_click;
 mod switcher;
@@ -115,6 +116,7 @@ mod start_program; // the program Start opens instead of ours
 mod main_tests;
 use geometry::*;
 pub(crate) use options::*;
+use recent_use::*;
 use popups::*;
 use switcher::*;
 use taskbar::*;
@@ -205,5 +207,6 @@ const WINX_KEYS: [&str; 21] = ["b", "f", "o", "v", "y", "m", "w", "k", "g", "i",
 
 fn main() {
     winrust_common::crash::log_panics("topbar");
+    winrust_common::records::keep_tidy();
     startup::run();
 }

@@ -79,7 +79,8 @@ pub(super) unsafe fn paint_rows(mem: HDC, a: &App, t: Theme, view: RECT, scroll:
                 }
                 Row::Info(label, value) => {
                     // the label keeps what it needs (up to half the row), the value gets the rest
-                    let lw = text_width(mem, body, label).min((inner.right - inner.left) / 2);
+                    let most = if value.is_empty() { inner.right - inner.left } else { (inner.right - inner.left) / 2 };
+                    let lw = text_width(mem, body, label).min(most);
                     ink.body(14.5, label, RECT { right: inner.left + lw, ..inner }, t.fg, DT_LEFT);
                     ink.body(14.5, value, RECT { left: inner.left + lw + p(16), ..inner }, t.dim, DT_RIGHT);
                 }
