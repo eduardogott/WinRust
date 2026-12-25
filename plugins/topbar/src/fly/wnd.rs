@@ -41,6 +41,9 @@ unsafe fn proc_at(hw: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
             mixer_ui::refresh();
             InvalidateRect(hw, null(), 0);
         }
+        EVENTS_CHANGED if k == Kind::Cal => {
+            if refresh_calendar() { InvalidateRect(hw, null(), 0); }
+        }
         RADIOS_CHANGED if matches!(k, Kind::Quick | Kind::Bt | Kind::Wifi) => {
             if crate::quick::take_radio_denied() {
                 // the radio refused the switch, it was not lost: say so and show the page that holds the setting

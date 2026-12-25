@@ -32,6 +32,7 @@ pub(super) unsafe fn run_panel_act(a: Act, rect: RECT, x: i32) {
         Act::CalDay(d) => {
             let (y, m) = CAL.get();
             SELDAY.set((y, m, d));
+            day_list::top();
         }
         Act::RemTime(choice) => quick_time::activate(choice),
         Act::RemRepeat(row) => quick_repeat::toggle(row),

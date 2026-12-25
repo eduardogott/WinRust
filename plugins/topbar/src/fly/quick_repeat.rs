@@ -56,7 +56,7 @@ pub(super) fn toggle(row: Option<usize>) {
         None => (None, CAL_H + 28),
         Some(i) => {
             let Some(r) = calendar_page().reminders.get(i).cloned() else { return };
-            (Some(r), CAL_H + 66 + 30 * i as i32)
+            (Some(r), CAL_H + 66 + 30 * day_list::row_of(i).unwrap_or(0) as i32)
         }
     };
     OPEN.set(Some(For { row, bottom }));

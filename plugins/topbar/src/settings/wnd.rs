@@ -243,6 +243,7 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRE
             winrust_common::icons::apply(h, 1);
             InvalidateRect(h, null(), 0);
         }
+        calendar_files::READ => _ = InvalidateRect(h, null(), 0),
         m if m == i18n::shortcuts::msg() => {
             i18n::shortcuts::reload();
             InvalidateRect(h, null(), 0);
@@ -251,7 +252,7 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRE
     }
     if !WIN.get().is_null() && (matches!(msg, WM_LBUTTONDOWN | WM_CHAR)
         || (msg == WM_KEYDOWN && matches!(wp as u16, VK_RETURN | VK_ESCAPE | VK_SPACE | VK_UP | VK_DOWN | VK_LEFT | VK_RIGHT))
-        || msg == WM_APP + 86 || msg == i18n::style::msg() || msg == i18n::shortcuts::msg()) {
+        || msg == WM_APP + 86 || msg == calendar_files::READ || msg == i18n::style::msg() || msg == i18n::shortcuts::msg()) {
         refresh_page();
     }
     0

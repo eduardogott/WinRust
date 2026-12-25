@@ -230,6 +230,9 @@ pub(super) unsafe fn resize_state_panel(hw: HWND, k: Kind) {
 }
 
 pub(super) unsafe fn begin_state_reads(hw: HWND, k: Kind) {
+    if k == Kind::Cal {
+        READ_TARGET.store(hw as isize, Relaxed);
+    }
     if !matches!(k, Kind::Quick | Kind::Wifi | Kind::Bt) {
         return;
     }
