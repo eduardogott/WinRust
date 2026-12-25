@@ -1,5 +1,5 @@
 //! What can be done with the highlighted file or folder: by click, key and context menu.
-use crate::{layout::{APP, App, OTHER, View}, mouse::client, trash, ui::up, wide};
+use crate::{dups, layout::{APP, App, OTHER, View}, mouse::client, toolbar, trash, ui::up, wide};
 use std::ptr::{null, null_mut};
 use windows_sys::Win32::{
     Foundation::*,
@@ -15,6 +15,11 @@ fn target_path() -> Option<String> {
 
 /// A click or Enter: goes into a folder or a file type, shows a file in its folder. With Ctrl a folder is shown in its folder too.
 pub(crate) fn activate(hwnd: HWND, ctrl: bool) {
+    if APP.with_borrow(|a| a.view == View::Dups) {
+        if let Some(p) = dups::activate(hwnd) { winrust_common::reveal(&p); }
+        unsafe { InvalidateRect(hwnd, null(), 0) };
+        return;
+    }
     let act = APP.with_borrow_mut(|a| {
         if a.view == View::Types {
             a.show(View::Files);
@@ -82,20 +87,21 @@ fn place(a: &App, hwnd: HWND, lp: LPARAM) -> POINT {
     p
 }
 
-/// WM_CONTEXTMENU: the menu of the file or folder there. Anywhere else a right click goes up, as it always did.
+/// WM_CONTEXTMENU: the menu of the file or folder there and of the view. Anywhere else a right click goes up, as it always did.
 pub(crate) fn context(hwnd: HWND, lp: LPARAM) {
-    let (at, on) = APP.with_borrow_mut(|a| {
+    let (at, on, was, more) = APP.with_borrow_mut(|a| {
         let at = place(a, hwnd, lp);
         if lp != -1 {
             let mut p = at;
             unsafe { ScreenToClient(hwnd, &mut p) };
             if a.view == View::Map { a.hot = a.hit((p.y as LPARAM) << 16 | (p.x as LPARAM & 0xFFFF)); }
             else if let Some(n) = a.row_at(p.y, client(hwnd).bottom) { a.row = n; }
-            else { return (at, None); }
+            else { return (at, None, a.target(), toolbar::menu(a)); }
         }
-        (at, a.target())
+        (at, a.target(), a.target(), toolbar::menu(a))
     });
-    if on.is_none() {
+    let view = APP.with_borrow(|a| a.view);
+    if on.is_none() && more.is_empty() {
         if lp != -1 { up(hwnd); }
         return;
     }
@@ -107,17 +113,26 @@ pub(crate) fn context(hwnd: HWND, lp: LPARAM) {
             AppendMenuW(m, MF_STRING, id, wide(&s).as_ptr());
         };
         let key = |a: Action| { let s = get(a); if s.is_none() { String::new() } else { s.display() } };
-        add(1, t!("Открыть", "Open", ja: "開く", pt: "Abrir", zh: "打开", es: "Abrir", de: "Öffnen", fr: "Ouvrir", tr: "Aç", tw: "開啟", uk: "Відкрити"), "");
-        add(2, t!("Показать в папке", "Show in folder", ja: "フォルダーに表示", pt: "Mostrar na pasta", zh: "在文件夹中显示", es: "Mostrar en la carpeta", de: "Im Ordner anzeigen", fr: "Afficher dans le dossier", tr: "Klasörde göster", tw: "在資料夾中顯示", uk: "Показати в папці"), "Ctrl+Enter");
-        add(3, t!("Копировать путь", "Copy path", ja: "パスをコピー", pt: "Copiar caminho", zh: "复制路径", es: "Copiar ruta", de: "Pfad kopieren", fr: "Copier le chemin", tr: "Yolu kopyala", tw: "複製路徑", uk: "Копіювати шлях"), "Ctrl+C");
-        AppendMenuW(m, MF_SEPARATOR, 0, null());
-        add(4, t!("Удалить в корзину…", "Delete to the Recycle Bin…", ja: "ごみ箱に移動…", pt: "Excluir para a Lixeira…", zh: "删除到回收站…", es: "Enviar a la Papelera de reciclaje…", de: "In den Papierkorb verschieben…", fr: "Envoyer à la Corbeille…", tr: "Geri Dönüşüm Kutusu'na gönder…", tw: "移至資源回收筒…", uk: "Видалити до кошика…"), &key(Action::DiskDelete));
-        AppendMenuW(m, MF_SEPARATOR, 0, null());
+        if on.is_some() {
+            add(1, t!("Открыть", "Open", ja: "開く", pt: "Abrir", zh: "打开", es: "Abrir", de: "Öffnen", fr: "Ouvrir", tr: "Aç", tw: "開啟", uk: "Відкрити"), "");
+            add(2, t!("Показать в папке", "Show in folder", ja: "フォルダーに表示", pt: "Mostrar na pasta", zh: "在文件夹中显示", es: "Mostrar en la carpeta", de: "Im Ordner anzeigen", fr: "Afficher dans le dossier", tr: "Klasörde göster", tw: "在資料夾中顯示", uk: "Показати в папці"), "Ctrl+Enter");
+            add(3, t!("Копировать путь", "Copy path", ja: "パスをコピー", pt: "Copiar caminho", zh: "复制路径", es: "Copiar ruta", de: "Pfad kopieren", fr: "Copier le chemin", tr: "Yolu kopyala", tw: "複製路徑", uk: "Копіювати шлях"), "Ctrl+C");
+            if view != View::Dups { // there the ticked ones go, and one copy always stays
+                AppendMenuW(m, MF_SEPARATOR, 0, null());
+                add(4, t!("Удалить в корзину…", "Delete to the Recycle Bin…", ja: "ごみ箱に移動…", pt: "Excluir para a Lixeira…", zh: "删除到回收站…", es: "Enviar a la Papelera de reciclaje…", de: "In den Papierkorb verschieben…", fr: "Envoyer à la Corbeille…", tr: "Geri Dönüşüm Kutusu'na gönder…", tw: "移至資源回收筒…", uk: "Видалити до кошика…"), &key(Action::DiskDelete));
+            }
+            AppendMenuW(m, MF_SEPARATOR, 0, null());
+        }
+        if !more.is_empty() {
+            toolbar::append(m, toolbar::FIRST, &more);
+            AppendMenuW(m, MF_SEPARATOR, 0, null());
+        }
         add(5, t!("На уровень вверх", "Up one level", ja: "上の階層へ", pt: "Subir um nível", zh: "返回上级", es: "Subir un nivel", de: "Eine Ebene nach oben", fr: "Remonter d’un niveau", tr: "Bir düzey yukarı", tw: "移至上一層", uk: "На рівень угору"), &key(Action::DiskUp));
         let picked = TrackPopupMenu(m, TPM_RETURNCMD | TPM_RIGHTBUTTON, at.x, at.y, 0, hwnd, null());
         DestroyMenu(m);
         // a rescan can finish while the menu is open: the choice was about what stood there before
-        if picked != 5 && picked != 0 && APP.with_borrow(App::target) != on { return; }
+        if picked != 5 && picked != 0 && APP.with_borrow(|a| (a.target(), a.view)) != (was, view) { return; }
+        if let Some(i) = (picked as usize).checked_sub(toolbar::FIRST).and_then(|n| more.get(n)) { return toolbar::run(hwnd, i.cmd); }
         match picked {
             1 => if let Some(p) = target_path() { open(&p) },
             2 => activate(hwnd, true),

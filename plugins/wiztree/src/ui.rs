@@ -1,4 +1,4 @@
-use crate::{keys, layout::{APP, App, Tree, View, build}, menu, mouse, paint::paint, texts::issue_status, trash, types, wide};
+use crate::{dups, keys, layout::{APP, App, Tree, View, build}, menu, mouse, paint::paint, texts::issue_status, trash, types, wide};
 use std::ptr::null;
 use windows_sys::Win32::{
     Foundation::*,
@@ -11,6 +11,7 @@ use winrust_common::tf;
 
 const WM_DONE: u32 = WM_APP + 1; // lparam = Box<Result<(Tree, Vec<ScanIssue>), String>>, wparam = the scan it answers
 pub(crate) const WM_DELETED: u32 = WM_APP + 2; // lparam = Box<trash::Done>, wparam = the scan the item was shown from
+pub(crate) const WM_DUPS: u32 = WM_APP + 3; // lparam = Box<dups::Msg>, wparam = the search it answers
 const DRIVE_FIXED: u32 = 3;
 
 pub(crate) fn fixed_drives() -> Vec<char> {
@@ -24,6 +25,7 @@ pub(crate) fn rescan(hwnd: HWND, drive: char) {
         a.navigate(ROOT, 0);
         if a.view == View::Files { a.view = View::Types; }
         (a.row, a.top) = (0, 0);
+        a.dups.reset();
         (a.tree, a.drive) = (None, drive);
         a.status = tf!("Чтение диска {drive}: ...", "Reading drive {drive}: ...", ja: "ドライブ {drive}: を読み込んでいます...", pt: "Lendo a unidade {drive}: ...", zh: "正在读取 {drive}: 驱动器…", cs: "Čtení disku {drive}: ...", es: "Leyendo la unidad {drive}: ...", de: "Laufwerk {drive}: wird gelesen: ...", fr: "Lecture du lecteur {drive}…", tr: "{drive} sürücüsü okunuyor: ...", tw: "正在讀取磁碟機 {drive}:…", ko: "드라이브 {drive}: 읽는 중...", uk: "Читання диска {drive}: ...");
         a.scan += 1;
@@ -60,7 +62,7 @@ fn deleted(hwnd: HWND, scan: usize, d: trash::Done) {
         a.status = d.status;
         let fate = d.fate?;
         if a.scan != scan { return Some(a.drive); }
-        a.deleted(d.id, fate);
+        a.deleted(vec![(d.id, fate)]);
         None
     });
     match again { Some(drive) => rescan(hwnd, drive), None => unsafe { InvalidateRect(hwnd, null(), 0); } }
@@ -126,7 +128,17 @@ pub(crate) unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: 
                 deleted(hwnd, wp, *Box::from_raw(lp as *mut trash::Done));
                 0
             }
-            WM_CLOSE if APP.with_borrow(|a| a.deleting) => 0, // never in the middle of a deletion
+            WM_DUPS => {
+                dups::done(hwnd, wp, *Box::from_raw(lp as *mut dups::Msg));
+                InvalidateRect(hwnd, null(), 0);
+                0
+            }
+            WM_TIMER => {
+                dups::tick_timer(hwnd, wp);
+                InvalidateRect(hwnd, null(), 0);
+                0
+            }
+            WM_CLOSE if APP.with_borrow_mut(|a| dups::close_later(a) || a.deleting) => 0, // never in the middle of a deletion
             m if m == winrust_common::shortcuts::msg() => {
                 winrust_common::shortcuts::reload();
                 InvalidateRect(hwnd, null(), 0);

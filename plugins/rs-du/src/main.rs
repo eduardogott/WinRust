@@ -6,12 +6,14 @@
 // rs-du [X:] --runs [N]          the cleanings in quarantine, 1 = the newest | the files of cleaning N
 // rs-du [X:] --restore [N [--items 1,3-5]]   bring back everything | cleaning N | only these files of it
 // rs-du [X:] --purge [N [--items 1,3-5]]     the same choice, deleted for good
+// rs-du --dup <path> [--min 1M] [--top N] [--json]   groups of identical files below a folder or drive; only lists them
 // rs-du --keep-days N            cleanings from now on stay N days (7 at first). Those whose days are over are deleted when rs-du
 //                                cleans, lists or restores, and when WinRust Disk starts (--expire)
 // Without X: the quarantine commands mean all drives.
 #[macro_use]
 extern crate winrust_common;
 mod clean;
+mod dups;
 use winrust_common::mft::*;
 // Reads the NTFS MFT (see mft.rs), or walks folders on ReFS and other file systems, sums sizes up the parent chain, prints the biggest folders and files. Needs admin for the MFT (raw volume handle).
 // shortcuts: on NTFS attribute lists are not followed; extension records found in the MFT are merged, but data outside the read MFT
@@ -53,7 +55,7 @@ fn depth_of(recs: &HashMap<u32, Rec>, mut id: u32, cap: usize) -> usize {
 enum Op { Undo, Runs, Restore, Purge, Expire }
 
 #[derive(PartialEq, Eq, Debug, Default)]
-struct Args<'a> { drive: Option<char>, top: Option<usize>, depth: Option<usize>, op: Option<(Op, Option<usize>)>, items: Option<&'a str>, keep: Option<u64> }
+struct Args<'a> { drive: Option<char>, top: Option<usize>, depth: Option<usize>, op: Option<(Op, Option<usize>)>, items: Option<&'a str>, keep: Option<u64>, dup: Option<&'a str>, min: Option<u64> }
 
 fn scan_args<'a>(args: impl IntoIterator<Item = &'a str>) -> Option<Args<'a>> {
     let mut args = args.into_iter().peekable();
@@ -70,6 +72,8 @@ fn scan_args<'a>(args: impl IntoIterator<Item = &'a str>) -> Option<Args<'a>> {
                 if r.op.is_some() { return None; }
                 r.op = Some((op, match n { Some(n) => Some(n.parse().ok()?), None => None }));
             }
+            "--dup" => r.dup = Some(args.next().filter(|a| !a.starts_with("--"))?),
+            "--min" => r.min = Some(dups::size(args.next()?)?),
             "--items" => r.items = Some(args.next()?),
             "--keep-days" => r.keep = Some(args.next()?.parse().ok().filter(|d| (1..=365).contains(d))?),
             "--logical" | "--json" | "--clean" | "--apply" | "--ask" | "--all" | "--safe" | "--paths" => {}
@@ -80,7 +84,14 @@ fn scan_args<'a>(args: impl IntoIterator<Item = &'a str>) -> Option<Args<'a>> {
         }
     }
     // --items means nothing without a run: it must not turn into "everything"
-    (r.items.is_none() || matches!(r.op, Some((Op::Restore | Op::Purge, Some(_))))).then_some(r)
+    let items = r.items.is_none() || matches!(r.op, Some((Op::Restore | Op::Purge, Some(_))));
+    // the folder of --dup says the drive; with a drive of its own or another command one of them would be ignored
+    let dup = if r.dup.is_some() { r.op.is_none() && r.drive.is_none() && r.keep.is_none() } else { r.min.is_none() };
+    (items && dup).then_some(r)
+}
+
+fn usage() {
+    eprintln!("rs-du [X:] [--top N] [--depth N] [--logical] [--json] [--clean [--paths] [--apply | --ask] [--all | --safe] | --undo | --runs [N] | --restore [N [--items 1,3-5]] | --purge [N [--items 1,3-5]] | --keep-days N | --dup <path> [--min 1M]]");
 }
 
 fn main() {
@@ -88,7 +99,7 @@ fn main() {
     let a: Vec<String> = winrust_common::launch::args().skip(1).collect();
     let flag = |f: &str| a.iter().any(|x| x == f);
     let Some(args) = scan_args(a.iter().map(String::as_str)) else {
-        eprintln!("rs-du [X:] [--top N] [--depth N] [--logical] [--json] [--clean [--paths] [--apply | --ask] [--all | --safe] | --undo | --runs [N] | --restore [N [--items 1,3-5]] | --purge [N [--items 1,3-5]] | --keep-days N]");
+        usage();
         std::process::exit(2);
     };
     let (drive, top, depth) = (args.drive.unwrap_or('C'), args.top.unwrap_or(20), args.depth.unwrap_or(2));
@@ -96,6 +107,11 @@ fn main() {
         if let Err(e) = clean::set_keep_days(days) { eprintln!("{e}"); std::process::exit(1); }
         println!("{}", tf!("Карантин хранит чистки дней: {}", "The quarantine keeps cleanings for this many days: {}", ja: "隔離の保存日数: {}", pt: "Dias que a quarentena guarda cada limpeza: {}", zh: "隔离区保留天数：{}", es: "Días que la cuarentena guarda cada limpieza: {}", de: "So viele Tage bleiben Bereinigungen in Quarantäne: {}", fr: "Nombre de jours de conservation en quarantaine : {}", tr: "Karantinada saklama süresi (gün): {}", tw: "隔離區保留天數：{}", uk: "Карантин зберігає чистки днів: {}", clean::keep_days()));
         if args.op.is_none() && !flag("--clean") { return; }
+    }
+    if let Some(path) = args.dup {
+        let Some(root) = dups::folder(path).filter(|_| !flag("--clean")) else { usage(); std::process::exit(2) };
+        let ok = dups::list(&root, args.min, top, flag("--json"));
+        std::process::exit(!ok as i32);
     }
     if args.op.is_some() || flag("--clean") {
         let freed = clean::expire();
@@ -168,6 +184,14 @@ mod tests {
         for bad in [&["--purge", "--items", "1"][..], &["--items", "1"], &["--purge", "--restore"], &["--undo", "3"], &["--keep-days", "0"], &["--keep-days", "9999"], &["--purge", "99999999999999999999999"]] {
             assert_eq!(op(bad), None, "{bad:?}");
         }
+    }
+
+    #[test]
+    fn duplicates_take_a_folder_and_a_size() {
+        let dup = |a: &[&'static str]| scan_args(a.iter().copied()).map(|r| (r.dup, r.min));
+        assert_eq!(dup(&["--dup", r"D:\a b", "--min", "5M", "--json"]), Some((Some(r"D:\a b"), Some(5 << 20))));
+        assert_eq!(dup(&["--dup", "d:"]), Some((Some("d:"), None)));
+        for bad in [&["--dup"][..], &["--dup", "--json"], &["--dup", "D:", "C:"], &["--dup", "D:", "--purge"], &["--min", "1M"], &["--dup", "D:", "--min", "x"]] { assert_eq!(dup(bad), None, "{bad:?}"); }
     }
 
     #[test]

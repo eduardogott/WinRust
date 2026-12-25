@@ -15,7 +15,7 @@ use winrust_common::{mft::{MASK, human, is_ntfs, path_of}, t, tf};
 /// What the thread sends back: the item it was asked for, what became of it (None: it is still there) and a line for the footer.
 pub(crate) struct Done { pub(crate) id: u32, pub(crate) fate: Option<Fate>, pub(crate) status: String }
 
-struct Job { hwnd: isize, drive: char, id: u32, path: String, size: u64, files: usize, dir: bool }
+pub(crate) struct Job { pub(crate) hwnd: isize, pub(crate) drive: char, pub(crate) id: u32, pub(crate) path: String, pub(crate) size: u64, pub(crate) files: usize, pub(crate) dir: bool }
 
 struct File(HANDLE);
 impl Drop for File {
@@ -24,9 +24,14 @@ impl Drop for File {
 
 impl File {
     /// The file or folder itself: a link is not followed, and `\\?\` keeps Windows from rewriting the name.
-    fn open(path: &str) -> Option<File> {
+    fn open(path: &str) -> Option<File> { File::with(path, FILE_FLAG_OPEN_REPARSE_POINT) }
+
+    /// What the path leads to: a junction at its end is followed, so that `path()` tells it from a real folder.
+    fn behind(path: &str) -> Option<File> { File::with(path, 0) }
+
+    fn with(path: &str, link: u32) -> Option<File> {
         let p = wide(&format!(r"\\?\{path}"));
-        let h = unsafe { CreateFileW(p.as_ptr(), FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, null(), OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, null_mut()) };
+        let h = unsafe { CreateFileW(p.as_ptr(), FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, null(), OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS | link, null_mut()) };
         (h != INVALID_HANDLE_VALUE).then_some(File(h))
     }
 
@@ -59,10 +64,10 @@ fn same_path(a: &str, b: &str) -> bool { a.trim_end_matches('\\').to_lowercase()
 
 /// Its file reference and number of names when `path` is still what was scanned: the folder is not reached through a junction
 /// put there since, and on NTFS the record is the same.
-fn still_there(path: &str, id: u32, ntfs: bool) -> Option<(u64, u32)> {
+pub(crate) fn still_there(path: &str, id: u32, ntfs: bool) -> Option<(u64, u32)> {
     let parent = path.rsplit_once('\\')?.0;
     let parent = if parent.ends_with(':') { format!("{parent}\\") } else { parent.to_string() };
-    if !same_path(&File::open(&parent)?.path()?, &parent) { return None; }
+    if !same_path(&File::behind(&parent)?.path()?, &parent) { return None; }
     let (index, links) = File::open(path)?.info()?;
     (!ntfs || index & MASK == u64::from(id)).then_some((index, links))
 }
@@ -79,7 +84,7 @@ fn user_of(process: HANDLE) -> Option<Vec<u64>> {
 }
 
 /// The desktop belongs to another account than this program runs as.
-fn other_account() -> bool {
+pub(crate) fn other_account() -> bool {
     unsafe {
         let mut pid = 0;
         GetWindowThreadProcessId(GetShellWindow(), &mut pid);
@@ -96,6 +101,10 @@ fn title() -> &'static str {
     t!("Удалить в корзину?", "Delete to the Recycle Bin?", ja: "ごみ箱に移動しますか?", pt: "Excluir para a Lixeira?", zh: "删除到回收站？", es: "¿Enviar a la Papelera de reciclaje?", de: "In den Papierkorb verschieben?", fr: "Envoyer à la Corbeille\u{00A0}?", tr: "Geri Dönüşüm Kutusu'na gönderilsin mi?", tw: "要移至資源回收筒嗎？", uk: "Видалити до кошика?")
 }
 
+pub(crate) fn other_text() -> &'static str {
+    t!("Программа запущена от имени администратора с другой учётной записью: файл попадёт в корзину той записи, не в вашу.", "This program runs as an administrator with another account: the item goes to that account's Recycle Bin, not to yours.", ja: "このプログラムは別の管理者アカウントで実行されています。項目はそのアカウントのごみ箱に入ります。", pt: "Este programa está sendo executado com outra conta de administrador: o item vai para a Lixeira dessa conta, não para a sua.", zh: "此程序以另一个管理员帐户运行：项目会进入那个帐户的回收站，而不是你的。", es: "Este programa se ejecuta con otra cuenta de administrador: el elemento irá a la Papelera de esa cuenta, no a la tuya.", de: "Dieses Programm läuft unter einem anderen Administratorkonto: Das Element landet in dessen Papierkorb, nicht in Ihrem.", fr: "Ce programme s’exécute avec un autre compte administrateur : l’élément ira dans la Corbeille de ce compte, pas dans la vôtre.", tr: "Bu program başka bir yönetici hesabıyla çalışıyor: öge o hesabın Geri Dönüşüm Kutusu'na gider.", tw: "此程式以另一個系統管理員帳戶執行：項目會進入該帳戶的資源回收筒，而不是您的。", uk: "Програму запущено від імені іншого облікового запису адміністратора: елемент потрапить до його кошика, а не до вашого.")
+}
+
 fn question(j: &Job, links: u32, other: bool) -> String {
     let what = if j.dir { tf!("{0}, файлов: {1}", "{0}, files: {1}", ja: "{0}、ファイル数: {1}", pt: "{0}, arquivos: {1}", zh: "{0}，文件数：{1}", es: "{0}, archivos: {1}", de: "{0}, Dateien: {1}", fr: "{0}, fichiers\u{00A0}: {1}", tr: "{0}, dosya: {1}", tw: "{0}，檔案數：{1}", uk: "{0}, файлів: {1}", human(j.size), j.files) } else { human(j.size) };
     let mut s = format!("{}\n{what}\n\n{}", j.path, t!("Место на диске освободится, когда вы очистите корзину.", "The disk space is freed when you empty the Recycle Bin.", ja: "ディスクの空き領域は、ごみ箱を空にしたときに増えます。", pt: "O espaço em disco é liberado quando você esvaziar a Lixeira.", zh: "清空回收站后才会释放磁盘空间。", es: "El espacio se libera al vaciar la Papelera de reciclaje.", de: "Der Speicherplatz wird frei, wenn Sie den Papierkorb leeren.", fr: "L’espace disque sera libéré quand vous viderez la Corbeille.", tr: "Disk alanı, Geri Dönüşüm Kutusu boşaltılınca açılır.", tw: "清空資源回收筒後才會釋放磁碟空間。", uk: "Місце на диску звільниться, коли ви очистите кошик."));
@@ -105,12 +114,12 @@ fn question(j: &Job, links: u32, other: bool) -> String {
     }
     if other {
         s += "\n\n";
-        s += t!("Программа запущена от имени администратора с другой учётной записью: файл попадёт в корзину той записи, не в вашу.", "This program runs as an administrator with another account: the item goes to that account's Recycle Bin, not to yours.", ja: "このプログラムは別の管理者アカウントで実行されています。項目はそのアカウントのごみ箱に入ります。", pt: "Este programa está sendo executado com outra conta de administrador: o item vai para a Lixeira dessa conta, não para a sua.", zh: "此程序以另一个管理员帐户运行：项目会进入那个帐户的回收站，而不是你的。", es: "Este programa se ejecuta con otra cuenta de administrador: el elemento irá a la Papelera de esa cuenta, no a la tuya.", de: "Dieses Programm läuft unter einem anderen Administratorkonto: Das Element landet in dessen Papierkorb, nicht in Ihrem.", fr: "Ce programme s’exécute avec un autre compte administrateur : l’élément ira dans la Corbeille de ce compte, pas dans la vôtre.", tr: "Bu program başka bir yönetici hesabıyla çalışıyor: öge o hesabın Geri Dönüşüm Kutusu'na gider.", tw: "此程式以另一個系統管理員帳戶執行：項目會進入該帳戶的資源回收筒，而不是您的。", uk: "Програму запущено від імені іншого облікового запису адміністратора: елемент потрапить до його кошика, а не до вашого.");
+        s += other_text();
     }
     s
 }
 
-fn say(hwnd: isize, text: &str, flags: u32) -> i32 {
+pub(crate) fn say(hwnd: isize, text: &str, flags: u32) -> i32 {
     unsafe { MessageBoxW(hwnd as HWND, wide(text).as_ptr(), wide(if flags & MB_OKCANCEL != 0 { title() } else { "WinRust Disk" }).as_ptr(), flags | MB_ICONWARNING) }
 }
 
@@ -127,6 +136,25 @@ fn fate(j: &Job, ntfs: bool, index: u64) -> Option<Fate> {
     Some(ntfs.then(in_bin).flatten().unwrap_or(Fate::Gone))
 }
 
+/// Has the shell delete the item: (where it is now, the shell saw no error, the user said no to it).
+pub(crate) fn to_bin(j: &Job, ntfs: bool, index: u64) -> (Option<Fate>, bool, bool) {
+    let mut from = wide(&j.path);
+    from.push(0); // the list ends with a double NUL
+    let mut op: SHFILEOPSTRUCTW = unsafe { std::mem::zeroed() };
+    (op.hwnd, op.wFunc, op.pFrom) = (j.hwnd as HWND, FO_DELETE, from.as_ptr());
+    // the question was asked before; Windows still warns when the item would not fit in the bin. Never the `x_files` folder of an `x.htm`
+    op.fFlags = (FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_WANTNUKEWARNING | FOF_NO_CONNECTED_ELEMENTS) as u16;
+    let code = unsafe { SHFileOperationW(&mut op) };
+    (fate(j, ntfs, index), code == 0, op.fAnyOperationsAborted != 0)
+}
+
+/// The shell's delete takes no longer paths, and would remove such a file for good instead.
+pub(crate) fn too_long(path: &str) -> bool { path.encode_utf16().count() >= MAX_PATH as usize - 1 }
+
+pub(crate) fn too_long_text() -> &'static str {
+    t!("Путь слишком длинный для корзины. Удалите папку выше по пути или переименуйте её короче.", "The path is too long for the Recycle Bin. Delete a folder above it, or give that folder a shorter name.", ja: "パスが長すぎてごみ箱に入れられません。上の階層のフォルダーを削除するか、短い名前に変更してください。", pt: "O caminho é longo demais para a Lixeira. Exclua uma pasta acima dele ou dê a ela um nome mais curto.", zh: "路径太长，无法放入回收站。请删除上层文件夹，或将其改为更短的名称。", es: "La ruta es demasiado larga para la Papelera. Elimina una carpeta superior o ponle un nombre más corto.", de: "Der Pfad ist zu lang für den Papierkorb. Löschen Sie einen übergeordneten Ordner oder benennen Sie ihn kürzer.", fr: "Le chemin est trop long pour la Corbeille. Supprimez un dossier parent ou donnez-lui un nom plus court.", tr: "Yol, Geri Dönüşüm Kutusu için çok uzun. Üstteki bir klasörü silin veya adını kısaltın.", tw: "路徑太長，無法放入資源回收筒。請刪除上層資料夾，或改用較短的名稱。", uk: "Шлях задовгий для кошика. Видаліть папку вище або дайте їй коротше ім’я.")
+}
+
 fn run(j: &Job) -> Done {
     let done = |fate, status: &str| Done { id: j.id, fate, status: status.into() };
     let ntfs = is_ntfs(j.drive) == Some(true);
@@ -134,25 +162,18 @@ fn run(j: &Job) -> Done {
         say(j.hwnd, &format!("{}\n\n{}", j.path, why.text()), MB_OK);
         return done(None, "");
     }
-    // the shell's delete takes no longer paths, and would remove such a file for good instead
-    if j.path.encode_utf16().count() >= MAX_PATH as usize - 1 {
-        say(j.hwnd, &format!("{}\n\n{}", j.path, t!("Путь слишком длинный для корзины. Удалите папку выше по пути или переименуйте её короче.", "The path is too long for the Recycle Bin. Delete a folder above it, or give that folder a shorter name.", ja: "パスが長すぎてごみ箱に入れられません。上の階層のフォルダーを削除するか、短い名前に変更してください。", pt: "O caminho é longo demais para a Lixeira. Exclua uma pasta acima dele ou dê a ela um nome mais curto.", zh: "路径太长，无法放入回收站。请删除上层文件夹，或将其改为更短的名称。", es: "La ruta es demasiado larga para la Papelera. Elimina una carpeta superior o ponle un nombre más corto.", de: "Der Pfad ist zu lang für den Papierkorb. Löschen Sie einen übergeordneten Ordner oder benennen Sie ihn kürzer.", fr: "Le chemin est trop long pour la Corbeille. Supprimez un dossier parent ou donnez-lui un nom plus court.", tr: "Yol, Geri Dönüşüm Kutusu için çok uzun. Üstteki bir klasörü silin veya adını kısaltın.", tw: "路徑太長，無法放入資源回收筒。請刪除上層資料夾，或改用較短的名稱。", uk: "Шлях задовгий для кошика. Видаліть папку вище або дайте їй коротше ім’я.")), MB_OK);
+    if too_long(&j.path) {
+        say(j.hwnd, &format!("{}\n\n{}", j.path, too_long_text()), MB_OK);
         return done(None, "");
     }
     let changed = t!("С момента чтения диска здесь что-то изменилось, ничего не удалено. Обновите карту.", "Something changed here since the drive was read; nothing was deleted. Rescan the drive.", ja: "ドライブの読み取り後に変更があったため、何も削除していません。再スキャンしてください。", pt: "Algo mudou aqui desde a leitura da unidade; nada foi excluído. Examine novamente.", zh: "读取驱动器之后此处已有变化，未删除任何内容。请重新扫描。", es: "Algo cambió aquí desde que se leyó la unidad; no se eliminó nada. Vuelve a analizar.", de: "Seit dem Lesen des Laufwerks hat sich hier etwas geändert, nichts wurde gelöscht. Bitte neu einlesen.", fr: "Quelque chose a changé ici depuis la lecture du lecteur ; rien n’a été supprimé. Relancez l’analyse.", tr: "Sürücü okunduğundan beri burada bir şey değişti, hiçbir şey silinmedi. Yeniden tarayın.", tw: "讀取磁碟機之後此處已有變更，未刪除任何內容。請重新掃描。", uk: "Відколи диск прочитано, тут щось змінилося, нічого не видалено. Оновіть карту.");
     let Some((_, links)) = still_there(&j.path, j.id, ntfs) else { return done(None, changed) };
     if say(j.hwnd, &question(j, links, other_account()), MB_OKCANCEL | MB_DEFBUTTON2) != IDOK { return done(None, ""); }
     let Some((index, _)) = still_there(&j.path, j.id, ntfs) else { return done(None, changed) }; // the question may have stood for a while
-    let mut from = wide(&j.path);
-    from.push(0); // the list ends with a double NUL
-    let mut op: SHFILEOPSTRUCTW = unsafe { std::mem::zeroed() };
-    (op.hwnd, op.wFunc, op.pFrom) = (j.hwnd as HWND, FO_DELETE, from.as_ptr());
-    // the question was asked above; Windows still warns when the item would not fit in the bin. Never the `x_files` folder of an `x.htm`
-    op.fFlags = (FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_WANTNUKEWARNING | FOF_NO_CONNECTED_ELEMENTS) as u16;
-    let code = unsafe { SHFileOperationW(&mut op) };
+    let (fate, ok, aborted) = to_bin(j, ntfs, index);
     let name = j.path.rsplit('\\').next().unwrap_or(&j.path);
-    match fate(j, ntfs, index) {
-        None if code == 0 && op.fAnyOperationsAborted != 0 && !j.dir => done(None, ""),
+    match fate {
+        None if ok && aborted && !j.dir => done(None, ""),
         // of a folder a part may be gone already: only the disk can tell
         None => done(None, &tf!("Не удалено или удалено не всё: {0}. Обновите карту, чтобы пересчитать.", "Not deleted, or not all of it: {0}. Rescan to count again.", ja: "削除できなかったか、一部だけ削除されました: {0}。再スキャンすると再計算します。", pt: "Não excluído, ou não por completo: {0}. Examine novamente para recalcular.", zh: "未删除或未全部删除：{0}。请重新扫描以重新计算。", es: "No se eliminó, o no del todo: {0}. Vuelve a analizar para recalcular.", de: "Nicht oder nicht vollständig gelöscht: {0}. Neu einlesen, um neu zu zählen.", fr: "Non supprimé, ou pas entièrement : {0}. Relancez l’analyse pour recompter.", tr: "Silinmedi ya da tamamı silinmedi: {0}. Yeniden saymak için tarayın.", tw: "未刪除或未全部刪除：{0}。請重新掃描以重新計算。", uk: "Не видалено або видалено не все: {0}. Оновіть карту, щоб перерахувати.", name)),
         Some(f @ Fate::Bin { .. }) => done(Some(f), &tf!("В корзине: {0}, {1}. Место освободится после её очистки.", "In the Recycle Bin: {0}, {1}. The space is freed when it is emptied.", ja: "ごみ箱に移動しました: {0}、{1}。空にすると領域が解放されます。", pt: "Na Lixeira: {0}, {1}. O espaço é liberado quando ela for esvaziada.", zh: "已移到回收站：{0}，{1}。清空后释放空间。", es: "En la Papelera: {0}, {1}. El espacio se libera al vaciarla.", de: "Im Papierkorb: {0}, {1}. Der Platz wird beim Leeren frei.", fr: "Dans la Corbeille : {0}, {1}. L’espace sera libéré quand elle sera vidée.", tr: "Geri Dönüşüm Kutusu'nda: {0}, {1}. Kutu boşaltılınca yer açılır.", tw: "已移至資源回收筒：{0}，{1}。清空後才會釋放空間。", uk: "У кошику: {0}, {1}. Місце звільниться після його очищення.", name, human(j.size))),

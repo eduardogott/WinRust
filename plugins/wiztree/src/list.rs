@@ -1,17 +1,23 @@
 //! The "file types" view: a table of types and, one level in, the biggest files of the chosen one. The row under the pointer
 //! is the chosen one, as a cell of the map is.
-use crate::{layout::{App, View, color}, paint::{Canvas, ONE}, texts::footer_text, types::{BIGGEST, Type, shown}};
+use crate::{dups, layout::{App, View, color}, paint::{Canvas, ONE}, texts::footer_text, types::{BIGGEST, Type, shown}};
 use windows_sys::Win32::{Foundation::RECT, Graphics::Gdi::*};
 use winrust_common::{mft::{ROOT, human, path_of}, shortcuts::{Action, Shortcut, get}, style::pal, t, tf};
 
+/// The views with a tab.
+pub(crate) const TABS: [View; 3] = [View::Map, View::Types, View::Dups];
+
 impl App {
+    /// The tab of the view on screen.
+    pub(crate) fn tab(&self) -> View { if self.view == View::Files { View::Types } else { self.view } }
+
     pub(crate) fn k(&self) -> f64 { self.dpi as f64 / 96.0 }
 
-    /// The two tabs at the right of the path bar.
-    pub(crate) fn tabs(&self, w: i32) -> [RECT; 2] {
+    /// The tabs at the right of the path bar (`TABS`). In a narrow window they leave some of it to the path.
+    pub(crate) fn tabs(&self, w: i32) -> [RECT; TABS.len()] {
         let (k, top) = (self.k(), self.bars().0);
-        let (wide, pad) = ((120.0 * k) as i32, (8.0 * k) as i32);
-        [2, 1].map(|n| RECT { left: w - pad - n * wide, top: pad, right: w - pad - (n - 1) * wide, bottom: top - pad })
+        let (wide, pad) = (((120.0 * k) as i32).min(w * 3 / 4 / TABS.len() as i32), (8.0 * k) as i32);
+        std::array::from_fn(|n| (TABS.len() - n) as i32).map(|n| RECT { left: w - pad - n * wide, top: pad, right: w - pad - (n - 1) * wide, bottom: top - pad })
     }
 
     pub(crate) fn chosen(&self) -> Option<&Type> {
@@ -23,13 +29,16 @@ impl App {
             View::Map => 0,
             View::Types => self.tree.as_ref().map_or(0, |t| t.types.len()),
             View::Files => self.chosen().map_or(0, |t| t.files.len()),
+            View::Dups => if dups::busy(self) { 0 } else { self.dups.lines.len() }, // only the progress is on screen
         }
     }
 
-    /// (y of the first row, height of a row, how many fit) for a window `h` high. The column titles take one row more.
+    /// (y of the first row, height of a row, how many fit) for a window `h` high. The column titles take one row more, the
+    /// buttons of a view another one.
     pub(crate) fn grid(&self, h: i32) -> (i32, i32, usize) {
         let (row, (top, bot)) = ((26.0 * self.k()) as i32, self.bars());
-        (top + row, row, ((h - top - row - bot) / row.max(1)).max(1) as usize)
+        let first = top + if self.view == View::Dups { 2 * row } else { row };
+        (first, row, ((h - first - bot) / row.max(1)).max(1) as usize)
     }
 
     pub(crate) fn row_at(&self, y: i32, h: i32) -> Option<usize> {
@@ -95,6 +104,10 @@ fn columns(w: i32, k: f64) -> [i32; 6] {
     [ext, (ext + at(150.0)).min(share), share, size, count, right.max(count)]
 }
 
+pub(crate) fn size_title() -> &'static str {
+    t!("Размер", "Size", ja: "サイズ", pt: "Tamanho", zh: "大小", es: "Tamaño", de: "Größe", fr: "Taille", tr: "Boyut", tw: "大小", ko: "크기", uk: "Розмір")
+}
+
 /// Draws the list in view. Returns the texts above and below it.
 pub(crate) fn draw(a: &mut App, c: &Canvas) -> (String, String) {
     a.scroll(a.top as i64, c.h); // the window may have grown
@@ -106,7 +119,6 @@ pub(crate) fn draw(a: &mut App, c: &Canvas) -> (String, String) {
     let cell = |n: usize, x0: i32, x1: i32| RECT { left: x0, top: line(n).0, right: (x1 - gap).max(x0), bottom: line(n).1 };
     let title = |s: &str, x0: i32, x1: i32, fmt: u32| c.text(s, RECT { left: x0, top: first - row, right: (x1 - gap).max(x0), bottom: first }, p.dim, fmt);
     let right = (ONE & !DT_LEFT) | DT_RIGHT;
-    let size_title = t!("Размер", "Size", ja: "サイズ", pt: "Tamanho", zh: "大小", es: "Tamaño", de: "Größe", fr: "Taille", tr: "Boyut", tw: "大小", ko: "크기", uk: "Розмір");
     let mark = |n: usize, name: &str| {
         let (y0, y1) = line(n);
         let s = (12.0 * k) as i32;
@@ -116,7 +128,7 @@ pub(crate) fn draw(a: &mut App, c: &Canvas) -> (String, String) {
     let texts = if a.view == View::Types {
         title(t!("Тип", "Type", ja: "種類", pt: "Tipo", zh: "类型", es: "Tipo", de: "Typ", fr: "Type", tr: "Tür", tw: "類型", ko: "형식", uk: "Тип"), col[0], col[2], ONE);
         title(t!("Доля", "Share", ja: "割合", pt: "Parte", zh: "占比", es: "Parte", de: "Anteil", fr: "Part", tr: "Pay", tw: "佔比", ko: "비율", uk: "Частка"), col[2], col[3], ONE);
-        title(size_title, col[3], col[4], right);
+        title(size_title(), col[3], col[4], right);
         title(t!("Файлов", "Files", ja: "ファイル数", pt: "Arquivos", zh: "文件数", es: "Archivos", de: "Dateien", fr: "Fichiers", tr: "Dosya", tw: "檔案數", ko: "파일 수", uk: "Файлів"), col[4], col[5] + gap, right);
         let most = t.types.first().map_or(1, |t| t.bytes.max(1));
         for (n, ty) in t.types.iter().skip(a.top).take(fit).enumerate() {
@@ -139,7 +151,7 @@ pub(crate) fn draw(a: &mut App, c: &Canvas) -> (String, String) {
     } else {
         let ty = a.chosen();
         title(t!("Файл", "File", ja: "ファイル", pt: "Arquivo", zh: "文件", es: "Archivo", de: "Datei", fr: "Fichier", tr: "Dosya", tw: "檔案", ko: "파일", uk: "Файл"), col[0], col[4], ONE);
-        title(size_title, col[4], col[5] + gap, right);
+        title(size_title(), col[4], col[5] + gap, right);
         for (n, id) in ty.iter().flat_map(|t| &t.files).skip(a.top).take(fit).enumerate() {
             back(n);
             mark(n, &format!("x.{}", a.ext));
@@ -152,10 +164,7 @@ pub(crate) fn draw(a: &mut App, c: &Canvas) -> (String, String) {
         let full = a.target().map(|id| path_of(&t.recs, id, a.drive).0);
         (format!("{}:    {}    {}    {files}    {more}", a.drive, shown(&a.ext), human(bytes)), footer_text(&a.status, None, || full.unwrap_or_default()))
     };
-    if let Some((track, thumb)) = a.bar(c.w, c.h) {
-        c.fill(&track, p.bg);
-        c.fill(&RECT { left: thumb.left + (3.0 * k) as i32, right: thumb.right - (2.0 * k) as i32, ..thumb }, p.dim);
-    }
+    if let Some((track, thumb)) = a.bar(c.w, c.h) { c.bar(&track, &thumb, k); }
     texts
 }
 

@@ -1,4 +1,4 @@
-use crate::types::{self, Type, ext_of};
+use crate::{dups, toolbar::Cmd, types::{self, Type, ext_of}};
 use std::{cell::RefCell, collections::HashMap};
 use windows_sys::Win32::Foundation::{LPARAM, RECT};
 use winrust_common::mft::*;
@@ -79,7 +79,7 @@ pub(crate) fn other(count: usize) -> String {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
-pub(crate) enum View { #[default] Map, Types, Files }
+pub(crate) enum View { #[default] Map, Types, Files, Dups }
 
 #[derive(Default)]
 pub(crate) struct App {
@@ -103,6 +103,9 @@ pub(crate) struct App {
     pub(crate) top: usize,
     pub(crate) back_to: (usize, usize), // the same of the types while one type's files are shown
     pub(crate) drag: bool, // the lists' scroll bar is held
+    pub(crate) buttons: Vec<(RECT, Cmd)>, // of the view, where they were painted
+    pub(crate) over: Option<usize>, // the button under the pointer
+    pub(crate) dups: dups::State,
 }
 impl App {
     pub(crate) fn navigate(&mut self, dir: u32, offset: usize) {
@@ -119,7 +122,7 @@ impl App {
     pub(crate) fn back(&mut self) {
         match self.view {
             View::Files => return self.show(View::Types),
-            View::Types => return self.show(View::Map),
+            View::Types | View::Dups => return self.show(View::Map),
             View::Map => {}
         }
         if let Some((dir, offset)) = self.history.pop() {
@@ -129,8 +132,12 @@ impl App {
 
     /// The highlighted file or folder; not the cell of the smaller ones.
     pub(crate) fn target(&self) -> Option<u32> {
-        if self.view != View::Map { return self.chosen().filter(|_| self.view == View::Files)?.files.get(self.row).copied(); }
-        self.cells.get(self.hot?).map(|c| c.1).filter(|&id| id != OTHER)
+        match self.view {
+            View::Map => self.cells.get(self.hot?).map(|c| c.1).filter(|&id| id != OTHER),
+            View::Types => None,
+            View::Files => self.chosen()?.files.get(self.row).copied(),
+            View::Dups => self.dups.copy(self.row).map(|c| c.id),
+        }
     }
 
     /// The tree changed: folders that are gone leave the way back, and a page past the end starts over.
