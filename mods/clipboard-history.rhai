@@ -1,14 +1,18 @@
 // name: Clipboard history
 // author: Resolutefemi
 // description: Keeps recent clipboard items searchable from Alt+Space
-// permissions: clipboard
+// permissions: clipboard, search
+
+// WinRust keeps this mod's memory encrypted for your Windows account, and does not hand it what a password manager
+// marks as private.
 
 on clipboard(text) {
-    if text == "" { return }
+    if text == "" || text.len() > 20000 { return }
     let items = load("history", []);
     items = items.filter(|x| x != text);
     items.insert(0, text);
-    if items.len() > 25 { items.truncate(25) }
+    let most = setting("items", 25);
+    if items.len() > most { items.truncate(most) }
     save("history", items);
 }
 
@@ -23,4 +27,9 @@ search q {
         }
     }
     out
+}
+
+command "Clear clipboard history" {
+    save("history", []);
+    say("Clipboard history is empty now.")
 }

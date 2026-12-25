@@ -70,18 +70,17 @@ pub(super) fn engine(host: Arc<dyn Host>, ctx: Ctx, perms: Perms, reg: Option<Ar
         e.register_fn("parse_int", |n: i64| n);
         e.register_fn("parse_float", |n: f64| n);
         e.register_fn("parse_float", |n: i64| n as f64);
-        let c = ctx.clone();
-        e.register_fn("save", move |key: &str, value: Dynamic| {
-            let f = c.file("data", "txt");
-            let mut kv = kv_read(&f);
-            kv.retain(|(k, _)| k != key);
-            kv.push((key.to_string(), escape(&text_of(&value))));
-            kv_write(&f, &kv, "");
+        let (c, private) = (ctx.clone(), p.private());
+        e.register_fn("save", move |key: &str, value: Dynamic| -> Res<()> {
+            if !memory::set(&c.file("data", "txt"), key, &text_of(&value), private) {
+                return Err(t!("save: не удалось записать память мода", "save: the mod's memory could not be written", ja: "save: MOD のメモリを書き込めませんでした", pt: "save: não foi possível gravar a memória do mod", zh: "save：无法写入模组的记忆", es: "save: no se pudo escribir la memoria del mod", de: "save: Der Speicher des Mods konnte nicht geschrieben werden", fr: "save : impossible d’écrire la mémoire du mod", tr: "save: modun belleği yazılamadı", tw: "save：無法寫入模組的記憶", uk: "save: не вдалося записати пам’ять мода").into());
+            }
+            Ok(())
         });
         let c = ctx.clone();
         e.register_fn("load", move |key: &str, default: Dynamic| -> Dynamic {
-            match kv_read(&c.file("data", "txt")).into_iter().find(|(k, _)| k == key) {
-                Some((_, v)) => value_of(unescape(&v), default),
+            match memory::get(&c.file("data", "txt"), key) {
+                Some(v) => value_of(v, default),
                 None => default,
             }
         });
@@ -230,8 +229,12 @@ pub(super) fn engine(host: Arc<dyn Host>, ctx: Ctx, perms: Perms, reg: Option<Ar
         a(&|r| r.widgets.push((name.to_string(), s, f.clone())));
         Ok(())
     });
-    let a = add.clone();
-    e.register_fn("search", move |f: FnPtr| a(&|r| r.search.push(f.clone())));
+    let (a, pp) = (add.clone(), p2.clone());
+    e.register_fn("search", move |f: FnPtr| -> Res<()> {
+        need(pp.search, "search")?;
+        a(&|r| r.search.push(f.clone()));
+        Ok(())
+    });
     let (a, pp) = (add.clone(), p2.clone());
     e.register_fn("expand", move |trigger: &str, f: FnPtr| -> Res<()> {
         need(pp.keyboard, "keyboard")?;

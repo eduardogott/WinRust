@@ -100,6 +100,7 @@ pub fn may_open(t: &str) -> bool {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Perms {
     pub clipboard: bool,
+    pub search: bool, // `search q { .. }`: it is given what is typed into the search card
     pub windows: bool,
     pub system: bool,
     pub keyboard: bool,
@@ -121,6 +122,7 @@ pub fn perms_of(src: &str) -> Perms {
                 }
             }
             _ if w == "clipboard" => p.clipboard = true,
+            _ if w == "search" => p.search = true,
             _ if w == "windows" => p.windows = true,
             _ if w == "system" => p.system = true,
             _ if w == "keyboard" => p.keyboard = true,
@@ -132,11 +134,19 @@ pub fn perms_of(src: &str) -> Perms {
 }
 
 impl Perms {
+    /// What such a mod remembers can hold passwords or searches: its memory file is sealed.
+    pub fn private(&self) -> bool {
+        self.clipboard || self.search
+    }
+
     /// One line per permission, in words, for the store's install dialog.
     pub fn describe(&self) -> Vec<String> {
         let mut v = vec![];
         if self.clipboard {
             v.push(t!("буфер обмена: читать и менять", "clipboard: read and change", ja: "クリップボード: 読み取りと変更", pt: "área de transferência: ler e alterar", zh: "剪贴板：读取和修改", es: "portapapeles: leer y cambiar", de: "Zwischenablage: lesen und ändern", fr: "presse-papiers : lire et modifier", tr: "pano: oku ve değiştir", tw: "剪貼簿：讀取與修改", uk: "буфер обміну: читати та змінювати").to_string());
+        }
+        if self.search {
+            v.push(t!("поиск: видит всё, что вы набираете в поиске, и добавляет свои строки", "search: sees everything you type into the search card and adds rows", ja: "検索: 検索カードに入力した内容をすべて見て、行を追加", pt: "busca: vê tudo o que você digita na busca e adiciona linhas", zh: "搜索：可看到你在搜索框中输入的所有内容，并添加结果行", es: "búsqueda: ve todo lo que escribe en la búsqueda y añade filas", de: "Suche: sieht alles, was Sie in die Suche eingeben, und fügt Zeilen hinzu", fr: "recherche : voit tout ce que vous tapez dans la recherche et ajoute des lignes", tr: "arama: aramaya yazdığınız her şeyi görür ve satır ekler", tw: "搜尋：可看到您在搜尋框輸入的所有內容，並加入結果列", ko: "검색: 검색창에 입력하는 모든 내용을 보고 행을 추가", uk: "пошук: бачить усе, що ви вводите в пошуку, і додає свої рядки").to_string());
         }
         if self.windows {
             v.push(t!("окна: видеть, переключать, двигать и закрывать", "windows: see, switch, move and close", ja: "ウィンドウ: 表示、切り替え、移動、閉じる", pt: "janelas: ver, alternar, mover e fechar", zh: "窗口：查看、切换、移动和关闭", es: "ventanas: ver, cambiar, mover y cerrar", de: "Fenster: ansehen, wechseln, verschieben und schließen", fr: "fenêtres : afficher, basculer, déplacer et fermer", tr: "pencereler: gör, değiştir, taşı ve kapat", tw: "視窗：檢視、切換、移動與關閉", uk: "вікна: бачити, перемикати, переміщувати й закривати").to_string());
@@ -145,7 +155,7 @@ impl Perms {
             v.push(t!("система: процессор, память, батарея, громкость и музыка", "system: CPU, memory, battery, volume and media", ja: "システム: CPU、メモリ、バッテリー、音量、メディア", pt: "sistema: CPU, memória, bateria, volume e mídia", zh: "系统：CPU、内存、电池、音量和媒体", es: "sistema: CPU, memoria, batería, volumen y multimedia", de: "System: CPU, Arbeitsspeicher, Akku, Lautstärke und Medien", fr: "système : processeur, mémoire, batterie, volume et médias", tr: "sistem: CPU, bellek, pil, ses ve medya", tw: "系統：CPU、記憶體、電池、音量與媒體", uk: "система: процесор, пам'ять, батарея, гучність і медіа").to_string());
         }
         if self.keyboard {
-            v.push(t!("клавиатура: нажимать клавиши и печатать текст, сокращения", "keyboard: press keys and type text, text expansions", ja: "キーボード: キー入力と文字入力、テキスト展開", pt: "teclado: pressionar teclas e digitar texto, expansões", zh: "键盘：按键和输入文字、文本扩展", es: "teclado: pulsar teclas, escribir texto y expansiones de texto", de: "Tastatur: Tasten drücken und Text eingeben, Textkürzel", fr: "clavier : appuyer sur des touches, saisir du texte et développer du texte", tr: "klavye: tuşlara bas, yazı yaz, metin genişlet", tw: "鍵盤：按鍵與輸入文字、文字擴展", uk: "клавіатура: натискати клавіші та вводити текст, скорочення").to_string());
+            v.push(t!("клавиатура: нажимать клавиши и печатать за вас, сокращения. Так можно и запустить программу: ставьте, только если доверяете автору", "keyboard: press keys and type for you, text expansions. That way it can also start programs: install it only if you trust the author", ja: "キーボード: 代わりにキーを押して文字を入力、テキスト展開。これによりプログラムの起動も可能です。作者を信頼できる場合のみインストールしてください", pt: "teclado: pressionar teclas e digitar por você, expansões de texto. Assim também pode abrir programas: instale só se confiar no autor", zh: "键盘：替你按键和输入文字、文本扩展。这样也能启动程序：仅在信任作者时安装", es: "teclado: pulsar teclas y escribir por usted, expansiones de texto. Así también puede abrir programas: instálelo solo si confía en el autor", de: "Tastatur: für Sie Tasten drücken und tippen, Textkürzel. So kann er auch Programme starten: nur installieren, wenn Sie dem Autor vertrauen", fr: "clavier : appuyer sur des touches et taper à votre place, raccourcis de texte. Il peut ainsi lancer des programmes : installez-le seulement si vous faites confiance à l’auteur", tr: "klavye: sizin yerinize tuşlara basar ve yazar, metin kısaltmaları. Böylece program da başlatabilir: yalnızca yazara güveniyorsanız yükleyin", tw: "鍵盤：代您按鍵和輸入文字、文字展開。這樣也能啟動程式：僅在信任作者時安裝", ko: "키보드: 대신 키를 누르고 글자를 입력, 텍스트 확장. 이를 통해 프로그램도 실행할 수 있으니 작성자를 신뢰할 때만 설치하세요", uk: "клавіатура: натискати клавіші й друкувати за вас, скорочення. Так можна й запустити програму: установлюйте, лише якщо довіряєте автору").to_string());
         }
         if !self.net.is_empty() {
             v.push(tf!("сеть: только {}", "network: only {}", ja: "ネットワーク: {} のみ", pt: "rede: apenas {}", zh: "网络：仅 {}", es: "red: solo {}", de: "Netzwerk: nur {}", fr: "réseau : uniquement {}", tr: "ağ: yalnızca {}", tw: "網路：僅限 {}", uk: "мережа: лише {}", self.net.join(", ")));

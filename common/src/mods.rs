@@ -62,18 +62,19 @@ pub fn combo(s: &str) -> Option<(u32, u32)> {
 // ---------- the store ----------
 
 /// Where the store reads the catalog and the mod files: the repository's `mods/` folder on main.
-pub const STORE: &str = "https://raw.githubusercontent.com/HuhDept/WinRust/main/mods/";
-pub const HOWTO: &str = "https://github.com/HuhDept/WinRust/blob/main/mods/README.md";
+pub fn store_url(file: &str) -> String {
+    format!("{}mods/{file}", crate::repo::RAW)
+}
+pub use crate::repo::MODS_HOWTO as HOWTO;
 
-/// Where the app store reads its index: the repository's `store/` folder on main.
-pub const STORE_APPS: &str = "https://raw.githubusercontent.com/HuhDept/WinRust/main/store/";
-
-/// Remote deny list for the store (blocked commit/hash pairs).
-pub const DENY_LIST: &str = "https://raw.githubusercontent.com/HuhDept/WinRust/main/store/deny.txt";
+/// Remote deny list for the app store (blocked commit/hash pairs), in the repository's `store/` folder on main.
+pub fn deny_list_url() -> String {
+    format!("{}store/deny.txt", crate::repo::RAW)
+}
 
 /// The app store's index (approved projects), downloaded on demand.
 pub fn store_apps_catalog() -> Option<Vec<crate::store::IndexEntry>> {
-    fetch(&format!("{STORE_APPS}index.txt")).map(|t| crate::store::parse_index(&t))
+    fetch(&format!("{}store/index.txt", crate::repo::RAW)).map(|t| crate::store::parse_index(&t))
 }
 
 /// One line of `mods/index.txt`: `file.txt | Name | What it does | Author` (author optional).
@@ -106,8 +107,8 @@ pub fn safe_file(f: &str) -> bool {
 pub fn fetch(url: &str) -> Option<String> {
     use std::os::windows::process::CommandExt;
     let curl = PathBuf::from(std::env::var("SystemRoot").unwrap_or(r"C:\Windows".into())).join(r"System32\curl.exe");
-    // -g: no {a,b} / [1-9] globbing; no redirects: both would reach hosts a mod did not declare
-    let o = std::process::Command::new(curl).args(["-fsSLg", "--max-redirs", "0", "--max-time", "15", "--proto", "=https", url]).creation_flags(0x0800_0000).output().ok()?;
+    // -q (has to be first): no .curlrc, its lines could send the request elsewhere; -g: no {a,b} / [1-9] globbing; no redirects: both would reach hosts a mod did not declare
+    let o = std::process::Command::new(curl).args(["-q", "-fsSLg", "--max-redirs", "0", "--max-time", "15", "--proto", "=https", url]).creation_flags(0x0800_0000).output().ok()?;
     o.status.success().then(|| String::from_utf8_lossy(&o.stdout).into_owned())
 }
 
@@ -115,12 +116,12 @@ pub fn fetch(url: &str) -> Option<String> {
 pub fn fetch_bytes(url: &str) -> Option<Vec<u8>> {
     use std::os::windows::process::CommandExt;
     let curl = std::path::PathBuf::from(std::env::var("SystemRoot").unwrap_or(r"C:\Windows".into())).join(r"System32\curl.exe");
-    let o = std::process::Command::new(curl).args(["-fsSLg", "--max-redirs", "0", "--max-time", "120", "--proto", "=https", url]).creation_flags(0x0800_0000).output().ok()?;
+    let o = std::process::Command::new(curl).args(["-q", "-fsSLg", "--max-redirs", "0", "--max-time", "120", "--proto", "=https", url]).creation_flags(0x0800_0000).output().ok()?;
     o.status.success().then_some(o.stdout)
 }
 
 pub fn catalog() -> Option<Vec<Entry>> {
-    fetch(&format!("{STORE}index.txt")).map(|t| parse_index(&t))
+    fetch(&store_url("index.txt")).map(|t| parse_index(&t))
 }
 
 /// The mod files in `folder` the catalog `known` does not list (added by hand, #808), as store rows named after the file.
@@ -198,9 +199,43 @@ pub fn remove(file: &str) -> Result<(), String> {
     std::fs::remove_file(d.join(file)).map_err(|e| e.to_string())
 }
 
+/// A removed mod's settings, memory and log go with it. Again a little later: a block of it that still ran may have saved once more.
+pub fn forget(file: &str) {
+    let Some(d) = dir().filter(|_| safe_file(file)) else { return };
+    forget_in(&d, file);
+    let file = file.to_string();
+    std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_secs(5));
+        if !d.join(&file).exists() {
+            forget_in(&d, &file);
+        }
+    });
+}
+
+fn forget_in(dir: &std::path::Path, file: &str) {
+    let Some(name) = file.strip_suffix(".rhai") else { return }; // command mods keep nothing
+    for (kind, ext) in [("settings", "ini"), ("data", "txt"), ("logs", "log")] {
+        let _ = std::fs::remove_file(dir.join(kind).join(format!("{name}.{ext}")));
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_removed_mod_leaves_nothing_and_others_keep_theirs() {
+        let d = std::env::temp_dir().join(format!("winrust-mods-forget-{}", std::process::id()));
+        for f in ["settings/a.ini", "data/a.txt", "logs/a.log", "data/ab.txt"] {
+            std::fs::create_dir_all(d.join(f).parent().unwrap()).unwrap();
+            std::fs::write(d.join(f), "x").unwrap();
+        }
+        forget_in(&d, "a.txt");
+        assert!(d.join("data/a.txt").exists(), "a command mod of the same name");
+        forget_in(&d, "a.rhai");
+        assert!(["settings/a.ini", "data/a.txt", "logs/a.log"].iter().all(|f| !d.join(f).exists()) && d.join("data/ab.txt").exists());
+        let _ = std::fs::remove_dir_all(&d);
+    }
 
     #[test]
     fn parses_lines() {

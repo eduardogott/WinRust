@@ -53,11 +53,11 @@ The head comment (`name`, `author`, `description`, `permissions`) is shown in th
 | `on window_opened(w) { ... }` | when a window appears (`w` is the window) · needs `windows` |
 | `on window_focused(w) { ... }` | when another window comes to the front · needs `windows` |
 | `on battery(level) { ... }` | when the battery level changes · needs `system` |
-| `on clipboard(text) { ... }` | when the clipboard changes · needs `clipboard` |
+| `on clipboard(text) { ... }` | when text is copied, unless its program marked it private, as password managers do · needs `clipboard` |
 | `on search_opened { ... }` | when the search card opens (Run, Win+R, does not count). The block gets nothing: not what is typed. A `say` box takes the keyboard, which closes the card |
 | `on search_closed { ... }` | when the search card closes, or turns into Run |
 | `widget "Name" 30.sec { "text" }` | the block's text shows on the bar, refreshed at that interval (5 s if left out) |
-| `search q { [ ... ] }` | adds rows to the search card for the typed text `q`: return a string, an array of strings, or maps `#{title: "...", subtitle: "...", copy: "..."}` / `#{title: "...", open: "https://..."}` |
+| `search q { [ ... ] }` | adds rows to the search card for the typed text `q`: return a string, an array of strings, or maps `#{title: "...", subtitle: "...", copy: "..."}` / `#{title: "...", open: "https://..."}` · needs `search` |
 | `expand ";mail" { "me@example.com" }` | typing the trigger replaces it with the block's text · needs `keyboard` |
 
 ### Functions
@@ -68,9 +68,9 @@ The head comment (`name`, `author`, `description`, `permissions`) is shown in th
 | `open(target)` | a web page (`https://...`), a Settings page (`ms-settings:...`), a shell folder (`shell:Downloads`, a name only), a folder or a document. Never a program or a script: returns `false` | |
 | `now()`, `today()`, `time()` | `"2026-11-29 12:34:56"`, `"2026-11-29"`, `"12:34"` | |
 | `setting(key, default)` | a value the user can change: the store's settings button opens the mod's settings file. It comes back as the kind of value `default` is: a number, `true` / `false`, an array or a map, else text. So compare it with `5` or `true`, not with `"5"` or `"true"`. Where a number or `true` / `false` is expected and the user wrote something else, it stays text | |
-| `save(key, value)`, `load(key, default)` | the mod's own memory, kept between restarts; `load` goes by the kind of `default` too | |
+| `save(key, value)`, `load(key, default)` | the mod's own memory, kept between restarts; `load` goes by the kind of `default` too. With the `clipboard` or `search` permission the file is encrypted for the user's Windows account | |
 | `print(x)` | a line in the mod's log | |
-| `copy(text)`, `paste()` | the clipboard | `clipboard` |
+| `copy(text)`, `paste()` | the clipboard (`paste()` is `""` for text marked private) | `clipboard` |
 | `windows()`, `active()` | the open windows / the one in front: `w.title`, `w.app` (`"chrome"`), `w.pid` | `windows` |
 | `w.focus()`, `w.close()`, `w.minimize()`, `w.maximize()`, `w.restore()` | | `windows` |
 | `w.snap("left")` | `left`, `right`, `top`, `bottom`, `full` of its screen | `windows` |
@@ -86,12 +86,14 @@ Everything else is plain Rhai: `let`, `if`, `for`, `while`, functions (`fn name(
 ### Permissions
 
 ```rust
-// permissions: clipboard, windows, system, keyboard, net:api.open-meteo.com api.github.com
+// permissions: clipboard, search, windows, system, keyboard, net:api.open-meteo.com api.github.com
 ```
 
 Without a permission its functions stop the block with a clear error. The store shows the permissions before installing, and moderators check that a mod uses them for what it says.
 
-What a script mod can never do: start programs, read or write files (beyond its own settings, memory and log), load other code, reach hosts it did not declare, run as administrator. A runaway loop is stopped.
+What a script mod can never do: start programs itself, read or write files (beyond its own settings, memory and log), load other code, reach hosts it did not declare, run as administrator. A mod with the `keyboard` permission can press the keys that open a program, and the store says so. A mod that has both `clipboard` or `search` and `net:` could send what it sees to those hosts: look at that pair twice.
+
+Removing a mod in the store also deletes its settings, memory and log. A runaway loop is stopped.
 
 ### Errors
 

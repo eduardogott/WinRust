@@ -41,10 +41,12 @@ pub mod policy;
 pub mod power;
 pub mod power_mode;
 pub mod proc;
+pub mod protect;
 pub mod quiet;
 #[cfg(feature = "radios")]
 pub mod radios;
 pub mod reg;
+pub mod repo;
 pub mod content;
 pub mod extract;
 pub mod search;

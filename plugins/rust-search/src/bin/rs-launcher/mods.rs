@@ -12,9 +12,9 @@ pub(crate) fn store_catalog() -> Option<Vec<(winrust_common::mods::Entry, bool)>
         Some(l) => l,
         None => {
             let l = mods::catalog()?;
-            let signed = mods::fetch(&format!("{}verified.txt", mods::STORE))
-                .zip(mods::fetch(&format!("{}verified.sig", mods::STORE)))
-                .and_then(|(t, s)| signed::verified(t.as_bytes(), &s, signed::KEY))
+            let signed = mods::fetch(&mods::store_url("verified.txt"))
+                .zip(mods::fetch(&mods::store_url("verified.sig")))
+                .and_then(|(t, s)| signed::checked(t.as_bytes(), &s))
                 .unwrap_or_default();
             *CHECKED.lock().unwrap() = Some(signed.into_iter().map(|(h, f)| (f, h)).collect());
             *CACHE.lock().unwrap() = Some((Instant::now(), l.clone()));
@@ -46,8 +46,8 @@ pub(crate) unsafe fn mod_got(h: HWND, file: &str, checked: bool, text: Option<St
         t!("⚠ Не проверено модератором: ставьте, только если доверяете автору", "⚠ Not checked by a moderator: install only if you trust the author", ja: "⚠ モデレーター未確認: 作者を信頼できる場合のみインストールしてください", pt: "⚠ Não verificado por um moderador: instale só se confiar no autor", zh: "⚠ 未经审核：仅在信任作者时安装", es: "⚠ Sin revisar por un moderador: instálalo solo si confías en el autor", de: "⚠ Nicht von einem Moderator geprüft: Installieren Sie ihn nur, wenn Sie dem Autor vertrauen", fr: "⚠ Non vérifié par un modérateur : installez-le uniquement si vous faites confiance à son auteur", tr: "⚠ Moderatör kontrolünden geçmedi: yalnızca yazara güveniyorsan yükle", tw: "⚠ 未經審核人員檢查：僅在信任作者時安裝", uk: "⚠ Не перевірено модератором: установлюйте, лише якщо довіряєте автору")
     };
     let body = if file.ends_with(".rhai") {
-        let perms = match script::check(&text) {
-            Ok(sc) => sc.perms.describe(),
+        let (perms, keys) = match script::check(&text) {
+            Ok(sc) => (sc.perms.describe(), sc.perms.keyboard),
             Err(e) => return note(&tf!("Мод {file} содержит ошибку:\n{e}", "The mod {file} has an error:\n{e}", ja: "MOD {file} にエラーがあります:\n{e}", pt: "O mod {file} tem um erro:\n{e}", zh: "模组 {file} 有错误：\n{e}", es: "El mod {file} tiene un error:\n{e}", de: "Der Mod {file} enthält einen Fehler:\n{e}", fr: "Le mod {file} contient une erreur :\n{e}", tr: "{file} modunda hata var:\n{e}", tw: "模組 {file} 發生錯誤：\n{e}", uk: "Мод {file} містить помилку:\n{e}"), MB_ICONERROR),
         };
         let head = |k| script::header(&text, k).unwrap_or("").to_string();
@@ -56,7 +56,9 @@ pub(crate) unsafe fn mod_got(h: HWND, file: &str, checked: bool, text: Option<St
         } else {
             tf!("Просит разрешения:\n• {}", "Asks for:\n• {}", ja: "必要な権限:\n• {}", pt: "Pede permissão para:\n• {}", zh: "需要的权限：\n• {}", es: "Pide:\n• {}", de: "Verlangt:\n• {}", fr: "Demande les autorisations suivantes :\n• {}", tr: "İstenen izinler:\n · {}", tw: "要求權限：\n• {}", uk: "Запитує дозволи:\n• {}", perms.join("\n• "))
         };
-        tf!("{}\nАвтор: {}\n{}\n\n{can}\n\nСкрипт-мод работает в песочнице WinRust: не запускает программы и не трогает ваши файлы.", "{}\nAuthor: {}\n{}\n\n{can}\n\nScript mods run in the WinRust sandbox: they cannot start programs or touch your files.", ja: "{}\n作者: {}\n{}\n\n{can}\n\nスクリプト MOD は WinRust のサンドボックスで動作し、プログラムの起動やファイルへのアクセスはできません。", pt: "{}\nAutor: {}\n{}\n\n{can}\n\nMods de script rodam na sandbox da WinRust: não iniciam programas nem mexem nos seus arquivos.", zh: "{}\n作者：{}\n{}\n\n{can}\n\n脚本模组在 WinRust 沙盒中运行：不能启动程序，也碰不到你的文件。", es: "{}\nAutor: {}\n{}\n\n{can}\n\nLos mods de script se ejecutan en el entorno aislado de WinRust: no pueden abrir programas ni tocar tus archivos.", de: "{}\nAutor: {}\n{}\n\n{can}\n\nSkript-Mods laufen in der WinRust-Sandbox: Sie können keine Programme starten und Ihre Dateien nicht anfassen.", fr: "{}\nAuteur : {}\n{}\n\n{can}\n\nLes mods scriptés s’exécutent dans l’environnement isolé de WinRust : ils ne peuvent ni lancer de programmes ni accéder à vos fichiers.", tr: "{}\nYazar: {}\n{}\n\n{can}\n\nBetik modları WinRust sandbox'ında çalışır: program başlatamaz veya dosyalarına dokunamaz.", tw: "{}\n作者：{}\n{}\n\n{can}\n\n指令碼模組在 WinRust 沙箱中執行：無法啟動程式，也無法存取您的檔案。", uk: "{}\nАвтор: {}\n{}\n\n{can}\n\nСкрипт-мод працює в пісочниці WinRust: не запускає програми і не чіпає ваші файли.", head("name"), head("author"), head("description"))
+        // pressing keys is enough to start a program: no such promise then
+        let sandbox = if keys { "" } else { t!("\n\nСкрипт-мод работает в песочнице WinRust: не запускает программы и не трогает ваши файлы.", "\n\nScript mods run in the WinRust sandbox: they cannot start programs or touch your files.", ja: "\n\nスクリプト MOD は WinRust のサンドボックスで動作し、プログラムの起動やファイルへのアクセスはできません。", pt: "\n\nMods de script rodam na sandbox da WinRust: não iniciam programas nem mexem nos seus arquivos.", zh: "\n\n脚本模组在 WinRust 沙盒中运行：不能启动程序，也碰不到你的文件。", es: "\n\nLos mods de script se ejecutan en el entorno aislado de WinRust: no pueden abrir programas ni tocar tus archivos.", de: "\n\nSkript-Mods laufen in der WinRust-Sandbox: Sie können keine Programme starten und Ihre Dateien nicht anfassen.", fr: "\n\nLes mods scriptés s’exécutent dans l’environnement isolé de WinRust : ils ne peuvent ni lancer de programmes ni accéder à vos fichiers.", tr: "\n\nBetik modları WinRust sandbox'ında çalışır: program başlatamaz veya dosyalarına dokunamaz.", tw: "\n\n指令碼模組在 WinRust 沙箱中執行：無法啟動程式，也無法存取您的檔案。", uk: "\n\nСкрипт-мод працює в пісочниці WinRust: не запускає програми і не чіпає ваші файли.") };
+        tf!("{}\nАвтор: {}\n{}\n\n{can}", "{}\nAuthor: {}\n{}\n\n{can}", ja: "{}\n作者: {}\n{}\n\n{can}", pt: "{}\nAutor: {}\n{}\n\n{can}", zh: "{}\n作者：{}\n{}\n\n{can}", es: "{}\nAutor: {}\n{}\n\n{can}", de: "{}\nAutor: {}\n{}\n\n{can}", fr: "{}\nAuteur : {}\n{}\n\n{can}", tr: "{}\nYazar: {}\n{}\n\n{can}", tw: "{}\n作者：{}\n{}\n\n{can}", uk: "{}\nАвтор: {}\n{}\n\n{can}", head("name"), head("author"), head("description")) + sandbox
     } else {
         let what: Vec<String> = mods::parse(&text).iter().map(|m| match m {
             Mod::Hotkey { cmd, .. } => format!("{}  {cmd}", t!("клавиши:", "hotkey:", ja: "ホットキー:", pt: "atalho:", zh: "快捷键：", es: "atajo:", de: "Hotkey:", fr: "raccourci clavier :", tr: "kısayol:", tw: "快速鍵：", uk: "клавіші:")),
@@ -113,16 +115,18 @@ pub(crate) unsafe fn quick_act(h: HWND, act: &str) {
         if add {
             let hw = h as isize;
             std::thread::spawn(move || {
-                let text = winrust_common::mods::fetch(&format!("{}{file}", winrust_common::mods::STORE));
+                let text = winrust_common::mods::fetch(&winrust_common::mods::store_url(&file));
                 unsafe { PostMessageW(hw as HWND, WM_MODGOT, 0, Box::into_raw(Box::new((file, checked, text))) as isize) };
             });
         } else {
-            let ask = winrust_common::tf!("Удалить мод {file}?", "Remove the mod {file}?", ja: "MOD {file} を削除しますか?", pt: "Remover o mod {file}?", zh: "移除模组 {file}？", es: "¿Quitar el mod {file}?", de: "Mod {file} entfernen?", fr: "Supprimer le mod {file} ?", tr: "{file} modu kaldırılsın mı?", tw: "移除模組 {file}？", uk: "Видалити мод {file}?");
+            let ask = winrust_common::tf!("Удалить мод {file}?\n\nЕго настройки, память и журнал тоже удалятся.", "Remove the mod {file}?\n\nIts settings, memory and log are deleted too.", ja: "MOD {file} を削除しますか?\n\n設定、メモリ、ログも削除されます。", pt: "Remover o mod {file}?\n\nAs configurações, a memória e o registro dele também são excluídos.", zh: "移除模组 {file}？\n\n其设置、记忆和日志也会一并删除。", es: "¿Quitar el mod {file}?\n\nTambién se eliminan sus ajustes, su memoria y su registro.", de: "Mod {file} entfernen?\n\nSeine Einstellungen, sein Speicher und sein Protokoll werden ebenfalls gelöscht.", fr: "Supprimer le mod {file} ?\n\nSes réglages, sa mémoire et son journal sont aussi supprimés.", tr: "{file} modu kaldırılsın mı?\n\nAyarları, belleği ve günlüğü de silinir.", tw: "移除模組 {file}？\n\n其設定、記憶與記錄也會一併刪除。", uk: "Видалити мод {file}?\n\nЙого налаштування, пам’ять і журнал також буде видалено.");
             if ask_box(h, &ask, MB_YESNO | MB_ICONQUESTION) == IDYES {
-                if let Err(e) = winrust_common::mods::remove(&file) {
-                    note(&e, MB_ICONERROR);
-                }
+                let removed = winrust_common::mods::remove(&file);
                 load_mods(h);
+                match removed {
+                    Ok(()) => winrust_common::mods::forget(&file),
+                    Err(e) => note(&e, MB_ICONERROR),
+                }
                 store_win::refresh();
             }
         }
@@ -157,8 +161,40 @@ pub(crate) unsafe fn quick_act(h: HWND, act: &str) {
 }
 
 pub(crate) unsafe fn get_clip() -> String {
+    read_clip(false)
+}
+
+/// The clipboard's text for a mod: empty when the program that copied it asked clipboard tools to keep out, as password managers do.
+pub(crate) unsafe fn clip_for_mods() -> String {
+    read_clip(true)
+}
+
+/// Whether the clipboard (open) says it must not be kept: the marks Windows' own history follows.
+unsafe fn clip_secret() -> bool {
+    use windows_sys::Win32::System::{DataExchange::*, Memory::*};
+    let format = |name: &str| RegisterClipboardFormatW(wide(name).as_ptr());
+    if ["ExcludeClipboardContentFromMonitorProcessing", "Clipboard Viewer Ignore"].iter().any(|f| IsClipboardFormatAvailable(format(f)) != 0) {
+        return true;
+    }
+    let g = GetClipboardData(format("CanIncludeInClipboardHistory")); // a DWORD, 0: no
+    if g.is_null() || GlobalSize(g as _) < 4 {
+        return false;
+    }
+    let p = GlobalLock(g as _) as *const u32;
+    let no = !p.is_null() && p.read_unaligned() == 0;
+    if !p.is_null() {
+        GlobalUnlock(g as _);
+    }
+    no
+}
+
+unsafe fn read_clip(for_mod: bool) -> String {
     use windows_sys::Win32::System::{DataExchange::*, Memory::*};
     if OpenClipboard(null_mut()) == 0 {
+        return String::new();
+    }
+    if for_mod && clip_secret() {
+        CloseClipboard();
         return String::new();
     }
     let g = GetClipboardData(13); // CF_UNICODETEXT

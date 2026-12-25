@@ -18,7 +18,7 @@
 //!
 //! The sandbox: no programs, no file access beyond the mod's own settings / data / log files, no imports, no eval, a cap
 //! on operations. Anything that touches more needs a permission declared in the head comment, which the store shows
-//! before installing: `clipboard`, `windows`, `system`, `keyboard`, `net:<host> <host>...`.
+//! before installing: `clipboard`, `search`, `windows`, `system`, `keyboard`, `net:<host> <host>...`.
 use rhai::{AST, Array, Dynamic, Engine, EvalAltResult, FnPtr, Map};
 use std::{
     path::PathBuf,
@@ -33,6 +33,8 @@ type Res<T> = Result<T, Box<EvalAltResult>>;
 mod engine;
 #[path = "script/host.rs"]
 mod host;
+#[path = "script/memory.rs"]
+mod memory;
 #[path = "script/store.rs"]
 mod store;
 #[path = "script/syntax.rs"]
@@ -116,52 +118,29 @@ impl Ctx {
 
 /// `key = value` lines, values as written: the settings file is the user's, so C:\new or \\server stay what they are.
 fn kv_read(f: &std::path::Path) -> Vec<(String, String)> {
-    std::fs::read_to_string(f).unwrap_or_default().lines().filter(|l| !l.trim_start().starts_with(['#', ';'])).filter_map(|l| l.split_once('=').map(|(k, v)| (k.trim().to_string(), v.trim().to_string()))).collect()
+    kv_parse(&std::fs::read_to_string(f).unwrap_or_default())
+}
+
+fn kv_parse(text: &str) -> Vec<(String, String)> {
+    text.lines().filter(|l| !l.trim_start().starts_with(['#', ';'])).filter_map(|l| l.split_once('=').map(|(k, v)| (k.trim().to_string(), v.trim().to_string()))).collect()
 }
 
 fn kv_write(f: &std::path::Path, kv: &[(String, String)], head: &str) {
     let _ = std::fs::create_dir_all(f.parent().unwrap());
-    let body: String = kv.iter().map(|(k, v)| format!("{k} = {}\n", v.replace(['\r', '\n'], " "))).collect();
-    let _ = std::fs::write(f, format!("{head}{body}"));
+    let _ = std::fs::write(f, format!("{head}{}", kv_text(kv)));
 }
 
-/// The mod's own memory (`save` / `load`) holds any text on one line: \ and newlines escaped, and `\|` (nothing) at an end
-/// that is blank, because reading the file trims the value. A carriage return is `\|r`: files from before \ was escaped may
-/// hold C:\repos as it is.
-fn escape(v: &str) -> String {
-    let mark = |trimmed: &str| if trimmed.len() < v.len() { "\\|" } else { "" };
-    let text = v.replace('\\', "\\\\").replace('\n', "\\n").replace('\r', "\\|r");
-    format!("{}{text}{}", mark(v.trim_start()), mark(v.trim_end()))
+fn kv_text(kv: &[(String, String)]) -> String {
+    kv.iter().map(|(k, v)| format!("{k} = {}\n", v.replace(['\r', '\n'], " "))).collect()
 }
-
-fn unescape(v: &str) -> String {
-    let (mut out, mut it) = (String::new(), v.chars().peekable());
-    while let Some(c) = it.next() {
-        match (c, it.peek()) {
-            ('\\', Some('n')) => out.push('\n'),
-            ('\\', Some('|')) => {
-                it.next();
-                if it.next_if_eq(&'r').is_some() {
-                    out.push('\r');
-                }
-                continue;
-            }
-            ('\\', Some('\\')) => out.push('\\'),
-            _ => {
-                out.push(c);
-                continue;
-            }
-        }
-        it.next();
-    }
-    out
-}
-
 
 /// Compiles (after `pre`) and runs the top level once, which registers the blocks.
 pub fn load(src: &str, host: Arc<dyn Host>, ctx: Ctx) -> Result<Script, String> {
     let src = src.trim_start_matches('\u{FEFF}'); // Notepad and PowerShell may save UTF-8 with a BOM
     let perms = perms_of(src);
+    if perms.private() {
+        memory::seal_old(&ctx.file("data", "txt"));
+    }
     let reg = Arc::new(Mutex::new(Reg::default()));
     let loader = engine(host.clone(), ctx.clone(), perms.clone(), Some(reg.clone()));
     let ast = loader.compile(pre(src)).map_err(|e| friendly(&EvalAltResult::ErrorParsing(*e.0, e.1)))?;
@@ -241,7 +220,7 @@ pub const TEMPLATE: &str = r#"// name: My mod
 // permissions: clipboard
 //
 // Permissions you can add: clipboard, windows, system, keyboard, net:api.example.com
-// Docs: https://github.com/HuhDept/WinRust/blob/main/mods/README.md
+// Docs: https://github.com/eduardogott/WinRust/blob/main/mods/README.md
 // Save the file and open the search card (Alt+Space): the mod reloads. print(...) goes to the mod's log.
 
 hotkey "Win+Shift+D" {
@@ -261,7 +240,7 @@ command "Hello from my mod" {
 
 // widget "Clock" 1.min { time() }
 
-// search q {
+// search q {                     // needs: search
 //     if q.starts_with("hi ") { [`Hello, ${q.sub_string(3)}!`] }
 // }
 
@@ -414,7 +393,7 @@ mod tests {
 
     #[test]
     fn registers_every_kind_and_calls() {
-        let (s, h) = run("// permissions: clipboard, windows, system, keyboard\nlet x = 2;\nhotkey \"Win+Shift+D\" { copy(now()) }\ncommand \"Say\" { say(`hi ${x} ${paste()}`) }\nevery 2.min { 1 }\nat \"09:30\" { 1 }\non window_opened(w) { w.snap(\"left\") }\nwidget \"CPU\" 2.sec { `${cpu()}%` }\nsearch q { if q == \"a\" { [\"one\", #{title: \"two\", open: \"https://x.org\"}] } }\nexpand \";d\" { today() }");
+        let (s, h) = run("// permissions: clipboard, search, windows, system, keyboard\nlet x = 2;\nhotkey \"Win+Shift+D\" { copy(now()) }\ncommand \"Say\" { say(`hi ${x} ${paste()}`) }\nevery 2.min { 1 }\nat \"09:30\" { 1 }\non window_opened(w) { w.snap(\"left\") }\nwidget \"CPU\" 2.sec { `${cpu()}%` }\nsearch q { if q == \"a\" { [\"one\", #{title: \"two\", open: \"https://x.org\"}] } }\nexpand \";d\" { today() }");
         let s = s.unwrap();
         assert_eq!((s.hotkeys.len(), s.commands.len(), s.every[0].0, s.at[0].0.as_str(), s.on[0].0.as_str()), (1, 1, 120.0, "09:30", "window_opened"));
         assert_eq!((s.widgets[0].0.as_str(), s.widgets[0].1), ("CPU", 2.0));
@@ -441,6 +420,18 @@ mod tests {
             let _ = s.call(f, ()).unwrap();
         }
         assert_eq!(h.log(), ["say WinRust: open", "say WinRust: closed"]);
+    }
+
+    #[test]
+    fn a_search_block_needs_its_permission_and_makes_the_memory_private() {
+        let (s, _) = run("search q { [q] }");
+        assert!(s.err().unwrap().contains("// permissions: search"));
+        let (s, _) = run("// permissions: search\nsearch q { save(\"last\", q); [load(\"last\", \"\")] }");
+        let s = s.unwrap();
+        assert_eq!(s.perms.describe().len(), 1);
+        assert_eq!(s.call(&s.search[0], ("hunter2".to_string(),)).unwrap().into_array().unwrap()[0].to_string(), "hunter2");
+        let file = std::fs::read(s.ctx.file("data", "txt")).unwrap();
+        assert!(!file.windows(7).any(|w| w == b"hunter2"));
     }
 
     #[test]
@@ -504,17 +495,10 @@ mod tests {
         assert!(std::fs::read_to_string(ctx.log_file()).unwrap().contains("city Moscow n 42"));
     }
 
-    #[test]
-    fn memory_keeps_backslashes() {
-        for v in ["C:\\new", "a\nb", "\\\\server\\n"] {
-            assert_eq!(unescape(&escape(v)), v);
-        }
-    }
-
     /// `save`, the file and `load` together.
     #[test]
     fn memory_keeps_text_exactly() {
-        let (s, _) = run("search q { save(\"x\", q); save(\"y\", 1); load(\"x\", \"none\") }\ncommand \"old\" { load(\"x\", \"none\") }");
+        let (s, _) = run("// permissions: search\nsearch q { save(\"x\", q); save(\"y\", 1); load(\"x\", \"none\") }\ncommand \"old\" { load(\"x\", \"none\") }");
         let s = s.unwrap();
         let back = |v: &str| s.call(&s.search[0], (v.to_string(),)).unwrap().to_string();
         let texts = ["a\r\nb\r\n", "a\rb", "  a ", "\tx\t", " ", "\n", "", "\u{A0}a\u{3000}", "C:\\new", "C:\\run\\", "\\| a", "\r", "\rr ", " r", "\\|r"];

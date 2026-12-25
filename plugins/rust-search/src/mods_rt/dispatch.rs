@@ -27,7 +27,10 @@ pub unsafe fn clipboard_changed() {
         return;
     }
     rt(|r| r.clip_at = Some(now));
-    let text = get_clip();
+    let text = clip_for_mods();
+    if text.is_empty() {
+        return; // a picture, files, or something its owner wants kept out
+    }
     event("clipboard", |sc, f| fire(sc, f, (text.clone(),)));
 }
 
