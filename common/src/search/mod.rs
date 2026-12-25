@@ -183,7 +183,11 @@ pub fn sort_paths(paths: &mut [String], q: &str) {
     paths.sort_by_cached_key(|p| rank_key(p, &full_q, first));
 }
 
+pub mod filter;
+mod filtered;
 mod rules;
+pub mod when;
+pub use filtered::{Found, ROUNDS, ask_filtered};
 pub use rules::{
     Exclude, exclude_file, excludes, hidden, is_pinned, parse_excludes, pin_first, pins, pins_file,
     request, toggle_pin,
@@ -211,6 +215,12 @@ pub fn ask_excluding(d: char, q: &str, rules: &[Exclude]) -> Option<io::Result<S
 /// Result paths from every drive's service (the "... N more" line dropped), minus what the user excluded, pinned
 /// matches first. Empty when no service runs and nothing pinned matches.
 pub fn ask_all(q: &str) -> Vec<String> {
+    match filter::parse(q, &when::Clock::system()) {
+        // one round: whoever asks here waits for the answer and has no place for a progress
+        Ok(x) if x.extended => return ask_filtered(q, &x, &drive_letters(), 1, || true, |_| ()).paths,
+        Ok(_) => {}
+        Err(_) => return vec![], // no file name has a `:`
+    }
     let rules = excludes();
     let mut out: Vec<String> = drive_letters()
         .into_iter()

@@ -66,6 +66,7 @@ use windows_sys::Win32::{
 };
 
 use winrust_common::content;
+use winrust_common::search::{filter, when::Clock};
 use winrust_common::style::{pal, style, ui_face};
 mod format;
 mod hotkeys;
@@ -73,6 +74,7 @@ mod ime;
 mod input;
 mod launch;
 mod lifecycle;
+mod long_search;
 mod menu;
 mod mods;
 mod purge;
@@ -86,6 +88,7 @@ use ime::*;
 use input::*;
 use launch::*;
 use lifecycle::*;
+use long_search::*;
 use menu::*;
 use mods::*;
 use purge::*;

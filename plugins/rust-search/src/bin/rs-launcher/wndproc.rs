@@ -204,18 +204,7 @@ pub(crate) unsafe extern "system" fn wndproc(h: HWND, m: u32, wp: WPARAM, lp: LP
         }
         WM_FOLDER => { folder_read(h); 0 }
         WM_GONE => { drop_gone(h); 0 }
-        WM_RESULTS => {
-            let a = ANSWER.lock().unwrap().take();
-            // drop answers to queries the user has typed past, or that arrive after the card closed
-            if let Some((seq, res)) = a {
-                if seq == QUERY_SEQ.load(std::sync::atomic::Ordering::SeqCst) && st(|s| s.ta > 0.0 && s.rename.is_none()) {
-                    let enter = st(|s| s.waiting_enter(Instant::now()));
-                    apply_results(h, res);
-                    if let Some(ctrl) = enter { open(h, ctrl) }
-                }
-            }
-            0
-        }
+        WM_RESULTS => { take_answer(h); 0 }
         WM_IME_STARTCOMPOSITION | WM_IME_COMPOSITION => {
             place_ime(h);
             DefWindowProcW(h, m, wp, lp)

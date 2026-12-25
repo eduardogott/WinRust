@@ -9,14 +9,17 @@ Installing it **disables Windows Search** and blocks SearchHost. Do not run `rs 
 
 - `rs.exe` (`src/main.rs` + `src/{index,ntfs,search,install}.rs`): `rs <term>` searches file names. `rs --serve` keeps the index in memory, follows the USN journal and
   answers queries over one named pipe per NTFS drive. `rs --install` makes the server a SYSTEM scheduled task. Index slot = MFT record number.
-- `rs-launcher.exe` (`src/bin/rs-launcher/`): the Alt+Space search card, Run mode, the mod runtime and the mod store window, split into focused submodules (`main`, `state`, `lifecycle`, `launch`, `mods`, `hotkeys`, `input`, `wndproc`, `menu`, `purge`, `format`, `ime`, `render_purge`, `render`).
+- `rs-launcher.exe` (`src/bin/rs-launcher/`): the Alt+Space search card, Run mode, the mod runtime and the mod store window, split into focused submodules (`main`, `state`, `lifecycle`, `long_search`, `launch`, `mods`, `hotkeys`, `input`, `wndproc`, `menu`, `purge`, `format`, `ime`, `render_purge`, `render`).
 
 The client side of the pipe is in `common/src/search.rs`; topbar uses it too.
 
 | File / folder under `src/` | What |
 |---|---|
 | `main.rs`, `index.rs`, `ntfs.rs`, `search.rs`, `install.rs` | `rs.exe` named-pipe server, compact MFT index, USN journal tailing, query engine, and scheduled-task install |
+| `filtered.rs` | searches with filters (`size:>10mb modified:week folder:src ext:pdf type:image -ext:tmp "two words"`; syntax: `common/src/search/filter/`): name and folder first, then size and date of what is left, one second per answer; the client asks again until it is whole |
+| `meta.rs`, `record.rs` | reads size and date from file records (`FSCTL_GET_NTFS_FILE_RECORD`), keeps what a broad search read for two minutes (12 bytes per record number), forgets what the journal says has changed |
 | `bin/rs-launcher/` | `rs-launcher.exe` UI, window procedure, input/IME, launch/mods/hotkeys, context menu, purge flow, and GDI/GDI+ rendering |
+| `bin/rs-launcher/long_search.rs` | the card's `text:` and filter searches: partial answers, the footer's progress, size and date of the rows |
 | `watch.rs` | breaks off a pipe client that sends no request or does not read its answer |
 | `common.rs` | NTFS drive list and helpers shared by both programs |
 | `quick.rs` | instant rows above file results: calculator, Windows tools and settings by name |
@@ -29,6 +32,13 @@ The client side of the pipe is in `common/src/search.rs`; topbar uses it too.
 | `store_win.rs`, `store_win/{wnd,paint}.rs` | the mod store window, drawn by hand |
 | `apps_win.rs`, `apps_win/paint.rs` | the WinRust app store window |
 | `issue_win.rs` | in-app issue reporting dialog |
+
+## The pipe protocol
+
+`rs.exe` and its clients are updated separately. A request is the typed text, then one exclusion per line; a reply is one path per line.
+Anything new in a reply must be a line that starts with `... `: older clients skip those. A text with filters ends with
+`... looked at 5 of 10`; its absence tells a client that the service is from before filters. An older service finds nothing for a
+text with a `:` or a `"`, as no file name holds them.
 
 ## Mods
 

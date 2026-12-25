@@ -47,8 +47,8 @@ pub(crate) fn contains_ci(name: &str, t: &str) -> bool {
     }
 }
 
-/// A record the user's exclusions hide: its path's names are compared on the way up to the root, no String is built.
-pub(crate) fn excluded(idx: &Index, drive: char, mut rec: u32, rules: &[Exclude]) -> bool {
+/// The names of a record's path below the drive's root, its own last. No String is built.
+pub(crate) fn names_of(idx: &Index, mut rec: u32) -> Vec<&str> {
     let mut names = Vec::with_capacity(16);
     while let Some((parent, name)) = idx.get(rec) {
         names.push(name);
@@ -58,6 +58,12 @@ pub(crate) fn excluded(idx: &Index, drive: char, mut rec: u32, rules: &[Exclude]
         }
     }
     names.reverse();
+    names
+}
+
+/// A record the user's exclusions hide: its path's names are compared on the way up to the root.
+pub(crate) fn excluded(idx: &Index, drive: char, rec: u32, rules: &[Exclude]) -> bool {
+    let names = names_of(idx, rec);
     rules.iter().any(|r| r.hides(drive, &names))
 }
 
@@ -101,7 +107,7 @@ pub(crate) fn query(idx: &Index, drive: char, terms: &[String], rules: &[Exclude
 
 /// The terms that can change the answer: one that repeats or is part of another says nothing new. A request of two
 /// thousand times "a" kept every other search waiting for 15 seconds. The first stays, the ranking goes by it.
-fn needed(terms: &[String]) -> Vec<String> {
+pub(crate) fn needed(terms: &[String]) -> Vec<String> {
     let implied = |i: usize, t: &String| terms.iter().enumerate().any(|(j, o)| {
         j != i && if o == t { j < i } else { !t.starts_with('*') && o.trim_start_matches('*').contains(t.as_str()) }
     });
@@ -113,16 +119,29 @@ fn needed(terms: &[String]) -> Vec<String> {
 pub(crate) fn query_page(idx: &Index, drive: char, terms: &[String], rules: &[Exclude], offset: usize) -> (Vec<String>, usize) {
     let terms = &needed(terms)[..];
     // Launchable entries are candidates first so a name-length cut cannot drop them behind data files or folders.
-    // A hit is one integer that sorts like (launch, rank, stem length, record): a broad term gives a million of them.
-    let mut hits: Vec<u64> = idx.par_filter_map(|rec, n| {
+    let hits: Vec<u64> = idx.par_filter_map(|rec, n| {
         if !terms.iter().all(|t| term_matches(n, t)) || (!rules.is_empty() && excluded(idx, drive, rec, rules)) {
             return None;
         }
-        let (launch, rank, stem) = hit_key(n, &terms[0]);
-        Some((launch as u64) << 63 | (rank as u64) << 61 | (stem as u64) << REC_BITS | rec as u64)
+        Some(hit(rec, n, &terms[0]))
     });
     let total = hits.len();
-    if offset >= total { return (Vec::new(), total); }
+    (ranked(idx, drive, hits, offset, |_| true), total)
+}
+
+/// A hit is one integer that sorts like (launch, rank, stem length, record): a broad term gives a million of them.
+pub(crate) fn hit(rec: u32, name: &str, first: &str) -> u64 {
+    let (launch, rank, stem) = hit_key(name, first);
+    (launch as u64) << 63 | (rank as u64) << 61 | (stem as u64) << REC_BITS | rec as u64
+}
+
+pub(crate) fn hit_rec(hit: u64) -> u32 {
+    (hit & (MAX_REC as u64 - 1)) as u32
+}
+
+/// The paths of the page of `hits` that starts at `offset`; records `ok` turns down are left out.
+pub(crate) fn ranked(idx: &Index, drive: char, mut hits: Vec<u64>, offset: usize, ok: impl Fn(u32) -> bool) -> Vec<String> {
+    if offset >= hits.len() { return Vec::new(); }
     // Preserve the original first 1,000 candidates and their ordering. Deep pages need only
     // one more partition, never the full paths of all earlier matches.
     const CAND: usize = 10 * SHOW;
@@ -131,10 +150,10 @@ pub(crate) fn query_page(idx: &Index, drive: char, terms: &[String], rules: &[Ex
     let block = &mut hits[start..];
     if block.len() > CAND { block.select_nth_unstable(CAND - 1); }
     // Ties: OS component stores (WinSxS, WindowsApps) last, then shorter paths first.
-    let mut paths: Vec<(u8, u8, u8, usize, String)> = block.iter().take(CAND).copied()
+    let mut paths: Vec<(u8, u8, u8, usize, String)> = block.iter().take(CAND).copied().filter(|&h| ok(hit_rec(h)))
         .map(|h| {
             let rank = (h >> 61 & 3) as u8;
-            let p = full_path(idx, drive, (h & (MAX_REC as u64 - 1)) as u32);
+            let p = full_path(idx, drive, hit_rec(h));
             let l = p.to_lowercase();
             let tier = path_tier(&l);
             let junk = JUNK.iter().any(|j| l.contains(j)) as u8;
@@ -142,7 +161,7 @@ pub(crate) fn query_page(idx: &Index, drive: char, terms: &[String], rules: &[Ex
         })
         .collect();
     paths.sort_unstable();
-    (paths.into_iter().skip(offset - start).take(SHOW).map(|t| t.4).collect(), total)
+    paths.into_iter().skip(offset - start).take(SHOW).map(|t| t.4).collect()
 }
 
 pub(crate) const JUNK: [&str; 2] = ["\\winsxs\\", "\\windowsapps\\"];
@@ -151,14 +170,22 @@ pub(crate) fn render(idx: &Index, drive: char, terms: &[String], rules: &[Exclud
     // A colon cannot occur in a Windows file name. Keep the existing line protocol and exclusions.
     let (offset, terms) = match terms.first().and_then(|t| t.strip_prefix("page:")) {
         Some(n) => {
-            let Some(offset) = n.parse::<usize>().ok().and_then(|p| p.checked_sub(1)).and_then(|p| p.checked_mul(SHOW))
-                else { return String::new() };
+            let Some(offset) = page_offset(n) else { return String::new() };
             (offset, &terms[1..])
         }
         None => (0, terms),
     };
     if terms.is_empty() { return String::new(); }
     let (paths, total) = query_page(idx, drive, terms, rules, offset);
+    page_text(&paths, total, offset)
+}
+
+/// The first row of the page N of `page:N`.
+pub(crate) fn page_offset(n: &str) -> Option<usize> {
+    n.parse::<usize>().ok()?.checked_sub(1)?.checked_mul(SHOW)
+}
+
+pub(crate) fn page_text(paths: &[String], total: usize, offset: usize) -> String {
     let mut out = paths.join("\n");
     if !out.is_empty() {
         out.push('\n');
