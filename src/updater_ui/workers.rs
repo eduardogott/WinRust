@@ -186,6 +186,7 @@ pub(super) fn spawn_apply(hwnd: HWND, st: Arc<Mutex<State>>, version: String) {
             Ok(m) => {
                 s.has_error = false;
                 s.latest = None;
+                s.previous = i18n::install::previous_version();
                 s.prog_pct = 100;
                 s.prog_active = false;
                 s.row_state.clear();
@@ -213,6 +214,33 @@ pub(super) fn spawn_apply(hwnd: HWND, st: Arc<Mutex<State>>, version: String) {
                 s.status = i18n::install::friendly_update_error(&e);
             }
         }
+        drop(s);
+        post(h);
+    });
+}
+
+/// Asks, then puts the version before the last update back (it restarts the programs itself).
+pub(super) fn spawn_go_back(hwnd: HWND, st: Arc<Mutex<State>>, version: &str) {
+    if st.lock().unwrap().busy { return; }
+    let (label, text) = (i18n::install::go_back_label(version), i18n::install::go_back_text(version));
+    if unsafe { MessageBoxW(hwnd, wide(&text).as_ptr(), wide(&label).as_ptr(), MB_OKCANCEL | MB_DEFBUTTON2 | MB_ICONQUESTION) } != IDOK { return; }
+    {
+        let mut s = st.lock().unwrap();
+        if s.busy { return; }
+        (s.busy, s.has_error, s.status) = (true, false, format!("{label}…"));
+        s.row_state.clear();
+    }
+    let h = hwnd as isize;
+    post(h);
+    thread::spawn(move || {
+        let r = update::go_back();
+        let comps = i18n::install::installed_components();
+        let stale = stale_components(&comps);
+        let mut s = st.lock().unwrap();
+        (s.busy, s.has_error, s.latest, s.components) = (false, r.is_err(), None, comps);
+        s.previous = i18n::install::previous_version();
+        apply_restart_state(&mut s, stale);
+        s.status = r.unwrap_or_else(|e| e);
         drop(s);
         post(h);
     });

@@ -98,6 +98,8 @@ pub(crate) unsafe fn footer(ui: &Ui, s: &State, hover: Option<usize>) {
     ui.text(&format!("WinRust {}", update::current()), [PAD, UP_T, PAD + 130.0, UP_T + LINK_H], 12.0, 400, lerp(DIM, HEAD, 0.15), left);
     if let Some(v) = update::NEWER.lock().unwrap().clone() {
         ui.text(&tf!("Новая версия {} ›", "New version {} ›", ja: "新しいバージョン {} ›", pt: "Nova versão {} ›", zh: "新版本 {} ›", es: "Nueva versión {} ›", de: "Neue Version {} ›", fr: "Nouvelle version {} ›", tr: "Yeni sürüm {} kapıda ›", tw: "新版本 {} ›", uk: "Нова версія {} ›", v), update_box(), 12.0, 600, link(ID_UPDATE), left);
+    } else if let Some(v) = PREVIOUS.lock().unwrap().clone().filter(|_| s.page == 0) {
+        ui.text(&i18n::install::go_back_label(&v), update_box(), 12.0, 400, link(ID_GO_BACK), left);
     }
     match s.page {
         0 if s.upd => {}

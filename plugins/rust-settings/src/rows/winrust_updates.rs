@@ -167,6 +167,9 @@ pub(crate) fn winrust_update_rows() -> Vec<Row> {
                 Cmd::WinRustRestartAll,
             ));
         }
+        if let Some(v) = winrust_common::install::previous_version() {
+            rows.push(Row::Item(winrust_common::install::go_back_label(&v), String::new(), Cmd::WinRustBack));
+        }
     }
 
     rows.push(head(if stale_count > 0 {

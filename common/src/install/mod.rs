@@ -14,7 +14,7 @@ pub use stale::{
     running_exe_snapshot, stale_components,
 };
 pub use updates::{
-    check_latest_unelevated, friendly_update_error, release_key,
+    check_latest_unelevated, friendly_update_error, go_back_label, go_back_text, release_key,
     is_fullscreen_or_busy, parse_apply_uri, parse_manifest_version, parse_ver,
 };
 
@@ -79,6 +79,21 @@ fn installed_version_in(home_dir: &Path, arp_display_version: Option<&str>) -> O
 pub fn installed_version() -> Option<String> {
     let arp = crate::reg::get_text(ARP_KEY, "DisplayVersion");
     installed_version_in(&home(), arp.as_deref())
+}
+
+/// The version that "Go back" would bring back: the one before the last update, kept by the installer in
+/// `%ProgramFiles%\WinRust\previous` (src/update/previous.rs). None when nothing is kept or it is back already: the
+/// version that replaced it is on hold then (held.txt).
+pub fn previous_version() -> Option<String> {
+    previous_version_in(&home())
+}
+
+fn previous_version_in(home_dir: &Path) -> Option<String> {
+    let index = fs::read_to_string(home_dir.join(r"previous\index.txt")).ok()?;
+    let mut lines = index.lines().skip(1);
+    let (from, to) = (lines.next()?.strip_prefix("from ")?.trim(), lines.next()?.strip_prefix("to ")?.trim());
+    let held = fs::read_to_string(home_dir.join("held.txt")).unwrap_or_default();
+    (parse_ver(from)? < parse_ver(to)? && held.trim() != to).then(|| from.to_string())
 }
 
 /// Whether automatic updates are enabled (`HKLM\...\Uninstall\WinRust\AutoUpdate != 0`). Defaults to `true` when missing.
@@ -221,6 +236,20 @@ mod tests {
         fs::write(dir.join("version.txt"), "   \n").unwrap();
         assert_eq!(installed_version_in(&dir, Some("0.8.7")).as_deref(), Some("v0.8.7"));
 
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_previous_version_is_offered_until_it_is_back() {
+        let dir = std::env::temp_dir().join(format!("winrust-previous-meta-{}", std::process::id()));
+        fs::create_dir_all(dir.join("previous")).unwrap();
+        assert_eq!(previous_version_in(&dir), None);
+        fs::write(dir.join(r"previous\index.txt"), "winrust-previous 1\nfrom v0.8.9\nto v0.9.0\n").unwrap();
+        assert_eq!(previous_version_in(&dir).as_deref(), Some("v0.8.9"));
+        fs::write(dir.join("held.txt"), "v0.9.0").unwrap();
+        assert_eq!(previous_version_in(&dir), None);
+        fs::write(dir.join("held.txt"), "v0.8.0").unwrap(); // an older hold says nothing about this update
+        assert_eq!(previous_version_in(&dir).as_deref(), Some("v0.8.9"));
         let _ = fs::remove_dir_all(&dir);
     }
 

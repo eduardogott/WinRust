@@ -142,6 +142,13 @@ pub(crate) fn install_plugin(i: usize) -> Result<String, String> {
     if !POINT.swap(true, Relaxed) {
         soft(t!("точка восстановления не создана", "restore point was not created", ja: "復元ポイントを作成できませんでした", pt: "o ponto de restauração não foi criado", zh: "未创建还原点", es: "no se creó el punto de restauración", de: "Wiederherstellungspunkt wurde nicht erstellt", fr: "le point de restauration n’a pas été créé", tr: "geri yükleme noktası oluşturulmadı", tw: "未建立還原點", uk: "точку відновлення не створено"), checkpoint());
     }
+    static BEFORE: std::sync::OnceLock<String> = std::sync::OnceLock::new(); // the first component of the run writes the new version down
+    let before = BEFORE.get_or_init(crate::update::tracked_version);
+    if was {
+        // updated by hand: the way back is kept, and nothing is on hold any longer
+        crate::update::keep_previous(before, crate::update::current());
+        crate::update::release_hold();
+    }
     if let Err(e) = inst() {
         log(&tf!("{}: ОШИБКА {e}", "{}: ERROR {e}", ja: "{}: エラー {e}", pt: "{}: ERRO {e}", zh: "{}：错误 {e}", es: "{}: ERROR {e}", de: "{}: FEHLER {e}", fr: "{} : ERREUR {e}", tr: "{}: HATA {e}", tw: "{}：錯誤 {e}", uk: "{}: ПОМИЛКА {e}", p.name));
         if was {

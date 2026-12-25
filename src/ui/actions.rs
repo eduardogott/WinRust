@@ -7,6 +7,7 @@ pub(crate) enum Act {
     InstallAll,
     Rollback,
     UpdatePicked,
+    GoBack,
 }
 pub(crate) struct Dialog {
     pub(crate) title: String,
@@ -133,6 +134,7 @@ pub(crate) unsafe fn close_dialog(hwnd: HWND, run: bool) {
             let h = hwnd as isize;
             start(hwnd, STARTING, move || apply(h))
         }
+        Act::GoBack => start(hwnd, STARTING, go_back),
         Act::UpdatePicked => {
             let (h, steps) = (hwnd as isize, picked().into_iter().map(|i| (i, true)).collect());
             start(hwnd, STARTING, move || apply_steps(h, steps, true))

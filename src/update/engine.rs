@@ -23,6 +23,8 @@ pub(crate) struct ReleaseConfig<'a> {
     pub running_own: Option<&'a [u64]>,
     pub approved: Option<&'a str>, // manual updates must match the version shown to the user
     pub key: &'a str,
+    pub held: Option<&'a str>, // the version the user went back from: installed again only when asked for
+    pub before: &'a dyn Fn(&str), // called once with the new version before the first file is replaced
 }
 
 /// Whether an installed target should be replaced, or (for newly bundled companions) installed alongside its host plugin.
@@ -136,7 +138,11 @@ pub(crate) fn check_release(
         }
         VersionAction::Proceed => {}
     }
+    if cfg.approved.is_none() && cfg.held == Some(m.version.as_str()) {
+        return Ok(tf!("{}: отложена, вы вернулись к предыдущей версии", "{}: on hold, you went back to the previous version", pt: "{}: em espera, você voltou à versão anterior", es: "{}: en espera, volvió a la versión anterior", de: "{}: zurückgestellt, Sie sind zur vorherigen Version zurückgekehrt", fr: "{} : en attente, vous êtes revenu à la version précédente", tw: "{}：已暫緩，您已回到上一個版本", uk: "{}: відкладено, ви повернулися до попередньої версії", m.version));
+    }
     let (mut done, mut errs) = (vec![], vec![]);
+    let kept = std::cell::OnceCell::new();
     for (sha, name) in &m.files {
         let mut stale = vec![];
         let mut read_err = false;
@@ -159,7 +165,7 @@ pub(crate) fn check_release(
             let b = fs::read(&tmp).map_err(|e| e.to_string())?;
             if sha256_hex(&b) == *sha { Ok(()) } else { Err(tf!("{name}: хеш не совпадает с манифестом", "{name}: hash does not match the manifest", ja: "{name}: ハッシュがマニフェストと一致しません", pt: "{name}: o hash não corresponde ao manifesto", zh: "{name}：哈希与清单不匹配", es: "{name}: el hash no coincide con el manifiesto", de: "{name}: Hash stimmt nicht mit dem Manifest überein", fr: "{name} : le hachage ne correspond pas au manifeste", tr: "{name}: hash değeri manifestoyla uyuşmuyor", tw: "{name}：雜湊值與資訊清單不符", uk: "{name}: хеш не збігається з маніфестом")) }
         });
-        match got.and_then(|_| apply_targets(&tmp, &stale, place_missing)) {
+        match got.inspect(|_| *kept.get_or_init(|| (cfg.before)(&m.version))).and_then(|_| apply_targets(&tmp, &stale, place_missing)) {
             Ok(()) => done.push(name.as_str()),
             Err(e) => errs.push(e),
         }

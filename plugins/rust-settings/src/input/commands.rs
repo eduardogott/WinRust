@@ -172,6 +172,7 @@ pub(crate) unsafe fn run_cmd(hwnd: HWND, label: &str, cmd: Cmd) {
                     Cmd::WinRustApply(ver) => run_winrust_apply(ver.clone()),
                     Cmd::WinRustRestart(id) => run_winrust_restart(Some(id)),
                     Cmd::WinRustRestartAll => run_winrust_restart(None),
+                    Cmd::WinRustBack => run_winrust_back(),
                     Cmd::Check => {
                         wu::check(ping);
                         ping();

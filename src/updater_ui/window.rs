@@ -1,4 +1,4 @@
-use super::{layout::{*, ID_CHECK, ID_UPDATE}, paint::{paint, restart_banner}, restart::*, workers::*};
+use super::{layout::{*, ID_CHECK, ID_GO_BACK, ID_UPDATE}, paint::{paint, restart_banner}, restart::*, workers::*};
 use crate::*;
 use i18n::install::stale_components;
 use std::collections::HashMap;
@@ -36,6 +36,12 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
                             let ver = st.lock().unwrap().latest.clone();
                             if let Some(v) = ver {
                                 spawn_apply(hwnd, st, v);
+                            }
+                        }
+                        ID_GO_BACK => {
+                            let back = st.lock().unwrap().previous.clone();
+                            if let Some(v) = back {
+                                spawn_go_back(hwnd, st, &v);
                             }
                         }
                         ID_RESTART_SEL => spawn_restart(hwnd, st, false),
@@ -137,6 +143,7 @@ pub(crate) fn run(#[cfg_attr(not(debug_assertions), allow(unused_variables))] de
         status: init_status,
         latest: init_latest,
         checked,
+        previous: i18n::install::previous_version(),
         auto_on: i18n::install::autoupdate_enabled(),
         notify_on: i18n::install::notify_only_enabled(),
         prog_active: false,

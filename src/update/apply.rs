@@ -87,6 +87,9 @@ pub(crate) fn autoupdate(approved: Option<&str>) -> Result<String, String> {
             Err(e) => log(&format!("autoupdate: WinRust Disk: {e}")),
         }
     }
+    if approved.is_some() {
+        release_hold();
+    }
     let work = home().join(format!("update-{}", std::process::id())); // under Program Files: a normal user cannot swap a file between check and copy
     let _ = fs::remove_dir_all(&work);
     fs::create_dir_all(&work).map_err(|e| format!("{}: {e}", work.display()))?;
@@ -146,7 +149,7 @@ pub(super) fn from_self(work: &Path) -> Result<String, String> {
     let own = format!("v{}", env!("CARGO_PKG_VERSION"));
     let read = |f: &str| fs::read_to_string(home().join(f)).map(|s| s.trim().to_string()).unwrap_or_default();
     let me = env::current_exe().ok().and_then(|p| p.canonicalize().ok());
-    if read("version.txt") != own || read("plugins.txt") == own || me != self_exe().canonicalize().ok() {
+    if held().as_deref() == Some(own.as_str()) || read("version.txt") != own || read("plugins.txt") == own || me != self_exe().canonicalize().ok() {
         return Ok(String::new());
     }
     let (mut done, mut errs) = (vec![], vec![]);
@@ -166,6 +169,9 @@ pub(super) fn from_self(work: &Path) -> Result<String, String> {
         }
         if read_err || stale.is_empty() {
             continue;
+        }
+        if done.is_empty() && errs.is_empty() {
+            keep_previous(&tracked_version(), &own);
         }
         let tmp = work.join(name);
         match fs::write(&tmp, bytes).map_err(|e| format!("{name}: {e}")).and_then(|_| apply_targets(&tmp, &stale, &put)) {

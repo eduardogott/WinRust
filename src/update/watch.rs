@@ -56,7 +56,9 @@ pub(crate) fn autoupdate_watch() -> Result<String, String> {
     }
     if i18n::install::notify_only_enabled() {
         if let Some(v) = probe_latest().inspect_err(|e| log(&format!("autoupdate watch: {e}")))? {
-            remind(&v, Some(schedule::AGAIN));
+            if held().as_deref() != Some(v.as_str()) {
+                remind(&v, Some(schedule::AGAIN));
+            }
         }
         return Ok(String::new());
     }

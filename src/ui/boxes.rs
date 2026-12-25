@@ -41,7 +41,7 @@ pub(crate) fn wide_link_box() -> Box4 {
     [PAD, LINK_T, lang_box()[0] - 10.0, LINK_T + LINK_H]
 }
 
-/// "New version v0.6.0" after the version.
+/// "New version v0.6.0" after the version; without one "Go back to v0.5.0" when that is kept.
 pub(crate) fn update_box() -> Box4 {
     [PAD + 130.0, UP_T, lang_box()[0] - 10.0, UP_T + LINK_H]
 }

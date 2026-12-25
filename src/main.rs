@@ -63,11 +63,14 @@ const fn rgb(r: u8, g: u8, b: u8) -> u32 {
 }
 
 static BUSY: AtomicBool = AtomicBool::new(false);
+/// The version "Go back" returns to, None without one.
+static PREVIOUS: Mutex<Option<String>> = Mutex::new(None);
 static JOB: AtomicUsize = AtomicUsize::new(usize::MAX); // what BUSY is working on: plugin index, or PLUGINS.len() = rollback
 static INSTALLED: [AtomicBool; PLUGINS.len()] = [const { AtomicBool::new(false) }; PLUGINS.len()];
 /// Installed components whose files differ from the copies this installer carries: the Update page offers only these (#1411).
 static STALE: [AtomicBool; PLUGINS.len()] = [const { AtomicBool::new(false) }; PLUGINS.len()];
 fn refresh() {
+    *PREVIOUS.lock().unwrap() = i18n::install::previous_version();
     let mut check = update::StaleCheck::new();
     for ((p, f), stale) in PLUGINS.iter().zip(&INSTALLED).zip(&STALE) {
         let on = (p.installed)();

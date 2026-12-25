@@ -26,6 +26,9 @@ pub(crate) unsafe fn hit(hwnd: HWND, lp: isize) -> Option<usize> {
     if update::NEWER.lock().unwrap().is_some() && inside(update_box()) {
         return Some(ID_UPDATE);
     }
+    if PAGE.get() == 0 && update::NEWER.lock().unwrap().is_none() && PREVIOUS.lock().unwrap().is_some() && inside(update_box()) {
+        return Some(ID_GO_BACK);
+    }
     let n_inst = rows().any(|i| INSTALLED[i].load(Relaxed));
     match PAGE.get() {
         0 => {
@@ -99,6 +102,10 @@ pub(crate) unsafe fn click(hwnd: HWND, id: usize) {
         }
         (_, ID_UPDATE) => {
             let _ = Command::new(winrust_common::launch::system_program("explorer.exe")).arg(format!("{}/latest", update::BASE)).spawn();
+        }
+        (0, ID_GO_BACK) => {
+            let Some(v) = PREVIOUS.lock().unwrap().clone() else { return };
+            ask(hwnd, Dialog { title: format!("{}?", i18n::install::go_back_label(&v)), text: i18n::install::go_back_text(&v), ok: i18n::install::go_back_label(&v), danger: false, act: Act::GoBack });
         }
         (_, ID_SHORTCUTS) => {
             let _ = winrust_common::shortcuts::open_tool(None);

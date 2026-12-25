@@ -1,4 +1,4 @@
-use super::layout::{*, ID_CHECK, ID_UPDATE};
+use super::layout::{*, ID_CHECK, ID_GO_BACK, ID_UPDATE};
 use crate::*;
 
 // ---------- formatting & drawing helpers ----------
@@ -121,7 +121,7 @@ pub(super) unsafe fn paint(hwnd: HWND) {
     #[cfg(not(debug_assertions))]
     let is_demo = false;
     let State {
-        busy, has_error, status, latest, checked, auto_on, notify_on,
+        busy, has_error, status, latest, checked, previous, auto_on, notify_on,
         prog_active, prog_label, prog_pct,
         components, row_state, restart_needed, restart_checked, hover, ..
     } = snap;
@@ -268,6 +268,9 @@ pub(super) unsafe fn paint(hwnd: HWND) {
         round_box(g, ab_rect, 6.0, all_bg, if can_all { all_bg } else { BORDER });
         draw_txt(mem, t!("Перезапустить все", "Restart all", ja: "すべて再起動", pt: "Reiniciar tudo", zh: "全部重启", es: "Reiniciar todo", de: "Alle neu starten", fr: "Tout redémarrer", tr: "Tümünü başlat", tw: "全部重新啟動", ko: "모두 다시 시작", uk: "Перезапустити всі"), ab_rect, 12.0, 600, if can_all { rgb(20, 20, 20) } else { DIM }, DT_CENTER | DT_SINGLELINE | DT_VCENTER);
     } else {
+        if let Some(v) = previous.filter(|_| !busy) {
+            draw_txt(mem, &i18n::install::go_back_label(&v), btn_go_back(), 12.0, 400, if hover == Some(ID_GO_BACK) { TEXT } else { DIM }, DT_LEFT | DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS);
+        }
         let can_upd = !busy && latest.is_some();
         let upd_bg = if !can_upd { rgb(48, 48, 48) } else if hover == Some(ID_UPDATE) { lerp(ACCENT, TEXT, 0.14) } else { ACCENT };
         round_box(g, btn_update(), 6.0, upd_bg, if can_upd { upd_bg } else { BORDER });

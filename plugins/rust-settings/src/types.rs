@@ -151,6 +151,8 @@ pub(crate) enum Cmd {
     WinRustRestart(&'static str),
     /// Restart all stale updated components in-place from Settings.
     WinRustRestartAll,
+    /// Bring the version before the last update back.
+    WinRustBack,
     /// The uninstall command and the program's icon (file, index).
     Uninstall(String, Option<(String, i32)>),
     BtPair(String),

@@ -1,6 +1,6 @@
 //! Release version parsing, friendly update error formatting, and unelevated GitHub check.
 use super::write_update_state;
-use crate::t;
+use crate::{t, tf};
 use std::path::PathBuf;
 
 /// Releases carry x64 exes only. A build for another CPU must not take them: the updater would replace its native programs
@@ -282,3 +282,12 @@ pub fn is_fullscreen_or_busy() -> bool {
     matches!(state, 2..=4)
 }
 
+/// The button that brings the version before the last update back.
+pub fn go_back_label(from: &str) -> String {
+    tf!("Вернуться к {from}", "Go back to {from}", ja: "{from} に戻す", pt: "Voltar à {from}", zh: "回到 {from}", es: "Volver a {from}", de: "Zurück zu {from}", fr: "Revenir à {from}", tr: "{from} sürümüne dön", tw: "回到 {from}", uk: "Повернутися до {from}")
+}
+
+/// The question before going back.
+pub fn go_back_text(from: &str) -> String {
+    tf!("Программы WinRust станут такими, как до последнего обновления ({from}), и перезапустятся. Настройки остаются. Эта версия не вернётся сама, более новая установится как обычно.", "The WinRust programs return to what they were before the last update ({from}) and restart. Settings are kept. This version does not come back by itself; a newer one is installed as usual.", pt: "Os programas da WinRust voltam a ser como antes da última atualização ({from}) e reiniciam. As configurações são mantidas. Esta versão não volta sozinha; uma mais nova é instalada normalmente.", es: "Los programas de WinRust vuelven a como estaban antes de la última actualización ({from}) y se reinician. La configuración se conserva. Esta versión no vuelve sola; una más nueva se instala como siempre.", de: "Die WinRust-Programme werden auf den Stand vor dem letzten Update ({from}) zurückgesetzt und neu gestartet. Einstellungen bleiben erhalten. Diese Version kommt nicht von selbst zurück; eine neuere wird wie gewohnt installiert.", fr: "Les programmes WinRust reviennent à leur état d’avant la dernière mise à jour ({from}) et redémarrent. Les paramètres sont conservés. Cette version ne revient pas d’elle-même ; une plus récente s’installe comme d’habitude.", tw: "WinRust 程式將恢復到上次更新前的狀態（{from}）並重新啟動。設定會保留。此版本不會自行回來；較新的版本會照常安裝。", uk: "Програми WinRust стануть такими, як до останнього оновлення ({from}), і перезапустяться. Налаштування зберігаються. Ця версія не повернеться сама; новіша встановиться як завжди.")
+}

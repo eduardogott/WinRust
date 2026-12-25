@@ -19,6 +19,7 @@ pub(super) const ID_AUTO: usize = 3;
 pub(super) const ID_RESTART_SEL: usize = 4;
 pub(super) const ID_RESTART_ALL: usize = 5;
 pub(super) const ID_NOTIFY: usize = 6;
+pub(super) const ID_GO_BACK: usize = 7;
 pub(super) const ID_ROW_BASE: usize = 100;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -39,6 +40,7 @@ pub(super) struct State {
     pub(super) status: String,
     pub(super) latest: Option<String>,
     pub(super) checked: Option<u64>,
+    pub(super) previous: Option<String>, // what "Go back" returns to
     pub(super) auto_on: bool,
     pub(super) notify_on: bool,
     // Single clean progress bar (shown while updating or restarting, matching WinRust Setup).
@@ -77,6 +79,7 @@ pub(super) fn btn_check(restart_mode: bool) -> Box4 {
         [UW_W - 280.0, UW_H - 54.0, UW_W - 156.0, UW_H - 20.0]
     }
 }
+pub(super) fn btn_go_back() -> Box4 { [24.0, UW_H - 54.0, UW_W - 292.0, UW_H - 20.0] }
 pub(super) fn btn_update() -> Box4 { [UW_W - 144.0, UW_H - 54.0, UW_W - 24.0, UW_H - 20.0] }
 pub(super) fn btn_restart_sel() -> Box4 { [UW_W - 310.0, UW_H - 54.0, UW_W - 148.0, UW_H - 20.0] }
 pub(super) fn btn_restart_all() -> Box4 { [UW_W - 138.0, UW_H - 54.0, UW_W - 24.0, UW_H - 20.0] }
@@ -105,6 +108,8 @@ pub(super) fn hit_at(x: i32, y: i32, restart_mode: bool, prog_active: bool, comp
         if inside(btn_restart_all()) { return Some(ID_RESTART_ALL); }
     } else if inside(btn_update()) {
         return Some(ID_UPDATE);
+    } else if inside(btn_go_back()) {
+        return Some(ID_GO_BACK);
     }
     if inside(row_auto()) {
         return Some(ID_AUTO);

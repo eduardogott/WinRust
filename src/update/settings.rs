@@ -55,7 +55,8 @@ pub(super) fn check(work: &Path, approved: Option<&str>) -> Result<String, Strin
     } else {
         None
     };
-    let cfg = ReleaseConfig { base: BASE, approved, work, home: &home(), running_own: running_own.as_deref(), key };
+    let held = held();
+    let cfg = ReleaseConfig { base: BASE, approved, work, home: &home(), running_own: running_own.as_deref(), key, held: held.as_deref(), before: &|to| keep_previous(&tracked_version(), to) };
     check_release(&cfg, &CurlTransport, &targets, &put)
 }
 

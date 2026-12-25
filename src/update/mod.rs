@@ -7,7 +7,9 @@
 //! and the new one is used from the program's next start (sign-in, reboot, or when rs-shell restarts it).
 use crate::*;
 mod engine;
+mod go_back;
 mod manifest;
+mod previous;
 mod schedule;
 mod swap;
 use engine::{ReleaseConfig, ReleaseTransport, apply_targets, check_release, combine_outcomes, available_version, needs_update};
@@ -25,12 +27,14 @@ mod release_targets;
 mod watch;
 
 use apply::*;
+use go_back::*;
 use locks::*;
 use settings::*;
 use release_targets::*;
 use watch::*;
 
 pub(crate) use apply::{autoupdate, autoupdate_apply};
+pub(crate) use go_back::{go_back, keep_previous, release_hold};
 pub(crate) use settings::{
     manual_check, probe_latest, set_autoupdate, set_notify_only, sync_updater_presence,
     tracked_version, updater_sync,
