@@ -251,10 +251,13 @@ pub(super) fn item_menu(h: HWND, dir: &Path, paths: &[PathBuf], at: Option<POINT
         Ok(sh::MenuChoice::Custom(MENU_RENAME_MANY)) => batch::start(h, paths.to_vec()),
         Ok(sh::MenuChoice::Custom(id @ (MENU_COPY_OTHER | MENU_MOVE_OTHER))) => split::send(h, paths, id == MENU_MOVE_OTHER),
         Ok(sh::MenuChoice::Custom(id @ (MENU_ZIP | MENU_ZIP_LOCK))) => {
-            let secret = if id == MENU_ZIP_LOCK { let Some(s) = zippass::choose(h) else { return }; Some(s) } else { None };
+            let lock = if id == MENU_ZIP_LOCK { let Some(s) = zippass::choose(h) else { return }; Some(s) } else { None };
             let base = if paths.len() == 1 { paths[0].file_stem().unwrap_or_default().to_string_lossy().into_owned() } else { own.file_name().map_or("Archive".into(), |n| n.to_string_lossy().into_owned()) };
-            let dest = jobs::free_name(own, &format!("{base}.zip"), false);
-            jobs::zip(h as isize, paths.to_vec(), dest, secret);
+            let dest = |ext: &str| jobs::free_name(own, &format!("{base}.{ext}"), false);
+            match lock {
+                Some((secret, zippass::Format::Seven { hide })) => jobs::seven(h as isize, paths.to_vec(), dest("7z"), secret, hide),
+                lock => jobs::zip(h as isize, paths.to_vec(), dest("zip"), lock.map(|l| l.0)),
+            };
         }
         Ok(sh::MenuChoice::Custom(MENU_EXTRACT)) => _ = jobs::extract(h as isize, paths.iter().map(|p| (p.clone(), item_folder(dir, p, searching).to_path_buf())).collect()),
         Ok(sh::MenuChoice::Dismissed) | Err(_) if desk() => {} // keep the desktop selection when no command ran

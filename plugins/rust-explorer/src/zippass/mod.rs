@@ -6,7 +6,7 @@ use windows_sys::Win32::{Globalization::{CP_ACP, CP_OEMCP, WC_NO_BEST_FIT_CHARS,
 use zeroize::Zeroizing;
 
 mod dialog;
-pub(crate) use dialog::{choose, label};
+pub(crate) use dialog::{Format, choose, label};
 
 static MAIN: AtomicIsize = AtomicIsize::new(0); // the window that asks
 static KNOWN: Mutex<Vec<(PathBuf, Secret)>> = Mutex::new(Vec::new()); // which password opened which archive

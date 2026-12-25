@@ -8,14 +8,23 @@ const EDIT: usize = 101;
 const AGAIN: usize = 102;
 const SHOW: usize = 103;
 const NOTE: usize = 104;
+const ZIP: usize = 105;
+const SEVEN: usize = 106;
+const HIDE: usize = 107;
 const EM_SETPASSWORDCHAR: u32 = 0x00CC;
 const DOT: usize = 0x25CF;
 
+/// What a new archive is to be: a .zip, or a .7z whose list can be locked too.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum Format { Zip, Seven { hide: bool } }
+
 struct Asking<'a> {
-    text: &'a str, // what is asked, or the promise under a new password
+    text: &'a str, // what is asked
     wrong: bool,
     new: bool,
     shown: Cell<bool>,
+    format: Cell<Format>,
+    promise: Cell<HWND>,
     edits: Cell<[HWND; 2]>,
     note: Cell<HWND>,
     answer: Cell<Option<Zeroizing<String>>>,
@@ -49,8 +58,11 @@ impl Page for Asking<'_> {
             f.label(area(16, y, 300, 18), t!("Ещё раз", "Once more", ja: "もう一度入力", pt: "Mais uma vez", zh: "再次输入", es: "Otra vez", de: "Noch einmal", fr: "Encore une fois", tr: "Bir kez daha", tw: "再輸入一次", uk: "Ще раз"), 0);
             second = f.edit(area(16, y + 20, 300, 32), AGAIN, "", "", ES_PASSWORD);
             y += 60;
-            for line in self.text.split('\n') { f.label(area(16, y, 408, 18), line, 0); y += 18; }
-            y += 4;
+            for (x, w, id, text) in [(16, 70, ZIP, "ZIP"), (94, 70, SEVEN, "7z"), (172, 252, HIDE, hide_label())] { f.button(area(x, y, w, 32), id, text); }
+            y += 42;
+            self.promise.set(f.label(area(16, y, 408, 18), promise(self.format.get()), 0));
+            f.label(area(16, y + 18, 408, 18), t!("Забытый пароль восстановить нельзя.", "A forgotten password can't be recovered.", ja: "忘れたパスワードは復元できません。", pt: "Não é possível recuperar uma senha esquecida.", zh: "忘记的密码无法找回。", es: "Una contraseña olvidada no se puede recuperar.", de: "Ein vergessenes Passwort lässt sich nicht wiederherstellen.", fr: "Un mot de passe oublié ne peut pas être récupéré.", tr: "Unutulan parola kurtarılamaz.", tw: "忘記的密碼無法找回。", uk: "Забутий пароль відновити неможливо."), 0);
+            y += 40;
         }
         self.note.set(f.label(area(16, y, 408, 18), if self.wrong { wrong_label() } else { "" }, NOTE));
         y += 26;
@@ -72,6 +84,11 @@ impl Page for Asking<'_> {
                 }
                 InvalidateRect(GetDlgItem(f.win, SHOW as i32), ptr::null(), 0);
             },
+            ZIP | SEVEN | HIDE => {
+                self.format.set(chosen(self.format.get(), id));
+                form::set_text(self.promise.get(), promise(self.format.get()));
+                for id in [ZIP, SEVEN, HIDE] { unsafe { InvalidateRect(GetDlgItem(f.win, id as i32), ptr::null(), 0) }; }
+            }
             OK => {
                 let typed = secret_text(first);
                 if typed.is_empty() { return; }
@@ -85,7 +102,10 @@ impl Page for Asking<'_> {
         }
     }
 
-    fn look(&self, id: usize) -> Look { match id { OK => Look::Main, SHOW if self.shown.get() => Look::On, _ => Look::Plain } }
+    fn look(&self, id: usize) -> Look { 
+        let on = match id { OK => return Look::Main, SHOW => self.shown.get(), ZIP => self.format.get() == Format::Zip, SEVEN => self.format.get() != Format::Zip, HIDE => self.format.get() == Format::Seven { hide: true }, _ => false };
+        if on { Look::On } else { Look::Plain }
+    }
 }
 
 fn run(h: HWND, title: &str, height: i32, page: &Asking) -> Option<Zeroizing<String>> {
@@ -93,7 +113,7 @@ fn run(h: HWND, title: &str, height: i32, page: &Asking) -> Option<Zeroizing<Str
 }
 
 fn asking(text: &str, wrong: bool, new: bool) -> Asking<'_> {
-    Asking { text, wrong, new, shown: Cell::new(false), edits: Cell::new([ptr::null_mut(); 2]), note: Cell::new(ptr::null_mut()), answer: Cell::new(None) }
+    Asking { text, wrong, new, shown: Cell::new(false), format: Cell::new(Format::Zip), promise: Cell::new(ptr::null_mut()), edits: Cell::new([ptr::null_mut(); 2]), note: Cell::new(ptr::null_mut()), answer: Cell::new(None) }
 }
 
 /// The password of an archive that is being opened (None: called off).
@@ -103,13 +123,43 @@ pub(super) fn ask(h: HWND, q: &Question) -> Option<Zeroizing<String>> {
     run(h, &arc, 188, &asking(&text, q.wrong, false))
 }
 
-/// A password for a new archive, typed twice (None: called off).
-pub(crate) fn choose(h: HWND) -> Option<Secret> {
-    let text = t!("Шифрование AES-256. Имена файлов в архиве остаются видны.\nЗабытый пароль восстановить нельзя.", "AES-256 encryption. The names of the files stay visible.\nA forgotten password can't be recovered.", ja: "AES-256 で暗号化します。ファイル名は見えたままです。\n忘れたパスワードは復元できません。", pt: "Criptografia AES-256. Os nomes dos arquivos continuam visíveis.\nNão é possível recuperar uma senha esquecida.", zh: "AES-256 加密。文件名仍然可见。\n忘记的密码无法找回。", es: "Cifrado AES-256. Los nombres de los archivos siguen visibles.\nUna contraseña olvidada no se puede recuperar.", de: "AES-256-Verschlüsselung. Die Dateinamen bleiben sichtbar.\nEin vergessenes Passwort lässt sich nicht wiederherstellen.", fr: "Chiffrement AES-256. Les noms des fichiers restent visibles.\nUn mot de passe oublié ne peut pas être récupéré.", tr: "AES-256 şifreleme. Dosya adları görünür kalır.\nUnutulan parola kurtarılamaz.", tw: "AES-256 加密。檔案名稱仍然可見。\n忘記的密碼無法找回。", uk: "Шифрування AES-256. Імена файлів в архіві лишаються видимими.\nЗабутий пароль відновити неможливо.");
-    run(h, label(), 268, &asking(text, false, true)).map(|s| Secret::new(s.as_bytes().to_vec()))
+/// The format after a click on one of its buttons: hiding the names is only to be had in a .7z.
+fn chosen(now: Format, id: usize) -> Format {
+    match id { ZIP => Format::Zip, HIDE => Format::Seven { hide: now != Format::Seven { hide: true } }, _ => Format::Seven { hide: now == Format::Seven { hide: true } } }
+}
+
+fn hide_label() -> &'static str { t!("Скрыть имена файлов", "Hide the file names", ja: "ファイル名を隠す", pt: "Ocultar nomes dos arquivos", zh: "隐藏文件名", es: "Ocultar nombres de archivo", de: "Dateinamen verbergen", fr: "Masquer les noms des fichiers", tr: "Dosya adlarını gizle", tw: "隱藏檔案名稱", uk: "Приховати імена файлів") }
+
+fn promise(f: Format) -> &'static str {
+    if f == (Format::Seven { hide: true }) {
+        return t!("AES-256. Имена файлов без пароля не видны.", "AES-256. Without the password even the names are hidden.", ja: "AES-256 で暗号化します。パスワードなしではファイル名も見えません。", pt: "AES-256. Sem a senha, nem os nomes ficam visíveis.", zh: "AES-256 加密。没有密码连文件名也看不到。", es: "AES-256. Sin la contraseña no se ven ni los nombres.", de: "AES-256. Ohne Passwort sind auch die Namen verborgen.", fr: "AES-256. Sans le mot de passe, même les noms sont masqués.", tr: "AES-256. Parola olmadan adlar da görünmez.", tw: "AES-256 加密。沒有密碼連檔案名稱也看不到。", uk: "AES-256. Без пароля не видно навіть імен файлів.");
+    }
+    t!("Шифрование AES-256. Имена файлов в архиве остаются видны.", "AES-256 encryption. The names of the files stay visible.", ja: "AES-256 で暗号化します。ファイル名は見えたままです。", pt: "Criptografia AES-256. Os nomes dos arquivos continuam visíveis.", zh: "AES-256 加密。文件名仍然可见。", es: "Cifrado AES-256. Los nombres de los archivos siguen visibles.", de: "AES-256-Verschlüsselung. Die Dateinamen bleiben sichtbar.", fr: "Chiffrement AES-256. Les noms des fichiers restent visibles.", tr: "AES-256 şifreleme. Dosya adları görünür kalır.", tw: "AES-256 加密。檔案名稱仍然可見。", uk: "Шифрування AES-256. Імена файлів в архіві лишаються видимими.")
+}
+
+/// A password for a new archive, typed twice, and the kind of archive (None: called off).
+pub(crate) fn choose(h: HWND) -> Option<(Secret, Format)> {
+    let page = asking("", false, true);
+    run(h, label(), 306, &page).map(|s| (Secret::new(s.as_bytes().to_vec()), page.format.get()))
 }
 
 /// The menu item.
 pub(crate) fn label() -> &'static str {
-    t!("Сжать в ZIP с паролем…", "Compress with password…", ja: "パスワード付きで圧縮…", pt: "Compactar com senha…", zh: "加密压缩…", es: "Comprimir con contraseña…", de: "Mit Passwort komprimieren…", fr: "Compresser avec un mot de passe…", tr: "Parolayla sıkıştır…", tw: "加密壓縮…", uk: "Стиснути з паролем…")
+    t!("Сжать с паролем…", "Compress with password…", ja: "パスワード付きで圧縮…", pt: "Compactar com senha…", zh: "加密压缩…", es: "Comprimir con contraseña…", de: "Mit Passwort komprimieren…", fr: "Compresser avec un mot de passe…", tr: "Parolayla sıkıştır…", tw: "加密壓縮…", uk: "Стиснути з паролем…")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn hiding_names_means_7z() {
+        let (plain, hidden) = (Format::Seven { hide: false }, Format::Seven { hide: true });
+        assert_eq!(chosen(Format::Zip, HIDE), hidden);
+        assert_eq!(chosen(hidden, HIDE), plain);
+        assert_eq!(chosen(hidden, SEVEN), hidden);
+        assert_eq!(chosen(Format::Zip, SEVEN), plain);
+        assert_eq!(chosen(hidden, ZIP), Format::Zip);
+        assert!(promise(hidden) != promise(plain) && promise(plain) == promise(Format::Zip));
+    }
 }

@@ -252,3 +252,53 @@ fn a_folder_lists_what_is_only_a_path() {
     assert_eq!(list("b"), [("2".into(), false, 10), ("c".into(), true, 10)]);
     assert!(list("nothing").is_empty());
 }
+
+/// A .7z of locked blocks, one file each: (name, data, password, stored without compression).
+fn locked(a: &Path, files: &[(&str, &[u8], &str, bool)]) {
+    use sevenz_rust2::{ArchiveEntry, ArchiveWriter, EncoderConfiguration, EncoderMethod, encoder_options::AesEncoderOptions};
+    let mut w = ArchiveWriter::create(a).unwrap();
+    w.set_encrypt_header(false);
+    for (name, data, password, stored) in files {
+        let how = if *stored { EncoderMethod::COPY } else { EncoderMethod::LZMA2 };
+        w.set_content_methods(vec![AesEncoderOptions::new((*password).into()).into(), EncoderConfiguration::new(how)]);
+        w.push_archive_entry(ArchiveEntry::new_file(name), Some(*data)).unwrap();
+    }
+    w.finish().unwrap();
+}
+
+#[test]
+fn a_locked_7z_takes_the_password_that_fits_and_leaves_no_broken_file() {
+    use crate::zippass::know;
+    let d = tmp("7zpass");
+    let a = d.join("two.7z");
+    let big = vec![9u8; 3_000_000]; // stored: only its checksum, past the first look, tells a wrong password
+    locked(&a, &[("one", b"first", "pw1", false), ("stored", &big, "pw1", true), ("other", b"third", "pw2", false)]);
+    assert_eq!(names(&a, ""), ["one 5", "other 5", "stored 3000000"]);
+    know(&a, "nonsense");
+    let e = extract(&a, &d.join("no"), None, |_| {}, |_| true).unwrap_err();
+    assert!(e.contains("Нужен пароль"), "{e}");
+    assert_eq!(fs::read_dir(d.join("no")).unwrap().count(), 0);
+    assert!(extract(&a, &d.join("no"), Some(&["stored".into()]), |_| {}, |_| true).is_err());
+    assert_eq!(fs::read_dir(d.join("no")).unwrap().count(), 0);
+    for p in ["nonsense", "pw1", "pw2"] { know(&a, p); }
+    extract(&a, &d.join("o"), None, |_| {}, |_| true).unwrap();
+    assert!(fs::read(d.join("o/one")).unwrap() == b"first" && fs::read(d.join("o/stored")).unwrap() == big && fs::read(d.join("o/other")).unwrap() == b"third");
+    assert!(fs::read_dir(d.join("o")).unwrap().count() == 3);
+    // damaged after a file that came out right: said so, not asked for another password
+    let mut raw = fs::read(&a).unwrap();
+    raw[2_000_000] ^= 1;
+    let b = d.join("bad.7z");
+    fs::write(&b, raw).unwrap();
+    know(&b, "pw1");
+    assert!(extract(&b, &d.join("b"), None, |_| {}, |_| true).is_err());
+    assert!(d.join("b/one").is_file() && !d.join("b/stored").exists());
+    // a stop while a password is tried
+    let c = d.join("c.7z");
+    fs::copy(&a, &c).unwrap();
+    know(&c, "pw1");
+    list_dir(&c, "").unwrap();
+    let left = Cell::new(3);
+    let e = extract(&c, &d.join("c"), None, |_| {}, |_| { left.set(left.get() - 1); left.get() > 0 }).unwrap_err();
+    assert!(e == "cancelled" || e.contains("cancelled"), "{e}");
+    let _ = fs::remove_dir_all(&d);
+}

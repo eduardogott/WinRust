@@ -239,6 +239,7 @@ mod archive;
 mod copy;
 mod delete;
 mod rename;
+mod seven;
 mod takeout;
 mod under;
 mod volume;
@@ -252,6 +253,7 @@ use archive::{extract_one, zip_name, zip_now};
 use copy::{Copied, changed_since_copy, copy_now, finish_move_with};
 pub use delete::{delete, recycle_delete};
 pub use rename::rename_batch;
+pub use seven::seven;
 pub(crate) use takeout::{materialize, wait_for};
 pub(crate) use delete::{recycle_modal};
 #[cfg(test)]
