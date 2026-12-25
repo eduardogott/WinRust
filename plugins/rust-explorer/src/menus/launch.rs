@@ -28,7 +28,7 @@ pub(crate) fn spawn_console(exe: &Path, dir: &Path, show: i32) -> std::io::Resul
 }
 
 /// A folder on disk a console can start in: not the Recycle Bin, a phone or the inside of an archive.
-pub(crate) fn console_dir(dir: &Path) -> bool { dir.is_absolute() && dir.is_dir() && zipx::split_zip(dir).is_none() && !sh::is_portable(&dir.to_path_buf()) }
+pub(crate) fn console_dir(dir: &Path) -> bool { dir.is_absolute() && dir.is_dir() && arc::split(dir).is_none() && !sh::is_portable(&dir.to_path_buf()) }
 
 /// cmd's arguments to start in `dir`. Inside quotes only `%` still means something to cmd (file names cannot hold `"`):
 /// each one goes outside the quotes as `^%`, so a folder named `%x%` is not expanded; /V:OFF keeps `!` plain.

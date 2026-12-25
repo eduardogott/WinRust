@@ -51,7 +51,7 @@ impl DropT {
         let row = row.filter(|d| !self.dragged.borrow().iter().any(|p| p == d.path()));
         self.light(if row.is_some() { i } else { -1 });
         let dir = if split { crate::split::dir() } else { crate::cur_dir() };
-        if crate::zipx::split_zip(&dir).is_some() { return None; } // nothing can be dropped into an archive
+        if crate::arc::split(&dir).is_some() { return None; } // nothing can be dropped into an archive
         row.or_else(|| {
             (!crate::this_pc(&dir)).then_some(DropAt::Folder(dir))
         })

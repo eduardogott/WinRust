@@ -34,7 +34,7 @@ pub(super) fn location_of(path: &Path) -> String {
 /// System image-list index of `path`; an item inside a .zip takes the archive's icon.
 fn info_icon(path: &PathBuf, is_dir: bool) -> i32 {
     let idx = icon_of(path, is_dir);
-    if idx >= 0 { idx } else { zipx::split_zip(path).map_or(-1, |(arc, _)| icon_of(&arc, false)) }
+    if idx >= 0 { idx } else { arc::split(path).map_or(-1, |(arc, _)| icon_of(&arc, false)) }
 }
 
 /// Only the first item supplies metadata or an icon, even when thousands are selected.

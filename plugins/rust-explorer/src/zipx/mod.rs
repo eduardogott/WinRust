@@ -114,19 +114,17 @@ use deflate::{deflate, CHUNK};
 #[cfg(test)]
 use inflate::{copy_match, inflate};
 pub use crypt::Secret;
-pub use extract::{extract, extract_some_with, safe_path};
+pub use extract::{extract, extract_some_with, picker, safe_path};
 #[cfg(test)]
 use extract::extract_some;
-pub use read::{list_dir, split_zip};
-pub use times::{dos_time, dos_to_filetime};
+pub use read::{list_dir, system_name};
+pub use times::{dos_time, dos_to_filetime, set_mtime};
 pub use write::{Prepared, prepare, prepare_sealed, Writer};
-#[cfg(test)]
-use times::set_mtime;
 #[cfg(test)]
 use read::{CP437_HIGH, decode_name};
 
 /// A name from an archive as Windows can store it: other systems allow `a?.txt`, `foo.` and `nul`.
-fn plain_name(name: &str) -> String {
+pub(crate) fn plain_name(name: &str) -> String {
     let mut s: String = name.chars().map(|c| if c.is_control() || "<>\"|?*".contains(c) { '_' } else { c }).collect();
     if s.ends_with(['.', ' ']) {
         s.pop();
@@ -452,9 +450,9 @@ mod tests {
         assert_eq!(fs::read_to_string(d.join("o2/dir/sub/deep.txt")).unwrap(), "BB");
         assert!(d.join("o2/dir/mid.txt").is_file() && d.join("o2/top.txt").is_file() && !d.join("o2/empty").exists());
         // paths into the archive
-        assert_eq!(split_zip(&z.join("dir").join("sub")), Some((z.clone(), "dir/sub".to_string())));
-        assert_eq!(split_zip(&z), Some((z.clone(), String::new())));
-        assert_eq!(split_zip(&d), None);
+        assert_eq!(crate::arc::split(&z.join("dir").join("sub")), Some((z.clone(), "dir/sub".to_string())));
+        assert_eq!(crate::arc::split(&z), Some((z.clone(), String::new())));
+        assert_eq!(crate::arc::split(&d), None);
         let _ = fs::remove_dir_all(&d);
     }
 

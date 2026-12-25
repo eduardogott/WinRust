@@ -61,7 +61,7 @@ pub(super) fn can_create(dir: &Path) -> bool {
 
 /// The same for a folder, whatever the first pane shows.
 pub(super) fn can_create_in(dir: &Path) -> bool {
-    !this_pc(dir) && !is_bin(dir) && zipx::split_zip(dir).is_none() && !sh::is_portable(&dir.to_path_buf())
+    !this_pc(dir) && !is_bin(dir) && arc::split(dir).is_none() && !sh::is_portable(&dir.to_path_buf())
 }
 
 /// The name a new item gets on try `n`: "New folder", "New folder (2)", ...; a file keeps its extension.
@@ -83,7 +83,7 @@ pub(super) fn new_entry(dir: &PathBuf, base: &str, folder: bool) -> Result<Strin
 }
 
 pub(super) fn new_entry_with(dir: &PathBuf, base: &str, folder: bool, mut fill: impl FnMut(&mut fs::File) -> std::io::Result<()>) -> Result<String, String> {
-    if zipx::split_zip(dir).is_some() {
+    if arc::split(dir).is_some() {
         return Err(t!("Эта папка находится внутри архива: здесь нельзя создавать файлы и папки", "This folder is inside an archive: new items cannot be created here", ja: "このフォルダーはアーカイブ内にあります: ここでは新しい項目を作成できません", pt: "Esta pasta está dentro de um arquivo: não é possível criar novos itens aqui", zh: "此文件夹位于压缩文件内：无法在此创建新项目", es: "Esta carpeta está dentro de un archivo: no se pueden crear elementos nuevos aquí", de: "Dieser Ordner liegt in einem Archiv: Hier können keine neuen Elemente erstellt werden", fr: "Ce dossier se trouve dans une archive : impossible d’y créer de nouveaux éléments", tr: "Bu klasör bir arşivin içinde: burada yeni öğe oluşturulamaz", tw: "此資料夾位於壓縮檔內：無法在此建立新項目", ko: "이 폴더는 압축 파일 안에 있어 새 항목을 만들 수 없습니다", uk: "Ця тека всередині архіву: тут не можна створювати файли й теки").to_string());
     }
     let mut last = (new_entry_name(base, folder, 1), None);
@@ -148,19 +148,19 @@ pub(super) use folder::{folder_program, folder_program_label, switch_folder_prog
 mod paste;
 pub(super) use paste::*;
 
-pub(super) fn in_zip() -> bool { zipx::split_zip(&cur_dir()).is_some() }
+pub(super) fn in_zip() -> bool { arc::split(&cur_dir()).is_some() }
 
 pub(super) fn warn(h: HWND, text: &str) {
     if text.is_empty() { return; } // the user called it off
     unsafe { MessageBoxW(h, w(text).as_ptr(), w("WinRust Explorer").as_ptr(), MB_ICONWARNING) };
 }
 
-/// (archive, archive paths) when every one of `paths` is something inside one and the same .zip.
+/// (archive, archive paths) when every one of `paths` is something inside one and the same archive.
 pub(super) fn zip_names(paths: &[PathBuf]) -> Option<(PathBuf, Vec<String>)> {
     let mut arc = None;
     let mut names = vec![];
     for p in paths {
-        let (a, inner) = zipx::split_zip(p).filter(|(_, i)| !i.is_empty())?;
+        let (a, inner) = arc::split(p).filter(|(_, i)| !i.is_empty())?;
         if arc.get_or_insert_with(|| a.clone()) != &a { return None; }
         names.push(inner);
     }
@@ -175,7 +175,7 @@ pub(super) fn real_paths(paths: &[PathBuf]) -> Result<Vec<PathBuf>, String> {
     }
 }
 
-/// What activating a .zip file does (#1788): the user's default program when the folder menu's "Open .zip files with
+/// What activating an archive does (#1788): the user's default program when the folder menu's "Open archives with
 /// the default app" option is on, its own window on the desktop, or the built-in viewer in a folder window.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum ZipOpen { Shell, NewWindow, Viewer }
@@ -186,7 +186,7 @@ pub(super) fn zip_open(desktop: bool, default_app: bool) -> ZipOpen {
 
 /// A file that opens like a folder in this program, not in another one.
 pub(super) fn opens_as_folder(p: &Path) -> bool {
-    p.extension().is_some_and(|e| e.eq_ignore_ascii_case("zip")) && zip_open(false, zip_default_app()) == ZipOpen::Viewer && p.is_file()
+    arc::kind(p).is_some() && zip_open(false, zip_default_app()) == ZipOpen::Viewer && p.is_file()
 }
 
 /// Enter / double click on a row.
@@ -199,13 +199,13 @@ pub(super) unsafe fn activate(h: HWND, p: PathBuf, is_dir: bool) {
         },
         _ => p,
     };
-    let zip = (!is_dir && p.extension().is_some_and(|e| e.eq_ignore_ascii_case("zip")) && p.is_file()).then(|| zip_open(desk(), zip_default_app()));
+    let zip = (!is_dir && arc::kind(&p).is_some() && p.is_file()).then(|| zip_open(desk(), zip_default_app()));
     if is_bin(&p) { let _ = std::process::Command::new(env::current_exe().unwrap_or_default()).arg("--bin").spawn(); }
     else if is_dir && desk() { folder::open_desk_folder(h, p) }
     else if zip == Some(ZipOpen::NewWindow) { let _ = std::process::Command::new(env::current_exe().unwrap_or_default()).arg(p).spawn(); }
     else if is_dir { go(h, p) }
     else if sh::is_portable(&p) { let _ = sh::open_portable(h, &p); } // a file on a phone: the shell copies it out and opens it
-    else if zip == Some(ZipOpen::Viewer) { load(h, p) } // a zip opens like a folder (on the desktop: in its own window, above, #738); "Extract here" is in its menu
+    else if zip == Some(ZipOpen::Viewer) { go(h, p) } // an archive opens like a folder (on the desktop: in its own window, above, #738); "Extract here" is in its menu
     else if let Some(exe) = tool("photoview").filter(|_| is_pic(&p)) { let _ = std::process::Command::new(exe).arg(&p).spawn(); }
     else { shell_open(h, p); }
 }
@@ -226,7 +226,7 @@ fn a_declined_uac_prompt_is_not_asked_again() {
 
 /// Opens a file with the user's default program through `ShellExecuteW("open")` on a worker thread (a zip too, when
 /// the folder menu's option is on, #1788).
-fn shell_open(h: HWND, p: PathBuf) {
+pub(crate) fn shell_open(h: HWND, p: PathBuf) {
     // On a worker: a handler can hold the call a long time (Media Player's "play" verb starts its COM
     // server, a phone or a slow network file), and the window's messages (right click, keys) must keep
     // running meanwhile. "open" first: on Media Player's file types the default verb is "play", a COM

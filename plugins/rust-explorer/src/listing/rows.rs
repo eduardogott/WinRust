@@ -84,8 +84,8 @@ pub(super) fn rows_sorted(dir: &PathBuf, (col, asc): (usize, bool)) -> Option<Ve
         return Some(rows);
     }
     if !desk() {
-        if let Some((arc, inner)) = zipx::split_zip(dir) { // inside a .zip: its entries are the rows
-            let mut rows: Vec<Row> = zipx::list_dir(&arc, &inner).ok()?.into_iter().map(|i| Row { name: i.name, dir: i.dir, size: i.size, time: zipx::dos_to_filetime(i.time), icon: -1, thumb: -2, hdr: false, grp: -1 }).collect();
+        if let Some((arc, inner)) = arc::split(dir) { // inside an archive: its entries are the rows
+            let mut rows: Vec<Row> = arc::list_dir(&arc, &inner).ok()?.into_iter().map(|i| Row { name: i.name, dir: i.dir, size: i.size, time: i.time, icon: -1, thumb: -2, hdr: false, grp: -1 }).collect();
             sort_rows(&mut rows, col, asc, by);
             return Some(rows);
         }

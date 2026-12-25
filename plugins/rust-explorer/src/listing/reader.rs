@@ -57,16 +57,26 @@ pub(crate) fn reopen(h: HWND, closed: Closed) {
 
 /// Reads `dir` on a worker for `opened`, now or as WM_ROWS. Err: no worker.
 fn read(h: HWND, trail: bool, tab: Option<Closed>, dir: PathBuf) -> Result<(), ()> {
+    let archive = arc::slow(&dir);
     let (request, hw) = (wm::NETWORK_NAV.bump(), h as isize);
     let (tx, rx) = sync_channel(0);
     let started = std::thread::Builder::new().spawn(move || {
         let (seen, sort) = (changed_at(&dir), folders::for_dir(&dir).0); // the time before the rows: a change in between is not missed
-        let rows = rows_sorted(&dir, sort);
+        let rows = arc::while_live(&wm::NETWORK_NAV, request, || rows_sorted(&dir, sort));
         hand_over(tx, Opened { request, trail, tab, dir, seen, sort, rows }, |o| _ = wm::ROWS.post(hw, Answer::Opened(o)));
     });
     if let Some(o) = started.map_err(|_| ()).and_then(|_| soon(rx, WAIT))? { opened(h, o); }
+    else if let Some(a) = archive {
+        WAITING.set(Some((request, arc::reading_label(&a))));
+        unsafe { ui::status_dirty(h) };
+    }
     Ok(())
 }
+
+thread_local! { static WAITING: RefCell<Option<(u32, String)>> = const { RefCell::new(None) }; }
+
+/// For the status line: the archive whose list is being read.
+pub(crate) fn waiting() -> Option<String> { WAITING.with_borrow(|w| w.as_ref().filter(|w| wm::NETWORK_NAV.is_live(w.0)).map(|w| w.1.clone())) }
 
 pub(crate) fn answered(h: HWND, a: Answer) {
     match a { Answer::Opened(o) => opened(h, o), Answer::Changed(c) => unsafe { changed(h, c) }, Answer::Recent(r) => finding::recent_answered(h, r) }
@@ -74,6 +84,7 @@ pub(crate) fn answered(h: HWND, a: Answer) {
 
 fn opened(h: HWND, o: Opened) {
     let live = wm::NETWORK_NAV.is_live(o.request);
+    if WAITING.take().is_some() { unsafe { ui::status_dirty(h) }; }
     if let Some(closed) = o.tab {
         match o.rows {
             Some(rows) if live => navigate::tab_put_back(closed, || show_folder(h, o.dir, o.seen, rows, o.sort)),
@@ -84,7 +95,10 @@ fn opened(h: HWND, o: Opened) {
         return;
     }
     if !live { return; }
-    let Some(rows) = o.rows else { return }; // unreadable: the view stays as it is
+    let Some(rows) = o.rows else { // unreadable: the view stays as it is
+        if !o.trail { arc::hand_on(h, &o.dir); }
+        return;
+    };
     let was = NAV.swap(o.trail, Relaxed);
     show_folder(h, o.dir.clone(), o.seen, rows, o.sort);
     NAV.store(was, Relaxed);

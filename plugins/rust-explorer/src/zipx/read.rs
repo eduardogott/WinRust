@@ -1,4 +1,4 @@
-use super::{crypt::Aes, inflate::bad, write::U32_MAX}; use std::{fs, io::{self, Read, Seek, SeekFrom}, path::{Path, PathBuf}};
+use super::{crypt::Aes, inflate::bad, write::U32_MAX}; use std::{fs, io::{self, Read, Seek, SeekFrom}, path::Path};
 // ---------- ZIP container: reading ----------
 
 use std::borrow::Cow;
@@ -104,6 +104,9 @@ pub(super) fn central_directory<F: Read + Seek>(f: &mut F, mut visit: impl FnMut
 
 pub(super) const CP437_HIGH: &str = "ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜ¢£¥₧ƒáíóúñÑªº¿⌐¬½¼¡«»░▒▓│┤╡╢╖╕╣║╗╝╜╛┐└┴┬├─┼╞╟╚╔╩╦╠═╬╧╨╤╥╙╘╒╓╫╪┘┌█▄▌▐▀αßΓπΣσµτΦΘΩδ∞φε∩≡±≥≤⌠⌡÷≈°∙·√ⁿ²■\u{a0}";
 
+/// A name from an archive that does not say how it is written, by the rules above.
+pub fn system_name(b: &[u8]) -> String { decode_name(b, 0, unsafe { windows_sys::Win32::Globalization::GetACP() }).into_owned() }
+
 /// Preserve UTF-8 first. Chinese Windows tools can write unflagged CP936 names;
 /// try it strictly only on a CP936 system, then retain the ZIP CP437 fallback.
 pub(super) fn decode_name(b: &[u8], flags: u16, code_page: u32) -> Cow<'_, str> {
@@ -162,6 +165,7 @@ pub fn list_dir(archive: &Path, inner: &str) -> Result<Vec<Item>, String> {
         };
         if let Some(s) = parts.next() {
             *dir = true;
+            *size = u64::saturating_add(*size, e.usize); // a folder has the size of what is in it
             if s.trim_end_matches('/').is_empty() { *time = e.time; }
         } else {
             *size = e.usize;
@@ -169,13 +173,4 @@ pub fn list_dir(archive: &Path, inner: &str) -> Result<Vec<Item>, String> {
         }
     }).map_err(|e| e.to_string())?;
     Ok(rows.into_iter().map(|(name, (dir, size, time))| Item { name, dir, size, time }).collect())
-}
-
-/// `C:\a\b.zip\x\y` -> (`C:\a\b.zip`, "x/y"): a path that goes into a .zip FILE (so it is no real folder path). The
-/// archive itself gives ("", ...).
-pub fn split_zip(p: &Path) -> Option<(PathBuf, String)> {
-    let anc: Vec<&Path> = p.ancestors().collect();
-    let a = anc.iter().rev().find(|a| a.extension().is_some_and(|e| e.eq_ignore_ascii_case("zip")) && a.is_file())?;
-    let inner = p.strip_prefix(a).ok()?.components().map(|c| c.as_os_str().to_string_lossy().into_owned()).collect::<Vec<_>>().join("/");
-    Some((a.to_path_buf(), inner))
 }

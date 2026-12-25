@@ -94,7 +94,7 @@ fn direct_copy(paths: &[PathBuf], dir: &PathBuf, cut: bool) -> bool {
 /// Copies and moves to another drive run in our own copier (jobs.rs: parallel on SSDs, unbuffered for big files); moves on the
 /// same drive (rename or merge), shell items, and folders that need elevation go through the shell.
 pub(crate) fn paste(h: HWND, dir: &PathBuf) {
-    if zipx::split_zip(dir).is_some() { return; } // an archive is read-only here
+    if arc::split(dir).is_some() { return; } // an archive is read-only here
     let clipboard = clipboard_sequence();
     if MOVING.with_borrow(|m| m.as_ref().is_some_and(|job| job.clipboard == clipboard)) { return; }
     // this cut is already on its way (the clipboard keeps it until it has arrived)
@@ -139,7 +139,7 @@ pub(crate) fn transfer(h: HWND, paths: Vec<PathBuf>, dir: &PathBuf, cut: bool, c
 /// "Paste shortcut", as in Explorer: a `.lnk` in `dir` for each file or folder on the clipboard ("name - Shortcut",
 /// numbered when taken). The clipboard keeps what it holds, also after a cut. Returns the shortcuts made.
 pub(crate) fn paste_shortcuts(h: HWND, dir: &PathBuf) -> Vec<PathBuf> {
-    if zipx::split_zip(dir).is_some() { return Vec::new(); } // an archive is read-only here
+    if arc::split(dir).is_some() { return Vec::new(); } // an archive is read-only here
     let Some((paths, _)) = sh::clip_get() else { return Vec::new() };
     make_shortcuts(h, &paths, dir)
 }

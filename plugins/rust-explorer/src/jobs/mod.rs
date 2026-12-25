@@ -252,7 +252,7 @@ use archive::{extract_one, zip_name, zip_now};
 use copy::{Copied, changed_since_copy, copy_now, finish_move_with};
 pub use delete::{delete, recycle_delete};
 pub use rename::rename_batch;
-pub(crate) use takeout::materialize;
+pub(crate) use takeout::{materialize, wait_for};
 pub(crate) use delete::{recycle_modal};
 #[cfg(test)]
 use delete::{recycle_with};

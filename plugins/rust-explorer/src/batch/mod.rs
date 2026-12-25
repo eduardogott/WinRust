@@ -30,7 +30,7 @@ pub(super) fn failed_text(f: &Failed) -> String {
 
 /// Whether the selection can be renamed as a batch here. The desktop is left out: its icon places go by name.
 pub(super) fn can(dir: &Path, paths: &[PathBuf]) -> bool {
-    paths.len() > 1 && !desk() && zipx::split_zip(dir).is_none() && (ui::searching() || !this_pc(dir)) && !paths.iter().any(sh::is_portable) && paths.iter().all(|p| p.is_absolute() && p.file_name().is_some())
+    paths.len() > 1 && !desk() && arc::split(dir).is_none() && (ui::searching() || !this_pc(dir)) && !paths.iter().any(sh::is_portable) && paths.iter().all(|p| p.is_absolute() && p.file_name().is_some())
 }
 
 /// F2 and the Rename button: the dialog for several items, the box in the row for one.

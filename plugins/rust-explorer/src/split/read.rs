@@ -34,10 +34,14 @@ pub(super) fn go(dir: PathBuf, step: Step, pick: Vec<String>) {
     if this_pc(&dir) { // from the drive table, no disk
         return show(Read { era, dir, step, pick, sort: (0, true), seen: None, rows: Some(ui::drive_rows()) });
     }
+    if let Some(a) = arc::slow(&dir) {
+        with_mut(|s| s.note = arc::reading_label(&a));
+        redraw();
+    }
     let win = window() as isize;
     let _ = std::thread::Builder::new().spawn(move || {
         let (mut dir, mut seen, sort) = (dir.clone(), changed_at(&dir), order.unwrap_or_else(|| folders::for_dir(&dir).0));
-        let mut rows = pane_rows(&dir, sort);
+        let mut rows = arc::while_live(&ERA, era, || pane_rows(&dir, sort));
         // the folder on screen is gone: its nearest parent that is still there. Not on a network, which may be back in a moment.
         while rows.is_none() && step == Step::Stay && !dir.as_os_str().to_string_lossy().starts_with(r"\\") {
             let Some(up) = up_target(&dir) else { break };
@@ -91,7 +95,7 @@ fn busy() -> bool {
 /// Asks whether the folder's time moved, as the first pane does for local folders.
 pub(super) fn poll() {
     let Some((win, dir, seen)) = with(|s| (s.win as isize, s.dir.clone(), s.seen)) else { return };
-    if this_pc(&dir) || zipx::split_zip(&dir).is_some() || dir.to_string_lossy().starts_with(r"\\") || jobs::busy() || RENAMING.load(Relaxed) || busy() { return; }
+    if this_pc(&dir) || arc::split(&dir).is_some() || dir.to_string_lossy().starts_with(r"\\") || jobs::busy() || RENAMING.load(Relaxed) || busy() { return; }
     let root: PathBuf = dir.components().take(2).collect();
     if unsafe { windows_sys::Win32::Storage::FileSystem::GetDriveTypeW(w(&root.to_string_lossy()).as_ptr()) } == 4 { return; } // DRIVE_REMOTE
     if LOOKING.swap(true, Relaxed) { return; }

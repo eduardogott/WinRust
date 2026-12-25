@@ -71,7 +71,7 @@ pub unsafe fn paint_status(h: HWND) {
         })
     });
     if let Some((n, sel, bytes, drives)) = snap {
-        let left = crate::jobs::status_text().unwrap_or_else(|| count_text(n, sel, bytes)); // a copy, packing or unpacking in progress
+        let left = crate::jobs::status_text().or_else(crate::waiting).unwrap_or_else(|| count_text(n, sel, bytes)); // a copy, packing or unpacking in progress
         let by = [
             t!("Имя", "Name", ja: "名前", pt: "Nome", zh: "名称", es: "Nombre", fr: "Nom", tr: "Ad", tw: "名稱", ko: "이름", uk: "Ім'я"),
             t!("Дата", "Date", ja: "日付", pt: "Data", zh: "日期", es: "Fecha", de: "Datum", tr: "Tarih", tw: "日期", ko: "날짜", uk: "Дата"),

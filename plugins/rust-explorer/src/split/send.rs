@@ -39,7 +39,7 @@ pub(crate) fn send(h: HWND, paths: &[PathBuf], cut: bool) {
     if !on() || paths.is_empty() { return; }
     let (from_first, to) = if current() { (false, cur_dir()) } else { (true, dir()) };
     let to_search = !from_first && ui::searching(); // the first pane shows hits from anywhere
-    if let Some(no) = refused(&to, paths, to_search, zipx::split_zip(&to).is_some()) { return warn(h, why(no)); }
+    if let Some(no) = refused(&to, paths, to_search, arc::split(&to).is_some()) { return warn(h, why(no)); }
     let packed = zip_names(paths).is_some();
     let paths = match real_paths(paths) { Ok(p) => p, Err(e) => return warn(h, &e) };
     transfer(h, paths, &to, cut && !packed, 0);

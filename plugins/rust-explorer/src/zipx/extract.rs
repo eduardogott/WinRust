@@ -36,16 +36,20 @@ pub(super) fn extract_some(archive: &Path, names: &[String], out: &Path) -> Resu
 
 /// `extract_some` with progress: `total` gets the unpacked size once, `step` every chunk (false cancels).
 pub fn extract_some_with(archive: &Path, names: &[String], out: &Path, total: impl FnOnce(u64), step: impl FnMut(u64) -> bool) -> Result<(), String> {
+    extract_where(archive, out, picker(names), total, step)
+}
+
+/// Where a chosen entry goes: its name without the path above the chosen thing; None = it was not chosen.
+pub fn picker(names: &[String]) -> impl Fn(&str) -> Option<String> + '_ {
     let chosen: std::collections::HashSet<&str> = names.iter().map(|s| s.trim_matches('/')).collect();
-    let pick = |n: &str| -> Option<String> {
+    move |n: &str| {
         let n = n.replace('\\', "/");
         let n = n.trim_start_matches('/');
         let entry = n.trim_end_matches('/');
         // the entry itself or a folder above it was chosen: look up each of its prefixes
         let end = entry.match_indices('/').map(|(i, _)| i).chain([entry.len()]).find(|&end| chosen.contains(&entry[..end]))?;
         Some(n[entry[..end].rfind('/').map_or(0, |i| i + 1)..].to_string())
-    };
-    extract_where(archive, out, pick, total, step)
+    }
 }
 
 fn extract_where(archive: &Path, out: &Path, pick: impl Fn(&str) -> Option<String>, total: impl FnOnce(u64), mut step: impl FnMut(u64) -> bool) -> Result<(), String> {
@@ -53,7 +57,9 @@ fn extract_where(archive: &Path, out: &Path, pick: impl Fn(&str) -> Option<Strin
     let mut entries = vec![];
     central_directory(&mut f, |name, e| entries.push((name.into_owned(), e))).map_err(|e| e.to_string())?;
     fs::create_dir_all(out).map_err(|e| e.to_string())?;
-    total(entries.iter().filter(|(name, _)| pick(name).is_some()).fold(0u64, |a, (_, e)| a.saturating_add(e.usize)));
+    let size = entries.iter().filter(|(name, _)| pick(name).is_some()).fold(0u64, |a, (_, e)| a.saturating_add(e.usize));
+    crate::arc::room(out, size)?;
+    total(size);
     let mut dirs = vec![];
     for (name, e) in entries {
         let Some(rel) = pick(&name) else { continue };

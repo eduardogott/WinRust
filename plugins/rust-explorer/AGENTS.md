@@ -4,9 +4,10 @@ The file manager, Recycle Bin and desktop. `main.rs` wires modules, re-exports s
 
 | Path under `src/` | What |
 |---|---|
-| `actions/` | open, new, rename, paste, properties and ZIP handling (`mod.rs`, submodules). |
+| `actions/` | open, new, rename, paste, properties and archive handling (`mod.rs`, submodules). |
 | `appchooser/` | the "Choose an app" window of "Open with…" (#667): search field, handlers + Start menu programs, "Browse…" last. |
 | `ask_delete.rs` | the question before files go to the Recycle Bin, switched by Windows' own setting (#1931). |
+| `arc/` | Archives that open like folders, one front for ZIP, 7z and .tar(.gz/.bz2/.xz/.zst): `mod.rs` (`split`, `list_dir`, `extract`, the lists already read), `index.rs` (what is inside, what to unpack where), `tar.rs` (the format), `streams.rs` (the compressions), `sevenz.rs`, `unpack.rs` (writing files, stopping). Names go through `zipx::safe_path`. Ask `arc::split`, not the extension, whether a path is in an archive. |
 | `batch/` | "Rename several…" (F2 with several rows selected): `plan.rs` makes the names (pure, tested), `run.rs` gives them (all or none, swaps through temporary names), `dialog.rs` asks. Its job is `jobs/rename.rs`. |
 | `checksum.rs` | "SHA-256 checksum" of one file: progress, result and the comparison with the checksum on the clipboard, in one task dialog on its own thread. |
 | `clipcue.rs` | the cue on files waiting on the clipboard (#681): cut = dimmed icon, copy = outline. |

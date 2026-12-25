@@ -1,7 +1,7 @@
 //! Things out of an archive as real files, for the clipboard, drag and "open with": the caller waits for the answer.
 use super::*;
 use super::walk::adopt;
-use crate::{exact as fs, zipx};
+use crate::{arc, exact as fs, zipx};
 use std::{path::PathBuf, sync::atomic::AtomicUsize, time::Duration};
 use windows_sys::Win32::UI::WindowsAndMessaging::{DispatchMessageW, MSG, MWMO_INPUTAVAILABLE, MsgWaitForMultipleObjectsEx, PM_REMOVE, PeekMessageW, QS_PAINT, QS_SENDMESSAGE, WM_PAINT};
 
@@ -22,7 +22,7 @@ fn breathe() {
 
 /// Runs `f` on a worker and waits for it. Longer work gets the progress window with its Cancel button, unless that one is
 /// busy with another job.
-pub(super) fn wait_for<T: Send>(what: String, f: impl FnOnce(&Progress) -> Result<T, String> + Send) -> Result<T, String> {
+pub(crate) fn wait_for<T: Send>(what: String, f: impl FnOnce(&Progress) -> Result<T, String> + Send) -> Result<T, String> {
     let p = Progress::new(what);
     let r = std::thread::scope(|s| {
         let worker = s.spawn(|| { let r = f(&p); unsafe { crate::progress::job_ended() }; r });
@@ -41,9 +41,9 @@ pub(super) fn wait_for<T: Send>(what: String, f: impl FnOnce(&Progress) -> Resul
 
 /// Extracts `names` of an archive into a temp folder; one path per name. Folders of earlier days are cleaned up here.
 /// An empty error: called off by the user.
-pub(crate) fn materialize(arc: &Path, names: &[String]) -> Result<Vec<PathBuf>, String> {
+pub(crate) fn materialize(from: &Path, names: &[String]) -> Result<Vec<PathBuf>, String> {
     static N: AtomicUsize = AtomicUsize::new(0);
-    wait_for(extract_label(&arc.file_name().unwrap_or_default().to_string_lossy()), |p| {
+    wait_for(extract_label(&from.file_name().unwrap_or_default().to_string_lossy()), |p| {
         let root = std::env::temp_dir().join("WinRust-zip");
         clean_up(&root);
         // never into a folder an earlier run (same process id) left behind
@@ -51,11 +51,11 @@ pub(crate) fn materialize(arc: &Path, names: &[String]) -> Result<Vec<PathBuf>, 
             let out = root.join(format!("{}-{}", std::process::id(), N.fetch_add(1, Relaxed)));
             if !out.exists() { break out; }
         };
-        p.set_current(arc);
-        zipx::extract_some_with(arc, names, &out, |t| p.total_bytes.store(t, Relaxed), |n| { p.bytes.fetch_add(n, Relaxed); p.wait() })
+        p.set_current(from);
+        arc::extract(from, &out, Some(names), |t| p.total_bytes.store(t, Relaxed), |n| { p.bytes.fetch_add(n, Relaxed); p.wait() })
             .inspect_err(|_| _ = fs::remove_dir_all(&out))?;
         let _ = std::fs::write(out.with_extension("done"), ""); // newer than anything just taken out
-        Ok(names.iter().map(|n| out.join(n.rsplit('/').next().unwrap_or(n))).collect())
+        Ok(names.iter().map(|n| out.join(zipx::plain_name(n.rsplit('/').next().unwrap_or(n)))).collect())
     })
 }
 

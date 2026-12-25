@@ -15,7 +15,7 @@ pub(crate) unsafe fn key(m: &MSG) -> bool {
     let (vk, mods) = (m.wParam as u32, keys::current_mods());
     if keys::is_modifier_vk(vk) { return false; }
     if vk == 0x1B && jobs::busy() { jobs::cancel(); return true; }
-    let (paths, archive) = (selected(), zipx::split_zip(&here).is_some());
+    let (paths, archive) = (selected(), arc::split(&here).is_some());
     let real = !this_pc(&here) && !archive;
     if let Some(act) = handlers::resolve_explorer_shortcut(&keys::snapshot(), vk, mods, false, this_pc(&here)) {
         match act {
@@ -57,7 +57,7 @@ pub(crate) unsafe fn key(m: &MSG) -> bool {
 pub(crate) unsafe fn command(h: HWND, id: usize) -> bool {
     if !current() { return false; }
     let (paths, here) = (selected(), dir());
-    let archive = zipx::split_zip(&here).is_some();
+    let archive = arc::split(&here).is_some();
     match id {
         10 | 11 if !paths.is_empty() => match real_paths(&paths) { Ok(p) => _ = sh::clip_set(h, &p, id == 10 && !archive), Err(e) => warn(h, &e) },
         12 if !this_pc(&here) => { paste(h, &here); reload(h); }
@@ -86,7 +86,7 @@ unsafe fn focused_drive() -> Option<PathBuf> {
 
 unsafe fn rename(h: HWND, paths: &[PathBuf]) {
     let here = dir();
-    if this_pc(&here) || zipx::split_zip(&here).is_some() { return; }
+    if this_pc(&here) || arc::split(&here).is_some() { return; }
     match paths {
         [] => {}
         [one] => if let Some(name) = one.file_name() { rename_one(h, &name.to_string_lossy()) },
