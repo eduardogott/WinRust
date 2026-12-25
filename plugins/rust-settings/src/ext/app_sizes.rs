@@ -161,13 +161,12 @@ fn dir_bytes(dir: &Path, depth: u8, left: &mut u32) -> u64 {
             break;
         }
         *left -= 1;
-        let path = e.path();
-        let Ok(m) = std::fs::symlink_metadata(&path) else { continue };
+        let Ok(m) = e.metadata() else { continue }; // from the folder's listing: no file is opened
         if m.file_attributes() & REPARSE_POINT != 0 {
             continue;
         }
         if m.is_dir() {
-            total = total.saturating_add(dir_bytes(&path, depth + 1, left));
+            total = total.saturating_add(dir_bytes(&e.path(), depth + 1, left));
         } else {
             total = total.saturating_add(m.len());
         }

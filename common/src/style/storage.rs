@@ -2,7 +2,7 @@
 use std::{
     io,
     path::{Path, PathBuf},
-    sync::atomic::{AtomicU64, Ordering::Relaxed},
+    sync::{LazyLock, atomic::{AtomicU64, Ordering::Relaxed}},
 };
 
 /// Every shared file under %ProgramData%\WinRust that non-elevated settings apps may update.
@@ -15,7 +15,14 @@ pub const SHARED_FILES: &[&str] = &[
 
 /// %ProgramData%\WinRust, where shared look and bar settings live.
 pub fn data_dir() -> Option<PathBuf> {
-    Some(PathBuf::from(crate::launch::program_data_dir()).join("WinRust"))
+    Some(dir().to_path_buf())
+}
+
+/// The same folder without a copy. Windows is asked once: every read of a cached setting comes here, so every colour of
+/// every paint did too.
+pub(super) fn dir() -> &'static Path {
+    static DIR: LazyLock<PathBuf> = LazyLock::new(|| PathBuf::from(crate::launch::program_data_dir()).join("WinRust"));
+    &DIR
 }
 
 /// %ProgramData%\WinRust\`name`.

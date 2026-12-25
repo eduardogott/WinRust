@@ -89,7 +89,9 @@ pub(super) fn is_folder_link(p: &Path) -> bool {
 
 /// The first junction or folder link directly inside `dir` (walk skips them: following could loop or copy a whole drive).
 pub(super) fn folder_link_in(dir: &Path) -> Option<PathBuf> {
-    fs::read_dir(dir).ok()?.flatten().map(|e| e.path()).find(|p| is_folder_link(p))
+    use std::os::windows::fs::FileTypeExt;
+    // the listing itself tells a link: no entry has to be opened for it
+    fs::read_dir(dir).ok()?.flatten().find(|e| e.file_type().is_ok_and(|t| t.is_symlink_dir())).map(|e| e.path())
 }
 
 /// Everything under `src`, folders before their contents. Links and junctions to folders are not followed (no loops).
@@ -100,11 +102,12 @@ pub(super) fn walk(src: &Path, rel: PathBuf, out: &mut Vec<Entry>) -> std::io::R
 /// Like `walk`, but stops early (returning no error) as soon as `stop` is set, so cancelling a huge tree is quick.
 /// `links`: folder links are listed as folders (never entered), so a delete removes the link itself.
 pub(super) fn walk_in(src: &Path, rel: PathBuf, out: &mut Vec<Entry>, stop: Option<&AtomicBool>, links: bool) -> std::io::Result<()> {
+    use std::os::windows::fs::{FileTypeExt, MetadataExt};
     if stop.is_some_and(|s| s.load(Relaxed)) {
         return Ok(());
     }
     let md = fs::symlink_metadata(src)?;
-    if links && is_folder_link(src) {
+    if links && md.file_type().is_symlink_dir() {
         out.push((src.to_path_buf(), rel, None));
     } else if md.is_dir() {
         out.push((src.to_path_buf(), rel.clone(), None));
@@ -118,7 +121,9 @@ pub(super) fn walk_in(src: &Path, rel: PathBuf, out: &mut Vec<Entry>, stop: Opti
     } else if md.file_type().is_symlink() && fs::metadata(src).is_ok_and(|m| m.is_dir()) {
         // a directory link: skipped on purpose
     } else {
-        out.push((src.to_path_buf(), rel, Some(fs::metadata(src).map_or(md.len(), |m| m.len()))));
+        // only what a reparse point leads to can have another size than the entry itself; a delete counts the entry
+        let len = if !links && md.file_attributes() & 0x400 != 0 { fs::metadata(src).map_or(md.len(), |m| m.len()) } else { md.len() };
+        out.push((src.to_path_buf(), rel, Some(len)));
     }
     Ok(())
 }

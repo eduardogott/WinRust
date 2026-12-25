@@ -50,6 +50,7 @@ pub(in crate::fly::draw) unsafe fn paint_start(dc: HDC, _k: Kind, w: i32, h: i32
     let layout = start_layout(w);
     let vp_top = list_y();
     let vp_bot = start_vp_bottom();
+    let at = |l: i32, t: i32, rr: i32, b: i32| r(l, t + vp_top - sy, rr, b + vp_top - sy); // start_node_rect, the page's top worked out once
     let hov = subtle_hover();
     let f = &layout.filtered;
     let pin_items = lock_pins().items.clone();
@@ -73,7 +74,7 @@ pub(in crate::fly::draw) unsafe fn paint_start(dc: HDC, _k: Kind, w: i32, h: i32
     for node in &layout.nodes {
         match node {
             StartNode::SectionHeader { text: heading, top, bottom } => {
-                let rc = start_node_rect(24, *top + 2, w - 24, *bottom - 6, sy);
+                let rc = at(24, *top + 2, w - 24, *bottom - 6);
                 if RectVisible(dc, &rc) != 0 {
                     SelectObject(dc, f_semi);
                     text(dc, heading, rc, pal().text, DT_LEFT);
@@ -81,7 +82,7 @@ pub(in crate::fly::draw) unsafe fn paint_start(dc: HDC, _k: Kind, w: i32, h: i32
                 }
             }
             StartNode::LetterHeader { label, top, bottom } => {
-                let rc = start_node_rect(24, *top, w - 24, *bottom, sy);
+                let rc = at(24, *top, w - 24, *bottom);
                 if RectVisible(dc, &rc) != 0 {
                     SelectObject(dc, f_label);
                     text(dc, label, rc, pal().text, DT_LEFT);
@@ -94,7 +95,7 @@ pub(in crate::fly::draw) unsafe fn paint_start(dc: HDC, _k: Kind, w: i32, h: i32
                 }
                 let Some(item) = pin_items.get(*idx) else { continue };
                 let (gx, gy) = tile_glide_offset(&pin_item_glide_key(item), now);
-                let rc = start_node_rect(*left, *top, *right, *bottom, sy);
+                let rc = at(*left, *top, *right, *bottom);
                 let rc = RECT { left: rc.left + gx, top: rc.top + gy, right: rc.right + gx, bottom: rc.bottom + gy };
                 if RectVisible(dc, &rc) == 0 {
                     continue; // scrolled away, or not part of this frame
@@ -118,7 +119,7 @@ pub(in crate::fly::draw) unsafe fn paint_start(dc: HDC, _k: Kind, w: i32, h: i32
                 draw_pin_tile(dc, rc, item, &apps, card, f_small, f_txt, px);
             }
             StartNode::AppRow { idx, left, top, right, bottom, tile } => {
-                let rc = start_node_rect(*left, *top, *right, *bottom, sy);
+                let rc = at(*left, *top, *right, *bottom);
                 if RectVisible(dc, &rc) == 0 {
                     continue; // scrolled away, or not part of this frame
                 }

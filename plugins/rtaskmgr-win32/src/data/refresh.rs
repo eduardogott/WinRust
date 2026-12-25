@@ -53,9 +53,6 @@ impl Data {
         for g in self.gpus.iter_mut() {
             g.temp = slow.temps.get(&g.adapter.luid).copied();
         }
-        if let Some(total) = slow.disk_total {
-            self.disk_total = total;
-        }
         if let Some(svcs) = slow.svcs {
             self.svcs = svcs;
             self.svc_pids.clear();
@@ -222,7 +219,6 @@ impl Data {
     }
 }
 
-/// Размер системного диска, байт.
 fn process_titles(fresh: Option<HashMap<u32, String>>, old: impl Iterator<Item = (u32, Option<String>)>) -> HashMap<u32, String> {
     fresh.unwrap_or_else(|| old.filter_map(|(pid, title)| title.map(|t| (pid, t))).collect())
 }

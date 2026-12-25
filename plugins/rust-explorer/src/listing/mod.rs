@@ -64,7 +64,7 @@ pub(super) fn sort_rows(rows: &mut [Row], col: usize, asc: bool, by: Option<Grou
     fn key(r: &Row) -> &str { r.name.rsplit('\\').next().unwrap_or("") }
     let mixed = !desk() && mixed_marker().exists();
     // by name first: each later sort keeps the order of the rows that are equal for it
-    sort_by(rows, asc || (1..=3).contains(&col), |r| name_key(key(r)));
+    if col != 2 { sort_by(rows, asc || (1..=3).contains(&col), |r| name_key(key(r))); } // the type's key ends with the name
     match col {
         1 => sort_by(rows, asc, |r| r.time),
         2 => sort_by(rows, asc, |r| type_key(&r.name, r.dir)),

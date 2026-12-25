@@ -113,12 +113,13 @@ fn needed(terms: &[String]) -> Vec<String> {
 pub(crate) fn query_page(idx: &Index, drive: char, terms: &[String], rules: &[Exclude], offset: usize) -> (Vec<String>, usize) {
     let terms = &needed(terms)[..];
     // Launchable entries are candidates first so a name-length cut cannot drop them behind data files or folders.
-    let mut hits: Vec<(u8, u8, usize, u32)> = idx.par_filter_map(|rec, n| {
+    // A hit is one integer that sorts like (launch, rank, stem length, record): a broad term gives a million of them.
+    let mut hits: Vec<u64> = idx.par_filter_map(|rec, n| {
         if !terms.iter().all(|t| term_matches(n, t)) || (!rules.is_empty() && excluded(idx, drive, rec, rules)) {
             return None;
         }
         let (launch, rank, stem) = hit_key(n, &terms[0]);
-        Some((launch, rank, stem, rec))
+        Some((launch as u64) << 63 | (rank as u64) << 61 | (stem as u64) << REC_BITS | rec as u64)
     });
     let total = hits.len();
     if offset >= total { return (Vec::new(), total); }
@@ -131,8 +132,9 @@ pub(crate) fn query_page(idx: &Index, drive: char, terms: &[String], rules: &[Ex
     if block.len() > CAND { block.select_nth_unstable(CAND - 1); }
     // Ties: OS component stores (WinSxS, WindowsApps) last, then shorter paths first.
     let mut paths: Vec<(u8, u8, u8, usize, String)> = block.iter().take(CAND).copied()
-        .map(|(_, rank, _, f)| {
-            let p = full_path(idx, drive, f);
+        .map(|h| {
+            let rank = (h >> 61 & 3) as u8;
+            let p = full_path(idx, drive, (h & (MAX_REC as u64 - 1)) as u32);
             let l = p.to_lowercase();
             let tier = path_tier(&l);
             let junk = JUNK.iter().any(|j| l.contains(j)) as u8;

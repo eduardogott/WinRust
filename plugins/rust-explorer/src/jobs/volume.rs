@@ -164,9 +164,9 @@ pub(super) fn copy_file(src: &Path, dst: &Path, size: u64, unbuffered: bool, p: 
         let ok = unsafe { CopyFileExW(from.as_ptr(), to.as_ptr(), Some(cb), state as *mut _ as _, std::ptr::null_mut(), flags) } != 0;
         if ok { Ok(()) } else { Err(std::io::Error::last_os_error()) }
     };
-    let existed = fs::symlink_metadata(dst).is_ok(); // a file that was there before is never removed below
-    let mut state: (&Progress, u64) = (p, 0);
     let raw = unbuffered && size >= BIG;
+    let existed = raw && fs::symlink_metadata(dst).is_ok(); // a file that was there before is never removed below
+    let mut state: (&Progress, u64) = (p, 0);
     let mut result = run(COPY_FILE_FAIL_IF_EXISTS | if raw { COPY_FILE_NO_BUFFERING } else { 0 }, &mut state);
     // Unbuffered CopyFileEx is not supported by every file system or removable reader (exFAT SD cards report an OS
     // error): retry the same file with the system cache (#1015). Never retry when the destination exists

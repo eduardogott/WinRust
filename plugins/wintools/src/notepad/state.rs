@@ -82,7 +82,9 @@ pub(super) fn titles() {
     }
     let d = doc();
     let title = format!("{}{} — {}", if modified(d.edit as HWND) { "*" } else { "" }, name(&d), t!("Блокнот", "Notepad", tw: "記事本", uk: "Блокнот", es: "Bloc de notas"));
-    set_text(main_h(), &title);
+    if text(main_h()) != title {
+        set_text(main_h(), &title); // redraws the caption and tells the taskbar: not for every key
+    }
     status_redraw();
 }
 

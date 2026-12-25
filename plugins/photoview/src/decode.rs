@@ -50,17 +50,20 @@ pub fn decode(path: &str, bg: [u8; 3]) -> Result<Img> {
         let conv = f.CreateFormatConverter()?;
         conv.Initialize(&frame, &GUID_WICPixelFormat32bppPBGRA, WICBitmapDitherTypeNone, None, 0.0, WICBitmapPaletteTypeCustom)?;
         let mut src: IWICBitmapSource = conv.cast()?;
-        let t = transform(orientation);
-        if t != 0 {
-            let r = f.CreateBitmapFlipRotator()?;
-            r.Initialize(&src, WICBitmapTransformOptions(t))?;
-            src = r.cast()?;
-        }
         let (mut w, mut h) = (0u32, 0u32);
         src.GetSize(&mut w, &mut h)?;
         if w as u64 * h as u64 > MAX_PIXELS {
             // the release build aborts on a failed allocation: refuse instead
             return Err(Error::from_hresult(windows::Win32::Foundation::E_OUTOFMEMORY));
+        }
+        let t = transform(orientation);
+        if t != 0 {
+            // decoded once into memory: the rotator asks pixel by pixel, and straight from a decoder each can cost a whole line
+            let whole = f.CreateBitmapFromSource(&src, WICBitmapCacheOnLoad)?;
+            let r = f.CreateBitmapFlipRotator()?;
+            r.Initialize(&whole, WICBitmapTransformOptions(t))?;
+            src = r.cast()?;
+            src.GetSize(&mut w, &mut h)?; // a quarter turn swaps them
         }
         let mut bgra = vec![0u8; w as usize * h as usize * 4];
         src.CopyPixels(std::ptr::null(), w * 4, &mut bgra)?;

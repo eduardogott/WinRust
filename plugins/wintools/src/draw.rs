@@ -2,7 +2,7 @@
 use crate::gui::*;
 use std::ptr::{null, null_mut};
 use windows_sys::Win32::{Graphics::Gdi::*, System::LibraryLoader::GetModuleHandleW};
-use winrust_common::style::pal;
+use winrust_common::{backbuf::BackBuffer, style::pal};
 
 /// On Windows 10 and 11; Segoe Fluent Icons has the same code points.
 pub const ICONS: &str = "Segoe MDL2 Assets";
@@ -45,6 +45,9 @@ pub fn round(dc: HDC, r: &RECT, radius: i32, back: u32, border: Option<u32>) {
 
 pub fn text(dc: HDC, s: &str, r: RECT, colour: u32, f: &Font, format: u32) {
     unsafe {
+        if RectVisible(dc, &r) == 0 {
+            return; // not in the part painted now: Direct2D would make its whole pass for nothing
+        }
         let old = SelectObject(dc, f.0);
         SetBkMode(dc, TRANSPARENT as i32);
         winrust_common::dwrite::draw_text(dc, s, r, colour, format | DT_NOPREFIX);
@@ -107,7 +110,15 @@ pub fn paint(h: HWND, f: impl FnOnce(HDC, RECT)) {
         let dc = BeginPaint(h, &mut ps);
         let mut r: RECT = std::mem::zeroed();
         GetClientRect(h, &mut r);
-        buffered(dc, r, f);
+        if r.right > 0 && r.bottom > 0 {
+            thread_local!(static FRAME: BackBuffer = const { BackBuffer::new() });
+            let mem = FRAME.with(|b| b.get(dc, r.right, r.bottom));
+            let (saved, p) = (SaveDC(mem), ps.rcPaint);
+            IntersectClipRect(mem, p.left, p.top, p.right, p.bottom); // a key in Notepad changes its status line, not the window
+            f(mem, r);
+            RestoreDC(mem, saved);
+            FRAME.with(|b| b.show(dc, &r));
+        }
         EndPaint(h, &ps);
     }
 }

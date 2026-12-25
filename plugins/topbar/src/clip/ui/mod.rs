@@ -5,7 +5,7 @@ mod layout;
 mod hit;
 
 pub(crate) use types::{Mode, Tool, TopAction, SelAction, Handle, DragKind, Rect, RectF, Stroke, TopBarLayout, SelBarLayout};
-pub(crate) use layout::{ease_out_cubic, anim_offset, lerp_rect, indicator_rect, top_bar_layout, selection_layout, dim_chip_rect};
+pub(crate) use layout::{ease_out_cubic, anim_offset, lerp_rect, indicator_rect, top_bar_layout, selection_layout, dim_chip_rect, drag_damage};
 pub(crate) use hit::{hit_top_bar, hit_sel_bar, top_rect, sel_tool_rect, hit_handle, apply_resize, apply_move, pin_aspect_rect, window_at, arrow_wings};
 
 #[cfg(test)]
@@ -30,6 +30,26 @@ mod tests {
         assert_eq!(hit_sel_bar(&bar, (r.left + 1, r.top + 1)), Some(Copy));
         assert_eq!(selection_layout(screen, screen, top, true, false, 1.0, &order).items,
                    sel_bar_layout(screen, screen, top, true, false, 1.0).items);
+    }
+
+    /// A drag repaints only `drag_damage`: whatever `paint` draws for a selection has to lie in it.
+    #[test]
+    fn a_drag_repaints_the_handles_and_the_size_tag() {
+        for scale in [1.0f32, 1.25, 1.5, 2.0, 3.0] {
+            let bounds = Rect { left: 0, top: 0, right: 15360, bottom: 4320 };
+            let top = top_bar_layout(Rect { left: 3840, top: 0, right: 7680, bottom: 2160 }, scale).bar;
+            let xs = [0, 3, 90, top.left - 40, top.left + 20, top.right - 9, top.right + 30, 11000, 15200, 15360];
+            let ys = [0, 2, 30, top.top + 5, top.bottom + 3, top.bottom + 60, 2000, 4280, 4320];
+            let corners: Vec<(i32, i32)> = xs.iter().flat_map(|&x| ys.map(|y| (x, y))).collect();
+            for sel in corners.iter().flat_map(|&a| corners.iter().map(move |&b| Rect::from_corners(a, b))) {
+                let area = drag_damage(sel, sel, scale);
+                let handles = (12.0 * scale).round() as i32; // `paint`'s own room for them
+                let chip = dim_chip_rect(sel, bounds, top, scale);
+                for r in [chip, Rect { left: sel.left - handles, top: sel.top - handles, right: sel.right + handles, bottom: sel.bottom + handles }] {
+                    assert!(area.left <= r.left && area.top <= r.top && area.right >= r.right && area.bottom >= r.bottom, "{scale}: {sel:?} draws {r:?} outside {area:?}");
+                }
+            }
+        }
     }
 
     #[test]

@@ -32,18 +32,22 @@ pub(super) fn list_h() -> HWND {
     LIST.get() as HWND
 }
 
+fn label_of(item: HTREEITEM) -> String {
+    let mut b = [0u16; 260];
+    let mut it: TVITEMW = unsafe { std::mem::zeroed() };
+    it.mask = TVIF_TEXT;
+    it.hItem = item;
+    it.pszText = b.as_mut_ptr();
+    it.cchTextMax = b.len() as i32;
+    send(tree_h(), TVM_GETITEMW, 0, &mut it as *mut _ as isize);
+    from_w(&b)
+}
+
 /// The full path of a tree node; the labels are the key names, so no side table is kept.
 pub(super) fn path_of(mut item: HTREEITEM) -> String {
     let mut parts = vec![];
     while item != 0 {
-        let mut b = [0u16; 260];
-        let mut it: TVITEMW = unsafe { std::mem::zeroed() };
-        it.mask = TVIF_TEXT;
-        it.hItem = item;
-        it.pszText = b.as_mut_ptr();
-        it.cchTextMax = b.len() as i32;
-        send(tree_h(), TVM_GETITEMW, 0, &mut it as *mut _ as isize);
-        parts.push(from_w(&b));
+        parts.push(label_of(item));
         item = tree_next(tree_h(), TVGN_PARENT, item);
     }
     parts.reverse();
@@ -61,7 +65,7 @@ pub(super) fn fill_children(item: HTREEITEM) {
         return;
     }
     let mut names = reg::subkeys(&readable(&path_of(item)));
-    names.sort_by_key(|n| n.to_lowercase());
+    names.sort_by_cached_key(|n| n.to_lowercase());
     for n in names {
         node(tree_h(), item, &n, 0, true); // shortcut: every key shows [+]; asking each one for subkeys is slow
     }
@@ -72,7 +76,7 @@ pub(super) fn show_values() {
     set_text(PATH.get() as HWND, &path);
     clear(list_h());
     let mut v = if item == 0 { vec![] } else { reg::values(&readable(&path)) };
-    v.sort_by_key(|v| v.0.to_lowercase());
+    v.sort_by_cached_key(|v| v.0.to_lowercase());
     for (name, ty, data) in &v {
         let mut shown = preview(*ty, data, 300);
         if *ty == 7 {
@@ -138,7 +142,7 @@ pub(super) fn go_to(path: &str, value: Option<&str>) {
             expand(tree_h(), item);
         }
         let mut c = tree_next(tree_h(), if item == 0 { TVGN_ROOT } else { TVGN_CHILD }, item);
-        while c != 0 && !path_of(c).rsplit('\\').next().is_some_and(|n| n.eq_ignore_ascii_case(part)) {
+        while c != 0 && !label_of(c).eq_ignore_ascii_case(part) {
             c = tree_next(tree_h(), TVGN_NEXT, c);
         }
         if c == 0 {

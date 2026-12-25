@@ -10,7 +10,11 @@ pub(super) unsafe fn on_mousemove(hwnd: HWND, lp: LPARAM) -> LRESULT {
         GetClientRect(hwnd, &mut rc);
         if let Some((dial, v)) = APP.with_borrow(|a| a.drag.as_ref().map(|d| (d.dial, slider_value(x, d.l, d.r)))) {
             dial.set(v);
-            stale();
+            // the other rows keep their values until the button is let go: a move must not ask for every one of them again
+            match APP.with_borrow(|a| a.pages.get(a.page)?.rows.iter().position(|r| matches!(r, Row::Slider(_, d) if *d == dial))) {
+                Some(i) => stale_row(i),
+                None => stale(),
+            }
             InvalidateRect(hwnd, null(), 0);
             return 0;
         }

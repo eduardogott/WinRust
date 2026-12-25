@@ -227,7 +227,10 @@ impl Cache {
     }
 
     fn to_bytes(&self) -> Vec<u8> {
-        let mut out = MAGIC.to_vec();
+        // sized at once: the cache can be hundreds of MB, and a Vec that doubles holds up to three times that while it copies
+        let len: usize = self.files.iter().map(|(path, (_, b))| 24 + path.len() + b.len()).sum();
+        let mut out = Vec::with_capacity(MAGIC.len() + len);
+        out.extend(MAGIC);
         for (path, ((time, size), b)) in &self.files {
             out.extend((path.len() as u32).to_le_bytes());
             out.extend((b.len() as u32).to_le_bytes());

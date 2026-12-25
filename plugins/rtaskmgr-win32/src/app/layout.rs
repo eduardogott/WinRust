@@ -1,6 +1,7 @@
 use std::ptr::null;
 use winapi::shared::windef::HWND;
 use super::*;
+use winrust_common::backbuf::BackBuffer;
 
 /// Asks for the paint that found the state in use.
 pub const REPAINT_TIMER: usize = 78;
@@ -158,9 +159,8 @@ impl App {
             GetClientRect(hwnd, &mut rc);
             let (w, h) = (rc.right, rc.bottom);
             if w > 0 && h > 0 {
-                let mem = winapi::um::wingdi::CreateCompatibleDC(hdc);
-                let bmp = winapi::um::wingdi::CreateCompatibleBitmap(hdc, w, h);
-                let old = winapi::um::wingdi::SelectObject(mem, bmp as *mut _);
+                thread_local!(static FRAME: BackBuffer = const { BackBuffer::new() });
+                let mem = FRAME.with(|f| f.get(hdc as _, w, h)) as winapi::shared::windef::HDC;
                 let g = G { dc: mem, s: self.scale, th: ui.th, fonts: &self.fonts };
                 let lay = self.compute_layout(&g, &ui, &d, w, h);
                 // прокрутка не должна выходить за содержимое
@@ -178,10 +178,7 @@ impl App {
                 self.draw_nav(&g, &ui, &lay);
                 self.draw_overlay(&g, &ui, lay.client);
                 self.draw_run_dialog(&g, &ui, &lay);
-                winapi::um::wingdi::BitBlt(hdc, 0, 0, w, h, mem, 0, 0, winapi::um::wingdi::SRCCOPY);
-                winapi::um::wingdi::SelectObject(mem, old);
-                winapi::um::wingdi::DeleteObject(bmp as *mut _);
-                winapi::um::wingdi::DeleteDC(mem);
+                FRAME.with(|f| f.show(hdc as _, &windows_sys::Win32::Foundation::RECT { left: 0, top: 0, right: w, bottom: h }));
                 if let Some(path) = layout_log_path() {
                     // только для автотестов: где лежат кнопки, шапка и первая строка (физические пиксели клиентской области)
                     let mut t = format!("scale={}\nrow0={:?}\nheader={:?}\n", self.scale, (lay.rows_area.l, lay.rows_area.t, lay.rows_area.r, lay.rows_area.b), (lay.header.l, lay.header.t, lay.header.r, lay.header.b));

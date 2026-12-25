@@ -193,17 +193,17 @@ pub(super) fn rects(k: Kind) -> Vec<(RECT, Act)> {
                     .collect()
             } else {
                 let layout = start_layout(w);
-                let sy = SCROLL_Y.get();
+                let place = node_clipper(SCROLL_Y.get());
                 let mut nodes_v = Vec::new();
                 for node in &layout.nodes {
                     match *node {
                         StartNode::PinTile { idx, left, top, right, bottom } => {
-                            if let Some(rc) = clip_to_vp(start_node_rect(left, top, right, bottom, sy)) {
+                            if let Some(rc) = place(left, top, right, bottom) {
                                 nodes_v.push((rc, Act::PinItem(idx)));
                             }
                         }
                         StartNode::AppRow { idx, left, top, right, bottom, .. } => {
-                            if let Some(rc) = clip_to_vp(start_node_rect(left, top, right, bottom, sy)) {
+                            if let Some(rc) = place(left, top, right, bottom) {
                                 nodes_v.push((rc, Act::App(idx)));
                             }
                         }

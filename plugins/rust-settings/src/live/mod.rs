@@ -70,7 +70,7 @@ fn keep(src: &Path, dir: &Path) -> std::io::Result<PathBuf> {
             std::fs::copy(src, &dst).inspect_err(|_| { let _ = std::fs::remove_file(&dst); })?;
             return Ok(dst);
         }
-        if std::fs::read(&dst)? == std::fs::read(src)? {
+        if std::fs::metadata(&dst)?.len() == std::fs::metadata(src)?.len() && std::fs::read(&dst)? == std::fs::read(src)? {
             return Ok(dst);
         }
         n += 1;
@@ -100,7 +100,8 @@ pub fn thumbnail(path: &Path, size: i32) -> Option<HBITMAP> {
 
 /// The key of the display the rows act on; None = all of them.
 fn screen() -> Option<String> {
-    displays().into_iter().nth(SCREEN.get().checked_sub(1)?).map(|d| d.key)
+    let n = SCREEN.get().checked_sub(1)?; // all of them: nothing to look up, and every row drawn asks
+    displays().into_iter().nth(n).map(|d| d.key)
 }
 
 pub fn chosen(live: &Live, path: &str) -> bool {

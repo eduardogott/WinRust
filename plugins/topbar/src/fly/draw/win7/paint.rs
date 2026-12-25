@@ -15,8 +15,13 @@ pub(crate) unsafe fn paint_start_win7(dc: HDC, _k: Kind, w: i32, h: i32, f_txt: 
     fill(dc, RECT { left: 0, top: 0, right: pw, bottom: ph }, p.bg, 0);
     let lift = mix(p.bg, p.text, 0.05);
     let gh = sc(140).min(ph).max(1);
-    for y in 0..gh {
-        fill(dc, RECT { left: 0, top: y, right: pw, bottom: y + 1 }, mix(lift, p.bg, y as f32 / gh as f32), 0);
+    let (mut from, mut col) = (0, lift); // the lift is a dozen shades: rows of one shade go down in one fill
+    for y in 1..=gh {
+        let c = if y < gh { mix(lift, p.bg, y as f32 / gh as f32) } else { !col };
+        if c != col {
+            fill(dc, RECT { left: 0, top: from, right: pw, bottom: y }, col, 0);
+            (from, col) = (y, c);
+        }
     }
     // a quiet border all round, a little lighter than the surface so the edge reads on dark desktops
     let line = mix(p.bg, p.text, 0.12);

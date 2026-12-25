@@ -194,10 +194,15 @@ pub(in crate::fly) fn start_node_rect(left: i32, top: i32, right: i32, bottom: i
     r(left, top + dy, right, bottom + dy)
 }
 
-pub(in crate::fly) fn clip_to_vp(rc: RECT) -> Option<RECT> {
-    let top = rc.top.max(sc(list_y()));
-    let bottom = rc.bottom.min(sc(start_vp_bottom()));
-    if bottom > top { Some(RECT { top, bottom, ..rc }) } else { None }
+/// `start_node_rect` cut to the viewport, for a whole list: where the page starts and ends is worked out once.
+pub(in crate::fly) fn node_clipper(scroll_y: i32) -> impl Fn(i32, i32, i32, i32) -> Option<RECT> {
+    let (page, vp_bottom) = (list_y(), sc(start_vp_bottom()));
+    let (dy, vp_top) = (page - scroll_y, sc(page));
+    move |left, top, right, bottom| {
+        let rc = r(left, top + dy, right, bottom + dy);
+        let (top, bottom) = (rc.top.max(vp_top), rc.bottom.min(vp_bottom));
+        (bottom > top).then_some(RECT { top, bottom, ..rc })
+    }
 }
 
 pub(super) fn pin_tile_rect(w: i32, idx: usize) -> Option<RECT> {

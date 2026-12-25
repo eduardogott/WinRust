@@ -7,7 +7,7 @@ use windows_sys::Win32::{
     Storage::FileSystem::{GetDriveTypeW, GetLogicalDrives},
     UI::{HiDpi::GetDpiForSystem, Input::KeyboardAndMouse::*, WindowsAndMessaging::*},
 };
-use winrust_common::mft::*;
+use winrust_common::{backbuf::BackBuffer, mft::*};
 use winrust_common::{t, tf};
 
 const WM_DONE: u32 = WM_APP + 1; // lparam = Box<Result<(Tree, Vec<ScanIssue>), String>>, wparam = the scan it answers
@@ -64,9 +64,8 @@ unsafe fn paint(hwnd: HWND) {
         let mut rc: RECT = std::mem::zeroed();
         GetClientRect(hwnd, &mut rc);
         let (w, h) = (rc.right, rc.bottom);
-        let mem = CreateCompatibleDC(dc);
-        let bmp = CreateCompatibleBitmap(dc, w, h);
-        let old = SelectObject(mem, bmp);
+        thread_local!(static FRAME: BackBuffer = const { BackBuffer::new() });
+        let mem = FRAME.with(|f| f.get(dc, w, h));
         APP.with_borrow_mut(|a| {
             let k = a.dpi as f64 / 96.0;
             let (top, bot) = a.bars();
@@ -137,10 +136,7 @@ unsafe fn paint(hwnd: HWND) {
             text(&head, RECT { left: (12.0 * k) as i32, top: 0, right: w - 12, bottom: top }, pal.accent, one);
             text(&foot, RECT { left: (12.0 * k) as i32, top: h - bot, right: w - 12, bottom: h }, pal.dim, one);
         });
-        BitBlt(dc, 0, 0, w, h, mem, 0, 0, SRCCOPY);
-        SelectObject(mem, old);
-        DeleteObject(bmp as _);
-        DeleteDC(mem);
+        FRAME.with(|f| f.show(dc, &rc));
         EndPaint(hwnd, &ps);
     }
 }

@@ -94,12 +94,19 @@ fn off_marker() -> PathBuf {
     appdata_file("topbar-primary-only.txt")
 }
 
+static ON: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0xFF); // 0 no, 1 yes, 0xFF not read yet
+
+/// Looked up once: the bars are placed and rebuilt often.
 pub(crate) fn enabled() -> bool {
-    !off_marker().exists()
+    if ON.load(Relaxed) == 0xFF {
+        ON.store(!off_marker().exists() as u8, Relaxed);
+    }
+    ON.load(Relaxed) == 1
 }
 
 pub(crate) fn set_enabled(on: bool) {
     let _ = if on { std::fs::remove_file(off_marker()) } else { std::fs::write(off_marker(), "1") };
+    ON.store(0xFF, Relaxed); // read again: a write that failed changes nothing
     if !on {
         for &t in unsafe { tray() }.iter().skip(1).filter(|&&t| !unsafe { hidden_at(t) || on_bar_monitor(t) }) {
             unsafe { give_back(t, OLD_STATE.get()) }; // our bars go: explorer's own come back on those monitors (not on a display without a taskbar, nor under the main bar)
@@ -191,6 +198,7 @@ pub(crate) unsafe fn clear_icons() {
 }
 
 mod clock_width;
+pub(crate) use clock_width::main_clock;
 mod draw;
 mod layout;
 mod monitors;

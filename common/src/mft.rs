@@ -250,12 +250,16 @@ pub fn human(b: u64) -> String {
 /// Bytes under every record (a folder = everything below it), summed up the parent chain. Skips root and $BadClus.
 pub fn totals(recs: &HashMap<u32, Rec>, logical: bool) -> HashMap<u32, u64> {
     let mut tot: HashMap<u32, u64> = HashMap::new();
+    let mut own: HashMap<u32, u64> = HashMap::new(); // what lies right in each folder: one walk up per folder, not per file
     for (&id, r) in recs {
         let s = if logical { r.logical } else { r.alloc };
         if s == 0 || id == ROOT || id == 8 { continue; } // 8 = $BadClus, a sparse file that claims the whole volume
         let e = tot.entry(id).or_default();
         *e = e.saturating_add(s);
-        let mut p = r.parent;
+        let e = own.entry(r.parent).or_default();
+        *e = e.saturating_add(s);
+    }
+    for (mut p, s) in own {
         for _ in 0..MAX_CHAIN { // the cap also breaks parent cycles
             let e = tot.entry(p).or_default();
             *e = e.saturating_add(s);
@@ -487,6 +491,35 @@ mod tests {
         assert!(path.starts_with(r"X:\d0\d1\") && path.ends_with(r"\d299\leaf.txt"), "{path}");
         assert_eq!(totals(&recs, false).get(&ROOT), Some(&123));
         assert_eq!(totals(&recs, true).get(&ROOT), Some(&456));
+    }
+
+    /// `totals` walks up once per folder: the sums must be those of a walk per file, also in a damaged tree.
+    #[test]
+    fn totals_match_a_walk_per_file() {
+        let mut recs = std::collections::HashMap::new();
+        let mut seed = 7u32;
+        let mut next = |n: u32| { seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12345); (seed >> 16) % n };
+        recs.insert(ROOT, Rec { parent: 0, name: String::new(), dir: true, alloc: 9, logical: 9 });
+        for id in 6..900u32 {
+            // most hang below an earlier record; some have a parent that is missing, a later one (cycles) or themselves
+            let parent = match next(20) { 0 => 5000 + next(9), 1 => 6 + next(894), 2 => id, _ if id < 20 => ROOT, _ => 6 + next(id - 6) };
+            recs.insert(id, Rec { parent, name: String::new(), dir: id % 3 == 0, alloc: next(5) as u64 * 4096, logical: next(9999) as u64 });
+        }
+        for logical in [false, true] {
+            let mut want: std::collections::HashMap<u32, u64> = std::collections::HashMap::new();
+            for (&id, r) in &recs {
+                let s = if logical { r.logical } else { r.alloc };
+                if s == 0 || id == ROOT || id == 8 { continue; }
+                *want.entry(id).or_default() += s;
+                let mut p = r.parent;
+                for _ in 0..super::MAX_CHAIN {
+                    *want.entry(p).or_default() += s;
+                    if p == ROOT { break; }
+                    p = match recs.get(&p) { Some(x) => x.parent, None => break };
+                }
+            }
+            assert_eq!(totals(&recs, logical), want);
+        }
     }
 
     #[test]

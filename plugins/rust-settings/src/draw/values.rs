@@ -23,6 +23,11 @@ pub(crate) fn stale() {
     security::stale();
 }
 
+/// Only row `i` changed: its slider is being dragged.
+pub(crate) fn stale_row(i: usize) {
+    VALUES.with_borrow_mut(|m| m.remove(&i));
+}
+
 pub(super) fn value(i: usize, read: impl FnOnce() -> Value) -> Value {
     if let Some(v) = VALUES.with_borrow(|m| m.get(&i).cloned()) {
         return v;

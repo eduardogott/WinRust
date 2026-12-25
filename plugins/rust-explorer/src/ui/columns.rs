@@ -175,24 +175,27 @@ pub unsafe fn measure_columns(list: HWND, keep: bool) {
         SelectObject(dc, old);
     }
     let old = SelectObject(dc, f_reg as HGDIOBJ);
-    let mut fit = |k: usize, s: &str, pad: i32| {
-        let width = label_width(dc, s) + sc(pad);
+    let mut seen: [std::collections::HashSet<String>; 3] = Default::default(); // the same type, date or size is measured once
+    let mut fit = |k: usize, s: String, pad: i32| {
+        if seen[k].contains(&s) { return; }
+        let width = label_width(dc, &s) + sc(pad);
         min[k] = min[k].max(width.min(sc(280)));
+        seen[k].insert(s);
     };
     let days = days_now(); // one "today" for every row measured
     ST.with_borrow(|st| {
         for r in st.rows.iter().filter(|r| !r.hdr).take(2000) {
             if drives {
-                fit(0, &drive_text(&r.name, 1), 18);
-                fit(1, &drive_text(&r.name, 2), 18);
-                fit(2, &drive_text(&r.name, 3), 24);
+                fit(0, drive_text(&r.name, 1), 18);
+                fit(1, drive_text(&r.name, 2), 18);
+                fit(2, drive_text(&r.name, 3), 24);
             } else {
-                fit(0, &friendly_date_in(date_text(r.time), &days), 18);
+                fit(0, friendly_date_in(date_text(r.time), &days), 18);
                 let kind = if search && Path::new(&r.name).is_absolute() {
                     Path::new(&r.name).parent().map_or(String::new(), |p| p.to_string_lossy().into_owned())
                 } else { type_text(&r.name, r.dir) };
-                fit(1, &kind, 18);
-                if r.size != SIZE_UNKNOWN { fit(2, &size_text(r.size), 24); }
+                fit(1, kind, 18);
+                if r.size != SIZE_UNKNOWN { fit(2, size_text(r.size), 24); }
             }
         }
     });

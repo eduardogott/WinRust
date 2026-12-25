@@ -174,7 +174,7 @@ mod values;
 pub(super) use cache::scaled_wallpaper;
 pub(super) use ink::Ink;
 pub(super) use paint::paint;
-pub(super) use values::stale;
+pub(super) use values::{stale, stale_row};
 
 #[cfg(test)]
 mod tests {

@@ -110,13 +110,18 @@ pub(super) unsafe fn on_mouse_move(hw: HWND, wp: WPARAM, lp: LPARAM) -> LRESULT 
     let pt = ((lp & 0xffff) as i16 as i32, ((lp >> 16) & 0xffff) as i16 as i32);
     let mut changed = lens::enabled();
     let mut cursor = IDC_CROSS;
+    let mut part = None; // what a drag changed; None: anything
     ST.with_borrow_mut(|slot| {
         let Some(s) = slot.as_mut() else { return };
+        // the lens follows the pointer and the scroll hint can be wider than the selection it lies on: these repaint it all
+        let small = !changed && s.scroll_hint.is_none();
+        let before = s.sel.filter(|_| small);
         let bounds = Rect { left: 0, top: 0, right: s.w, bottom: s.h };
         let clamped = (pt.0.clamp(0, s.w), pt.1.clamp(0, s.h));
         if let Some(st) = s.active_stroke.as_mut() {
             st.extend(clamped);
             s.cursor = IDC_CROSS;
+            part = before.map(|r| ui::drag_damage(r, r, s.scale)); // a mark is cut off at the selection
             changed = true;
             return;
         }
@@ -136,6 +141,7 @@ pub(super) unsafe fn on_mouse_move(hw: HWND, wp: WPARAM, lp: LPARAM) -> LRESULT 
                     }
                 }
                 s.cursor = cursor;
+                part = before.zip(s.sel).map(|(a, b)| ui::drag_damage(a, b, s.scale));
                 changed = true;
             }
             return;
@@ -176,7 +182,8 @@ pub(super) unsafe fn on_mouse_move(hw: HWND, wp: WPARAM, lp: LPARAM) -> LRESULT 
     });
             set_pointer(cursor);
     if changed {
-        InvalidateRect(hw, null(), 0);
+        let part = part.map(to_win_rect);
+        InvalidateRect(hw, part.as_ref().map_or(null(), |r| r as *const RECT), 0);
     }
     0
 }

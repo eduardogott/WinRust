@@ -1,6 +1,5 @@
 //! rust-explorer --bin: sorting, layout metrics, header painting, and row drawing.
 
-use super::ui::selected;
 use super::*;
 use crate::{icon_of, name_key, put, size_text, sort_by};
 use windows_sys::Win32::Graphics::Gdi::*;
@@ -57,7 +56,7 @@ pub(super) fn count() -> usize { ITEMS.with_borrow(|v| v.len()) }
 
 pub(super) fn enabled(id: usize) -> bool {
     if LOADING.get() { return false; }
-    match id { RESTORE | DELETE => !selected().is_empty(), _ => count() > 0 }
+    match id { RESTORE | DELETE => put(LIST.get(), LVM_GETSELECTEDCOUNT, 0, 0) > 0, _ => count() > 0 }
 }
 
 /// The header buttons, in a row under the title, as wide as their labels.

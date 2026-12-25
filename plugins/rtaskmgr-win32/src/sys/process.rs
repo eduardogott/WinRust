@@ -181,6 +181,17 @@ pub fn kill(pid: u32) -> bool {
     with_proc(pid, PROCESS_TERMINATE, |h| unsafe { TerminateProcess(h, 1) != 0 }).unwrap_or(false)
 }
 
+/// Ends a process as `taskkill /F` does, without starting that program and waiting for it. False also for one Windows marks
+/// as critical (a stop error if it ends): taskkill, the caller's next try, refuses those.
+pub fn end(pid: u32) -> bool {
+    use winapi::um::{processthreadsapi::{IsProcessCritical, TerminateProcess}, winnt::{PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_TERMINATE}};
+    with_proc(pid, PROCESS_TERMINATE | PROCESS_QUERY_LIMITED_INFORMATION, |h| unsafe {
+        let mut critical = 1;
+        IsProcessCritical(h, &mut critical) != 0 && critical == 0 && TerminateProcess(h, 1) != 0
+    })
+    .unwrap_or(false)
+}
+
 /// Ends a process and waits until it is gone, at most `ms` (not for the UI thread). Err is the Win32 error code.
 pub fn end_and_wait(pid: u32, ms: u32) -> Result<(), u32> {
     use winapi::{shared::winerror::WAIT_TIMEOUT, um::{errhandlingapi::GetLastError, processthreadsapi::TerminateProcess, synchapi::WaitForSingleObject, winnt::{PROCESS_TERMINATE, SYNCHRONIZE}}};

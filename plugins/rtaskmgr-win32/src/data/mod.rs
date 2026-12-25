@@ -165,7 +165,6 @@ pub struct Data {
     pub is_admin: bool,
     pub efficiency: std::collections::HashSet<u32>, // процессы, которым мы включили режим эффективности
     pub suspended: std::collections::HashSet<u32>,  // процессы, которые мы приостановили
-    pub disk_total: u64,
     pub hw_mem: hw::MemHw,
     pub gpus: Vec<GpuState>,
     pub disks: Vec<DiskState>,
@@ -256,7 +255,6 @@ impl Data {
             is_admin,
             efficiency: Default::default(),
             suspended: Default::default(),
-            disk_total: 0,
             hw_mem: hw::memory_hw(),
             gpus: vec![],
             disks: vec![],

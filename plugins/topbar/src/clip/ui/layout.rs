@@ -181,6 +181,13 @@ pub(crate) fn selection_layout(
     SelBarLayout { bar, items, seps, above }
 }
 
+/// What a drag of the selection repaints: the selection where it was and where it is, with room for its handles and its
+/// size tag (`dim_chip_rect`). The rest of the screen stays as drawn.
+pub(crate) fn drag_damage(before: Rect, now: Rect, scale: f32) -> Rect {
+    let (x, y) = (px(160, scale), px(130, scale)); // the tag of a thin selection under the top bar goes below that bar
+    Rect { left: before.left.min(now.left) - x, top: before.top.min(now.top) - y, right: before.right.max(now.right) + x, bottom: before.bottom.max(now.bottom) + y }
+}
+
 /// Position and dynamic width of the `W × H` size tag.
 /// Prefers outside the selection (above, then below, then right/left), falling back inside only for full-screen captures.
 pub(crate) fn dim_chip_rect(sel: Rect, bounds: Rect, top_bar: Rect, scale: f32) -> Rect {

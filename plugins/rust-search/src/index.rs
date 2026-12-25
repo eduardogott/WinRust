@@ -24,7 +24,8 @@ pub(crate) struct Index {
 
 pub(crate) const MAGIC: &[u8; 8] = b"RSIDX001";
 pub(crate) const REC_MASK: u64 = (1 << 48) - 1;
-pub(crate) const MAX_REC: usize = 1 << 28; // ignore absurd record numbers rather than allocating for them
+pub(crate) const REC_BITS: u32 = 28;
+pub(crate) const MAX_REC: usize = 1 << REC_BITS; // ignore absurd record numbers rather than allocating for them
 
 impl Index {
     pub(crate) fn new() -> Self {
@@ -46,9 +47,14 @@ impl Index {
             }
             self.ents.resize(rec + 1, Ent::default());
         }
-        let old = self.ents[rec].len as usize;
-        if old > 0 {
-            self.garbage += old;
+        let old = self.ents[rec];
+        if old.len > 0 {
+            // the journal tells of a new file several times (made, written, closed): its name is here already
+            if self.name(&old) == name {
+                self.ents[rec].parent = (parent & REC_MASK) as u32;
+                return;
+            }
+            self.garbage += old.len as usize;
         } else {
             self.live += 1;
         }
@@ -107,7 +113,10 @@ impl Index {
                     })
                 })
                 .collect();
-            jobs.into_iter().flat_map(|j| j.join().unwrap()).collect()
+            let parts: Vec<Vec<T>> = jobs.into_iter().map(|j| j.join().unwrap()).collect();
+            let mut all = Vec::with_capacity(parts.iter().map(Vec::len).sum());
+            parts.into_iter().for_each(|mut p| all.append(&mut p));
+            all
         })
     }
 

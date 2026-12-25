@@ -2100,14 +2100,15 @@ impl Renderer {
 fn halve(src: &[u8], w: u32, h: u32) -> (u32, u32, Vec<u8>) {
     let (nw, nh) = ((w / 2).max(1), (h / 2).max(1));
     let mut out = Vec::with_capacity((nw * nh * 4) as usize);
+    let row = |y: u32| &src[(y.min(h - 1) * w * 4) as usize..][..(w * 4) as usize];
     for y in 0..nh {
-        for x in 0..nw {
-            let (x0, y0) = ((x * 2).min(w - 1), (y * 2).min(h - 1));
-            let (x1, y1) = ((x0 + 1).min(w - 1), (y0 + 1).min(h - 1));
-            for c in 0..4 {
-                let at = |x: u32, y: u32| src[((y * w + x) * 4 + c) as usize] as u32;
-                out.push(((at(x0, y0) + at(x1, y0) + at(x0, y1) + at(x1, y1) + 2) / 4) as u8);
-            }
+        let (a, b) = (row(y * 2), row(y * 2 + 1));
+        if w < 2 {
+            out.extend((0..4).map(|c| ((2 * (a[c] as u32 + b[c] as u32) + 2) / 4) as u8));
+            continue;
+        }
+        for (p, q) in a.as_chunks::<8>().0.iter().zip(b.as_chunks::<8>().0) {
+            out.extend::<[u8; 4]>(std::array::from_fn(|c| ((p[c] as u32 + p[c + 4] as u32 + q[c] as u32 + q[c + 4] as u32 + 2) / 4) as u8));
         }
     }
     (nw, nh, out)

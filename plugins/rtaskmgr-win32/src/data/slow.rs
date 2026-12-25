@@ -25,7 +25,6 @@ pub struct Slow {
 pub(super) struct SlowSample {
     pub svcs: Option<Vec<sys::Svc>>,
     pub titles: Option<HashMap<u32, String>>,
-    pub disk_total: Option<u64>,
     pub hung: Vec<(u32, String)>,
     pub temps: HashMap<Luid, f32>,
     /// Процессы, файла которых нет.
@@ -38,7 +37,6 @@ impl Slow {
         SlowSample {
             svcs: self.every(5.0).then(sys::services),
             titles: self.every(2.0).then(sys::window_titles),
-            disk_total: self.every(30.0).then(disk_capacity),
             hung: sys::hung_windows(),
             temps: self.temps(),
             gone: self.gone(sys.processes().values().map(|p| (p.pid().as_u32(), p.exe().map(|e| e.display().to_string()).unwrap_or_default()))),
@@ -90,13 +88,6 @@ impl Slow {
         }
         gone
     }
-}
-
-fn disk_capacity() -> u64 {
-    use sysinfo::Disks;
-    Disks::new_with_refreshed_list()
-        .map(|d| (&d).into_iter().find(|x| x.mount_point().to_string_lossy().to_uppercase().starts_with("C:")).map_or(0, |x| x.total_space()))
-        .unwrap_or(0)
 }
 
 #[cfg(test)]

@@ -1,7 +1,7 @@
 //! Glass surface baking (`base`), alpha finishing (`finish`), layered presentation (`present`), and PNG dump.
 
 use super::*;
-use super::capture::{Area, CACHE, HOME, cut, flat, grab_for, keep, look_again, take_look, trace};
+use super::capture::{Area, CACHE, HOME, backdrop, cut, flat, grab_for, keep, look_again, take_look, trace};
 use super::fade::{Key, fade_frame};
 use super::gpu::{FAILS, Job, PAUSED, READY, STATE, TX};
 use super::tilt_fill::{TILT, show_tilted};
@@ -84,36 +84,7 @@ pub(crate) unsafe fn base(hwnd: HWND, bits: *mut u32, w: i32, h: i32, radius: i3
                 // the backdrop of the scene, cut from the copy and averaged down (black where it runs off the screen)
                 let (cw, ch) = (e.cap.right - e.cap.left, e.cap.bottom - e.cap.top);
                 let (ox, oy) = (scene.left - e.cap.left, scene.top - e.cap.top);
-                let mut bg = vec![0u8; (lw * lh * 4) as usize];
-                for ly in 0..lh {
-                    for lx in 0..lw {
-                        let (mut r, mut g, mut b, mut n) = (0u32, 0u32, 0u32, 0u32);
-                        for dy in 0..f {
-                            let sy = oy + ly * f + dy;
-                            if sy < 0 || sy >= ch {
-                                continue;
-                            }
-                            for dx in 0..f {
-                                let sx = ox + lx * f + dx;
-                                if sx < 0 || sx >= cw {
-                                    continue;
-                                }
-                                let p = e.cap_px[(sy * cw + sx) as usize];
-                                r += p >> 16 & 255;
-                                g += p >> 8 & 255;
-                                b += p & 255;
-                                n += 1;
-                            }
-                        }
-                        let o = ((ly * lw + lx) * 4) as usize;
-                        if n > 0 {
-                            bg[o] = (r / n) as u8;
-                            bg[o + 1] = (g / n) as u8;
-                            bg[o + 2] = (b / n) as u8;
-                        }
-                        bg[o + 3] = 255;
-                    }
-                }
+                let bg = backdrop(&e.cap_px, (cw, ch), (ox, oy), (lw, lh), f);
                 let k = 1.0 / f as f32;
                 let (reply, got) = sync_channel(1);
                 let job = Job { hwnd: id, w: lw as u32, h: lh as u32, ppp: crate::SCALE.get().max(0.5) * k, bg, shape: [m as f32 * k, m as f32 * k, w as f32 * k, h as f32 * k, radius as f32 * k], mat, tint: cfg.tint as f32 / 100.0, clarity: cfg.clarity as f32 / 100.0, light };

@@ -458,12 +458,24 @@ mod tests {
     fn compaction_keeps_live_names() {
         let mut idx = sample();
         let big = "x".repeat(1000);
-        for _ in 0..9000 {
-            idx.insert(20, 6, &big); // each rewrite orphans 1000 bytes -> triggers compact() past 8 MB
+        for i in 0..9000 {
+            idx.insert(20, 6, &format!("{big}{}", i % 2)); // each rename orphans 1000 bytes -> triggers compact() past 8 MB
         }
         assert!(idx.arena.len() < 4 << 20, "arena was not compacted: {}", idx.arena.len());
-        assert_eq!(idx.get(20).unwrap().1, big);
+        assert_eq!(idx.get(20).unwrap().1, format!("{big}1"));
         assert_eq!(full_path(&idx, 'C', 12), "C:\\Users\\Docs\\hosts");
+    }
+
+    #[test]
+    fn a_name_told_again_is_not_stored_again() {
+        let mut idx = sample();
+        idx.insert(20, 6, "new.txt");
+        let (len, arena, garbage) = (idx.len(), idx.arena.len(), idx.garbage);
+        idx.insert(20, 0, "new.txt"); // moved without a new name
+        assert_eq!((idx.len(), idx.arena.len(), idx.garbage), (len, arena, garbage));
+        assert_eq!(idx.get(20), Some((0, "new.txt")));
+        idx.insert(20, 0, "New.txt"); // another case is another name
+        assert_eq!(idx.get(20), Some((0, "New.txt")));
     }
 
     #[test]

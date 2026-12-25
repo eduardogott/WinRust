@@ -1,5 +1,5 @@
 //! Cached readers/writers backed by %ProgramData%\WinRust files; a change is seen within a second (`stale`).
-use super::{data_dir, data_file, storage::{read_file_in, write_file_in}};
+use super::{data_file, storage::{dir, read_file_in, write_file_in}};
 use std::{
     io,
     path::Path,
@@ -46,7 +46,7 @@ impl Folder {
 pub(super) fn stale(at: u64) -> bool {
     static DATA: Folder = Folder::new();
     DATA.stale(at, now_ms(), || {
-        let t = data_dir().and_then(|d| d.metadata().ok()?.modified().ok()?.duration_since(std::time::UNIX_EPOCH).ok());
+        let t = dir().metadata().ok().and_then(|m| m.modified().ok()?.duration_since(std::time::UNIX_EPOCH).ok());
         t.map_or(0, |d| d.as_nanos() as u64)
     })
 }
@@ -86,7 +86,7 @@ impl Flag {
         self.val.load(Relaxed) == 1
     }
     pub(super) fn get(&self, default: impl FnOnce() -> bool) -> bool {
-        self.get_in(data_dir().as_deref(), default)
+        self.get_in(Some(dir()), default)
     }
     pub(super) fn set_in(&self, dir: Option<&Path>, on: bool) -> io::Result<()> {
         write_file_in(dir, self.file, if on { "1" } else { "0" })?;
@@ -95,7 +95,7 @@ impl Flag {
         Ok(())
     }
     pub(super) fn set(&self, on: bool) -> io::Result<()> {
-        self.set_in(data_dir().as_deref(), on)
+        self.set_in(Some(dir()), on)
     }
     pub(super) fn invalidate(&self) {
         self.val.store(u8::MAX, Relaxed);
@@ -129,7 +129,7 @@ impl CachedU8 {
         self.val.load(Relaxed)
     }
     pub(super) fn get(&self, parse: impl FnOnce(Option<String>) -> u8) -> u8 {
-        self.get_in(data_dir().as_deref(), parse)
+        self.get_in(Some(dir()), parse)
     }
     pub(super) fn set_in(&self, dir: Option<&Path>, val: u8, text: &str) -> io::Result<()> {
         write_file_in(dir, self.file, text)?;
@@ -138,7 +138,7 @@ impl CachedU8 {
         Ok(())
     }
     pub(super) fn set(&self, val: u8, text: &str) -> io::Result<()> {
-        self.set_in(data_dir().as_deref(), val, text)
+        self.set_in(Some(dir()), val, text)
     }
     pub(super) fn invalidate(&self) {
         self.at.store(0, Relaxed);
@@ -165,7 +165,7 @@ impl<T: Clone> Cached<T> {
         slot.clone()
     }
     pub(super) fn get(&self, parse: impl FnOnce(Option<&str>) -> T) -> T {
-        self.get_in(data_dir().as_deref(), parse)
+        self.get_in(Some(dir()), parse)
     }
     pub(super) fn store(&self, val: T) {
         *self.val.lock().unwrap_or_else(|e| e.into_inner()) = val;

@@ -201,7 +201,7 @@ pub(super) fn clock_w() -> i32 {
     if second::hides().clock {
         return 0;
     }
-    clock_width_for(mac_dock())
+    second::main_clock(mac_dock())
 }
 
 // Secondary bars always paint the two-line clock, even if the primary uses the dock.

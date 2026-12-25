@@ -34,6 +34,16 @@ impl<R: Read> Bits<R> {
         Ok(())
     }
     fn refill(&mut self) -> io::Result<()> {
+        // nearly always 8 bytes are waiting: every whole byte that fits is taken in one step
+        if self.n <= 56 && self.len - self.pos >= 8 {
+            let v = u64::from_le_bytes(self.buf[self.pos..self.pos + 8].try_into().unwrap());
+            let k = (64 - self.n) / 8; // 1..=8 bytes
+            // no bits of a byte that is not taken: `bytes` goes on from `pos`
+            self.acc |= (v & (u64::MAX >> (64 - 8 * k))) << self.n;
+            self.pos += k as usize;
+            self.n += 8 * k;
+            return Ok(());
+        }
         while self.n <= 56 {
             self.fill_buf()?;
             if self.pos == self.len {

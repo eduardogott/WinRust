@@ -37,6 +37,7 @@ impl Cache {
 
 thread_local! {
     static WIDTH: RefCell<Cache> = RefCell::new(Cache::default());
+    static MAIN: RefCell<Cache> = RefCell::new(Cache::default()); // the main bar's own: another monitor's scale must not push it out
 }
 
 unsafe fn font_id(f: HFONT) -> Option<FontId> {
@@ -47,13 +48,31 @@ unsafe fn font_id(f: HFONT) -> Option<FontId> {
 
 /// `clock_width_for(false)` at the scale in effect: the two-line clock in the bar's fonts, measured as that does it.
 pub(super) fn clock_cell() -> i32 {
+    cell_in(&WIDTH)
+}
+
+/// `clock_width_for(dock)` for the main bar, which asks on every pointer move and frame too: the two-line clock, or the
+/// dock's one line in its text font.
+pub(crate) fn main_clock(dock: bool) -> i32 {
+    if !dock {
+        return cell_in(&MAIN);
+    }
+    unsafe {
+        let [f_txt, ..] = bar_fonts();
+        let Some(id) = font_id(f_txt) else { return clock_width_for(true) };
+        let key = Key { scale: SCALE.get().to_bits(), fonts: [id, id], texts: (mac::clock_line(), String::new()) };
+        MAIN.with_borrow_mut(|c| c.width(key, |_| clock_width_for(true)))
+    }
+}
+
+fn cell_in(slot: &'static std::thread::LocalKey<RefCell<Cache>>) -> i32 {
     unsafe {
         let [_, f_small, _, f_bold] = bar_fonts();
         let (Some(bold), Some(small)) = (font_id(f_bold), font_id(f_small)) else {
             return clock_width_for(false); // a font that cannot be read: no key, measured as before
         };
         let key = Key { scale: SCALE.get().to_bits(), fonts: [bold, small], texts: clock_texts() };
-        WIDTH.with_borrow_mut(|c| {
+        slot.with_borrow_mut(|c| {
             c.width(key, |k| {
                 let dc = CreateCompatibleDC(null_mut());
                 let w = clock_cell_w(text_size(dc, f_bold, &k.texts.0).0, text_size(dc, f_small, &k.texts.1).0);
@@ -67,4 +86,5 @@ pub(super) fn clock_cell() -> i32 {
 /// Forgets the width (the size, the theme or the monitor's DPI changed), as `clear_icons` forgets the icons.
 pub(super) fn forget() {
     WIDTH.with_borrow_mut(|c| c.0 = None);
+    MAIN.with_borrow_mut(|c| c.0 = None);
 }

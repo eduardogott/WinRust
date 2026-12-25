@@ -51,12 +51,19 @@ pub(crate) fn hibernate_glyph() -> &'static str {
     "\u{E823}"
 }
 
+static SHOWN: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0xFF); // 0 no, 1 yes, 0xFF not read yet
+
+/// Looked up once: the layout asks on every pointer move over the bar.
 pub(crate) fn power_shown() -> bool {
-    !power_off_marker().exists()
+    if SHOWN.load(Relaxed) == 0xFF {
+        SHOWN.store(!power_off_marker().exists() as u8, Relaxed);
+    }
+    SHOWN.load(Relaxed) == 1
 }
 
 pub(crate) fn set_power_shown(on: bool) {
     let _ = if on { std::fs::remove_file(power_off_marker()) } else { std::fs::write(power_off_marker(), "1") };
+    SHOWN.store(0xFF, Relaxed); // read again: a write that failed changes nothing
 }
 
 /// The question that comes before a power action; `p` is the Start flyout's power index: 0 lock, 1 sleep, 2 restart,

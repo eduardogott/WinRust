@@ -11,6 +11,49 @@ pub(super) struct Area {
     pub(super) bottom: i32,
 }
 
+/// The part of a screen copy (`px`: `cw` x `ch` BGRA pixels) from (`ox`, `oy`) as `lw` x `lh` RGBA pixels, each the average of
+/// `f` x `f` of the copy's; black where it runs off the copy.
+pub(super) fn backdrop(px: &[u32], (cw, ch): (i32, i32), (ox, oy): (i32, i32), (lw, lh): (i32, i32), f: i32) -> Vec<u8> {
+    let mut bg = [0u8, 0, 0, 255].repeat((lw * lh) as usize);
+    if f == 1 {
+        // pixel for pixel, as nearly always: whole rows
+        let (x0, x1) = ((-ox).clamp(0, lw), (cw - ox).clamp(0, lw));
+        if x0 < x1 {
+            for y in (-oy).clamp(0, lh)..(ch - oy).clamp(0, lh) {
+                let at = |x: i32| ((oy + y) * cw + ox + x) as usize;
+                let out = &mut bg[((y * lw + x0) * 4) as usize..((y * lw + x1) * 4) as usize];
+                for (o, p) in out.chunks_exact_mut(4).zip(&px[at(x0)..at(x1)]) {
+                    o.copy_from_slice(&[(p >> 16) as u8, (p >> 8) as u8, *p as u8, 255]);
+                }
+            }
+        }
+        return bg;
+    }
+    averaged(px, (cw, ch), (ox, oy), (lw, lh), f, &mut bg);
+    bg
+}
+
+fn averaged(px: &[u32], (cw, ch): (i32, i32), (ox, oy): (i32, i32), (lw, lh): (i32, i32), f: i32, bg: &mut [u8]) {
+    for ly in 0..lh {
+        for lx in 0..lw {
+            let (mut r, mut g, mut b, mut n) = (0u32, 0u32, 0u32, 0u32);
+            for sy in (0..f).map(|dy| oy + ly * f + dy).filter(|y| (0..ch).contains(y)) {
+                for sx in (0..f).map(|dx| ox + lx * f + dx).filter(|x| (0..cw).contains(x)) {
+                    let p = px[(sy * cw + sx) as usize];
+                    r += p >> 16 & 255;
+                    g += p >> 8 & 255;
+                    b += p & 255;
+                    n += 1;
+                }
+            }
+            if n > 0 {
+                let o = ((ly * lw + lx) * 4) as usize;
+                bg[o..o + 3].copy_from_slice(&[(r / n) as u8, (g / n) as u8, (b / n) as u8]);
+            }
+        }
+    }
+}
+
 thread_local! {
     pub(super) static CACHE: RefCell<HashMap<isize, Cache>> = RefCell::new(HashMap::new());
 }
@@ -222,3 +265,21 @@ pub(super) fn cut(px: &mut [u32], w: i32, h: i32, radius: i32) -> Vec<(i32, i32)
     spans
 }
 
+#[cfg(test)]
+mod backdrop_tests {
+    use super::*;
+
+    /// The rows copied whole give what averaging one pixel gives, also where the scene runs off the screen copy.
+    #[test]
+    fn whole_rows_equal_the_average_of_one_pixel() {
+        let px: Vec<u32> = (0..50 * 40u32).map(|i| i.wrapping_mul(0x9E37_79B1)).collect();
+        for ox in -30..60 {
+            for oy in -30..50 {
+                let mut want = [0u8, 0, 0, 255].repeat(20 * 15);
+                averaged(&px, (50, 40), (ox, oy), (20, 15), 1, &mut want);
+                assert!(backdrop(&px, (50, 40), (ox, oy), (20, 15), 1) == want, "{ox},{oy}");
+            }
+        }
+        assert_eq!(backdrop(&[0x0010_2030, 0x0030_4050, 0, 0], (2, 1), (0, 0), (1, 1), 2), [0x20, 0x30, 0x40, 255]);
+    }
+}

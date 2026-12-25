@@ -1,12 +1,12 @@
 //! Enumeration runs off the dialog thread. The list asks only for rows it paints.
 use std::{fs, io, os::windows::fs::MetadataExt, path::{Path, PathBuf}, sync::{Arc, atomic::{AtomicUsize, Ordering::Relaxed}, mpsc}};
-use windows_sys::Win32::{Storage::FileSystem::{FILE_ATTRIBUTE_HIDDEN, FILE_ATTRIBUTE_SYSTEM}, UI::{Shell::StrCmpLogicalW, WindowsAndMessaging::PostMessageW}};
+use windows_sys::Win32::{Storage::FileSystem::{FILE_ATTRIBUTE_HIDDEN, FILE_ATTRIBUTE_SYSTEM}, UI::WindowsAndMessaging::PostMessageW};
+use winrust_common::files::name_key;
 
 pub struct Row {
     pub name: String,
     pub dir: bool,
     pub size: u64,
-    wide: Vec<u16>,
 }
 
 pub fn filters(input: &str) -> Vec<(&str, &str)> {
@@ -36,10 +36,9 @@ fn scan(path: &Path, stale: impl Fn() -> bool) -> io::Result<Vec<Row>> {
         let Ok(m) = entry.metadata() else { continue };
         if m.file_attributes() & (FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM) != 0 { continue; }
         let Ok(name) = entry.file_name().into_string() else { continue };
-        let wide = name.encode_utf16().chain(Some(0)).collect();
-        rows.push(Row { name, wide, dir: m.file_attributes() & 16 != 0, size: m.len() });
+        rows.push(Row { name, dir: m.file_attributes() & 16 != 0, size: m.len() });
     }
-    rows.sort_unstable_by(|a,b| b.dir.cmp(&a.dir).then_with(|| unsafe { StrCmpLogicalW(a.wide.as_ptr(), b.wide.as_ptr()) }.cmp(&0)));
+    rows.sort_by_cached_key(|r| (!r.dir, name_key(&r.name))); // the file window's order; `name_key` tells why not StrCmpLogicalW
     Ok(rows)
 }
 

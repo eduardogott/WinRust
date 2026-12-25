@@ -108,7 +108,7 @@ pub fn clean_dir(dir: &Path, min_age: Duration) -> (u64, u32) {
 pub fn dir_bytes(dir: &Path, min_age: Duration) -> u64 {
     let Ok(rd) = fs::read_dir(dir) else { return 0 };
     rd.flatten()
-        .filter_map(|e| Some((e.path(), fs::symlink_metadata(e.path()).ok()?)))
+        .filter_map(|e| Some((e.path(), e.metadata().ok()?))) // from the folder's listing: no file is opened
         .filter(|(_, m)| !reparse(m))
         .map(|(p, m)| if m.is_dir() { dir_bytes(&p, min_age) } else if old_enough(&m, min_age) { m.len() } else { 0 })
         .sum()

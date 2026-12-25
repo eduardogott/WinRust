@@ -18,8 +18,8 @@ pub(crate) fn open_volume(drive: char) -> Result<HANDLE, String> {
 }
 
 /// Calls f(frn, parent frn, reason, name) for each USN_RECORD_V2 in an ioctl reply (first 8 bytes = next cursor).
-pub(crate) fn records(b: &[u8], mut f: impl FnMut(u64, u64, u32, String)) {
-    let mut off = 8;
+pub(crate) fn records(b: &[u8], mut f: impl FnMut(u64, u64, u32, &str)) {
+    let (mut off, mut name) = (8, String::new());
     while off + 60 <= b.len() {
         let r = &b[off..];
         let len = u32::from_le_bytes(r[0..4].try_into().unwrap()) as usize;
@@ -35,8 +35,10 @@ pub(crate) fn records(b: &[u8], mut f: impl FnMut(u64, u64, u32, String)) {
             off += len;
             continue;
         }
-        let name: Vec<u16> = r[noff..noff + nlen].as_chunks::<2>().0.iter().map(|c| u16::from_le_bytes([c[0], c[1]])).collect();
-        f(frn, parent, reason, String::from_utf16_lossy(&name));
+        let units = r[noff..noff + nlen].as_chunks::<2>().0.iter().map(|c| u16::from_le_bytes(*c));
+        name.clear(); // one String for all: a full scan has a record per file
+        name.extend(char::decode_utf16(units).map(|c| c.unwrap_or(char::REPLACEMENT_CHARACTER)));
+        f(frn, parent, reason, &name);
         off += len;
     }
 }
@@ -69,7 +71,7 @@ pub(crate) fn scan(h: HANDLE) -> Result<Index, String> {
         let b = &buf[..n as usize];
         med.StartFileReferenceNumber = u64::from_le_bytes(b[..8].try_into().unwrap());
         records(b, |frn, parent, _, name| {
-            idx.insert(frn, parent, &name);
+            idx.insert(frn, parent, name);
         });
     }
 }
@@ -143,7 +145,7 @@ pub(crate) fn tail(drive: char, sh: &Mutex<Shared>) {
                 if reason & USN_REASON_FILE_DELETE != 0 {
                     g.idx.remove(frn);
                 } else {
-                    g.idx.insert(frn, parent, &name);
+                    g.idx.insert(frn, parent, name);
                 }
             });
         }
