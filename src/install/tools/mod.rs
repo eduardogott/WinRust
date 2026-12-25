@@ -1,4 +1,4 @@
-//! wiztree, photoview, rust-settings, debloat, purge: small stand-alone tools, one exe each in its own Program Files folder.
+//! wiztree, photoview, rust-settings, rust-shortcuts, the rust-* tools, debloat, purge: small stand-alone tools, one exe each in its own Program Files folder.
 use crate::*;
 
 mod apps;
@@ -76,6 +76,15 @@ pub(crate) fn st_dir() -> PathBuf {
 
 pub(crate) fn ks_dir() -> PathBuf {
     program_files().join("rust-shortcuts")
+}
+
+/// The folder of a small tool that is named like its plugin (rust-network, rust-apps, rust-startup, rust-color).
+pub(crate) fn small_dir(name: &str) -> PathBuf {
+    program_files().join(name)
+}
+
+pub(crate) fn small_installed(name: &str) -> bool {
+    small_dir(name).join(format!("{name}.exe")).is_file()
 }
 
 pub(crate) fn pu_dir() -> PathBuf {

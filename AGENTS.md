@@ -47,7 +47,7 @@ start the installer through `explorer.exe` (details in `docs/agents/gotchas.md`)
 
 | Path | What |
 |---|---|
-| `src/main.rs` | the `PLUGINS` table and shared state |
+| `src/plugins.rs`, `src/main.rs` | the `PLUGINS` table; shared state and the entry point |
 | `src/install/` | what each plugin changes and how it is undone, a file per plugin |
 | `src/cli.rs`, `src/ui.rs`, `src/update/` | command line, window (`ui/desk.rs` draws the desktop of components, `ui/layout.rs` places them), self update |
 | `common/` | `winrust-common`: `t!`/`tf!` translations, style, registry, services, processes, MFT. Look here before writing a helper |

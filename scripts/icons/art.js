@@ -5,7 +5,8 @@
     "regedit": "#0EA5E9", "events": "#F59E0B", "devices": "#6366F1", "disks": "#14B8A6",
     "player": "#EC4899", "notify": "#F97316", "reshell": "#3B82F6", "chrome-rs": "#EF4444",
     "debloat": "#22C55E", "oxid-settings": "#F97316", "purge": "#E11D48", "rs-du": "#06B6D4",
-    "rs-shell": "#8B5CF6", "rtaskmgr": "#10B981", "rust-search": "#3B82F6"
+    "rs-shell": "#8B5CF6", "rtaskmgr": "#10B981", "rust-search": "#3B82F6",
+    "network": "#0891B2", "apps": "#F43F5E", "startup": "#84CC16", "color": "#D946EF"
   };
   function hexToRgb(h) {
     const n = parseInt(h.slice(1), 16);
@@ -253,6 +254,27 @@
         <circle cx="25" cy="23" r="4.8" fill="url(#a2_${u})"/>
         <circle cx="40" cy="32" r="4.8" fill="url(#a2_${u})"/>
         <circle cx="28" cy="41" r="4.8" fill="url(#a2_${u})"/>`;
+      case "network": return `
+        <circle cx="32" cy="32" r="24" fill="url(#a1_${u})" stroke="{{rim}}" stroke-width="1.3"/>
+        <ellipse cx="32" cy="32" rx="10" ry="24" fill="none" stroke="{{acc}}" stroke-opacity="0.5" stroke-width="2.4"/>
+        <path d="M8 32h48M11.5 20.5h41M11.5 43.5h41" fill="none" stroke="{{acc}}" stroke-opacity="0.5" stroke-width="2.4"/>
+        <path d="M19 40l9-12 8 7 10-14" fill="none" stroke="url(#a2u_${u})" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="46" cy="21" r="5" fill="url(#a2_${u})"/>`;
+      case "apps": return `
+        <rect x="8" y="8" width="21" height="21" rx="5" fill="url(#a1_${u})" stroke="{{rim}}" stroke-width="1.2"/>
+        <rect x="8" y="35" width="21" height="21" rx="5" fill="url(#a1_${u})" stroke="{{rim}}" stroke-width="1.2"/>
+        <rect x="35" y="8" width="21" height="21" rx="5" fill="url(#a1_${u})" stroke="{{rim}}" stroke-width="1.2"/>
+        <circle cx="44" cy="44" r="13.5" fill="url(#a2_${u})"/>
+        <path d="M39 39l10 10M49 39l-10 10" stroke="{{onAcc}}" stroke-width="3.6" stroke-linecap="round"/>`;
+      case "startup": return `
+        <circle cx="32" cy="32" r="24" fill="url(#a1_${u})" stroke="{{rim}}" stroke-width="1.3"/>
+        <path d="M42 21.5a14.5 14.5 0 1 1-20 0" fill="none" stroke="url(#a2u_${u})" stroke-width="5" stroke-linecap="round"/>
+        <path d="M32 14v16" stroke="url(#a2u_${u})" stroke-width="5" stroke-linecap="round"/>
+        <path d="M30 13h4v18h-4Z" fill="url(#a2_${u})"/>`;
+      case "color": return `
+        <path d="M37 19l8 8-22 22-9 3 1-11 22-22Z" fill="url(#a1_${u})" stroke="{{rim}}" stroke-width="1.6" stroke-linejoin="round"/>
+        <path d="M27 33l9 3-13 13-9 3 1-7 12-12Z" fill="url(#a2_${u})"/>
+        <path d="M43 9.5a7.8 7.8 0 0 1 11.5 11.5l-6 6 1.5 1.5-3.5 3.5-14.5-14.5 3.5-3.5 1.5 1.5 6-6Z" fill="url(#a2_${u})"/>`;
       case "purge": return `
         <rect x="15" y="17" width="34" height="39" rx="6.5" fill="url(#a1_${u})" stroke="{{rim}}" stroke-width="1.2"/>
         <rect x="11" y="12" width="42" height="7" rx="3.5" fill="url(#a2_${u})"/>
@@ -360,6 +382,25 @@
         <rect x="21" y="18.5" width="9" height="9" fill="url(#c1_${u})"/>
         <rect x="36" y="27.5" width="9" height="9" fill="url(#c1_${u})"/>
         <rect x="24" y="36.5" width="9" height="9" fill="url(#c1_${u})"/>`);
+      case "network": return wrapC(u, `
+        <polygon points="22,8 42,8 56,22 56,42 42,56 22,56 8,42 8,22" fill="{{paper}}" stroke="{{rim}}" stroke-width="1.3"/>
+        <path d="M8 32h48M32 8v48M10 21h44M10 43h44" fill="none" stroke="{{acc}}" stroke-opacity="0.45" stroke-width="2.4"/>
+        <path d="M18 41l10-13 8 7 10-14" fill="none" stroke="url(#c1u_${u})" stroke-width="4.4" stroke-linejoin="miter"/>
+        <rect x="41" y="16" width="10" height="10" fill="url(#c1_${u})"/>`);
+      case "apps": return wrapC(u, `
+        <polygon points="11,8 29,8 29,29 8,29 8,11" fill="{{paper}}" stroke="{{rim}}" stroke-width="1.3"/>
+        <polygon points="8,35 29,35 29,56 11,56 8,53" fill="{{paper}}" stroke="{{rim}}" stroke-width="1.3"/>
+        <polygon points="35,8 53,8 56,11 56,29 35,29" fill="{{paper}}" stroke="{{rim}}" stroke-width="1.3"/>
+        <polygon points="35,33 56,33 57,34 57,54 54,57 35,57 33,55 33,35" fill="url(#c1_${u})"/>
+        <path d="M39.5 39.5l11 11M50.5 39.5l-11 11" stroke="{{onAcc}}" stroke-width="3.8"/>`);
+      case "startup": return wrapC(u, `
+        <polygon points="22,8 42,8 56,22 56,42 42,56 22,56 8,42 8,22" fill="{{paper}}" stroke="{{rim}}" stroke-width="1.3"/>
+        <path d="M24 20l-6 6v12l8 8h12l8-8V26l-6-6" fill="none" stroke="url(#c1u_${u})" stroke-width="5"/>
+        <rect x="29.5" y="13" width="5" height="19" fill="url(#c1_${u})"/>`);
+      case "color": return wrapC(u, `
+        <polygon points="36,18 46,28 24,50 12,52 14,40" fill="{{paper}}" stroke="{{rim}}" stroke-width="1.5"/>
+        <polygon points="26,30 38,36 24,50 12,52 14,42" fill="url(#c1_${u})"/>
+        <polygon points="46,8 56,18 49,25 52,28 48,32 32,16 36,12 39,15" fill="url(#c1_${u})"/>`);
       case "purge": return wrapC(u, `
         <polygon points="15,18 49,18 47,55 17,55" fill="{{paper}}" stroke="{{rim}}" stroke-width="1.3"/>
         <polygon points="11,12 53,12 55,15 55,19 9,19 9,15" fill="url(#c1_${u})"/>

@@ -81,6 +81,11 @@ members = [
     "plugins/rust-settings",
     "plugins/rust-shortcuts",
     "plugins/wintools",
+    "plugins/wintools/gui",
+    "plugins/rust-network",
+    "plugins/rust-apps",
+    "plugins/rust-startup",
+    "plugins/rust-color",
     "plugins/oxid-settings",
     "tools/winrust-sign",
 ]

@@ -140,6 +140,10 @@ pub fn component_label(id: &str) -> &'static str {
         "rtaskmgr-win32" => t!("Диспетчер задач", "Task Manager", ja: "タスク マネージャー", pt: "Gerenciador de Tarefas", zh: "任务管理器", es: "Administrador de tareas", de: "Task-Manager", fr: "Gestionnaire des tâches", tr: "Görev Yöneticisi", tw: "工作管理員", ko: "작업 관리자", uk: "Диспетчер завдань"),
         "rust-settings" => t!("Параметры", "Settings", ja: "設定", pt: "Configurações", zh: "设置", es: "Configuración", de: "Einstellungen", fr: "Paramètres", tr: "Ayarlar", tw: "設定", ko: "설정", uk: "Параметри"),
         "rust-shortcuts" => t!("Горячие клавиши", "Shortcuts", ja: "ショートカット", pt: "Atalhos", zh: "快捷键", es: "Atajos", de: "Tastenkürzel", fr: "Raccourcis", tr: "Kısayollar", tw: "快速鍵", ko: "단축키", uk: "Гарячі клавіші"),
+        "rust-network" => t!("Монитор сети", "Network monitor", ja: "ネットワーク モニター", pt: "Monitor de rede", zh: "网络监视器", es: "Monitor de red", de: "Netzwerkmonitor", fr: "Moniteur réseau", tr: "Ağ izleyicisi", tw: "網路監視器", ko: "네트워크 모니터", uk: "Монітор мережі"),
+        "rust-apps" => t!("Удаление программ", "App uninstaller", ja: "アプリのアンインストール", pt: "Desinstalador de apps", zh: "应用卸载器", es: "Desinstalador de apps", de: "App-Deinstaller", fr: "Désinstalleur d’apps", tr: "Uygulama kaldırıcı", tw: "應用程式解除安裝", ko: "앱 제거 도구", uk: "Видалення програм"),
+        "rust-startup" => t!("Автозагрузка", "Startup manager", ja: "スタートアップ管理", pt: "Gerenciador de inicialização", zh: "启动项管理", es: "Administrador de inicio", de: "Autostart-Manager", fr: "Gestionnaire de démarrage", tr: "Başlangıç yöneticisi", tw: "啟動項目管理", ko: "시작 프로그램 관리", uk: "Автозапуск"),
+        "rust-color" => t!("Пипетка", "Colour picker", ja: "カラー ピッカー", pt: "Seletor de cores", zh: "取色器", es: "Selector de color", de: "Farbpipette", fr: "Pipette à couleurs", tr: "Renk seçici", tw: "色彩選擇器", ko: "색 선택기", uk: "Піпетка"),
         "photoview" => t!("Просмотр фото", "Photo viewer", ja: "フォト ビューアー", pt: "Visualizador de fotos", zh: "图片查看器", es: "Visor de fotos", de: "Fotoanzeige", fr: "Visionneuse photo", tr: "Fotoğraf görüntüleyici", tw: "相片檢視器", ko: "사진 뷰어", uk: "Перегляд фото"),
         "wiztree" => t!("Анализ диска", "Disk analysis", ja: "ディスク分析", pt: "Análise de disco", zh: "磁盘分析", es: "Análisis de disco", de: "Datenträgeranalyse", fr: "Analyse de disque", tr: "Disk analizi", tw: "磁碟分析", ko: "디스크 분석", uk: "Аналіз диска"),
         "wintools" => t!("Блокнот, Калькулятор и др.", "Notepad, Calculator & co.", ja: "メモ帳、電卓など", pt: "Bloco de Notas, Calculadora e mais", zh: "记事本、计算器等", es: "Bloc de notas, Calculadora y más", de: "Editor, Rechner & Co.", fr: "Bloc-notes, Calculatrice, etc.", tr: "Not Defteri, Hesap Makinesi vb.", tw: "記事本、小算盤等", ko: "메모장, 계산기 등", uk: "Блокнот, Калькулятор та ін."),
@@ -151,7 +155,7 @@ pub fn component_label(id: &str) -> &'static str {
 
 /// Returns `(id, localized label)` for every WinRust component currently installed under `pf` (`%ProgramFiles%`).
 /// Paths must match `src/install/*.rs` (`bar_dir`, `rx_dir`, `files_dir`/`FILES_EXE`, `prog_dir`, `tm_dir`,
-/// `st_dir`, `ks_dir`, `pv_dir`, `wz_dir`, `wt_dir`, `db_dir`, `pu_dir`).
+/// `st_dir`, `ks_dir`, `small_dir`, `pv_dir`, `wz_dir`, `wt_dir`, `db_dir`, `pu_dir`).
 pub fn installed_components_in(pf: &Path) -> Vec<(&'static str, &'static str)> {
     let checks: &[(&str, &str)] = &[
         ("topbar", r"topbar\topbar.exe"),
@@ -161,6 +165,10 @@ pub fn installed_components_in(pf: &Path) -> Vec<(&'static str, &'static str)> {
         ("rtaskmgr-win32", r"rtaskmgr\rtaskmgr-win32.exe"),
         ("rust-settings", r"rust-settings\rust-settings.exe"),
         ("rust-shortcuts", r"rust-shortcuts\rust-shortcuts.exe"),
+        ("rust-network", r"rust-network\rust-network.exe"),
+        ("rust-apps", r"rust-apps\rust-apps.exe"),
+        ("rust-startup", r"rust-startup\rust-startup.exe"),
+        ("rust-color", r"rust-color\rust-color.exe"),
         ("photoview", r"photoview\photoview.exe"),
         ("wiztree", r"winrust-disk\wiztree.exe"),
         ("wintools", r"wintools\wintools.exe"),

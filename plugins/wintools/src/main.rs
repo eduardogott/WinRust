@@ -1,14 +1,10 @@
 #![windows_subsystem = "windows"]
 // wintools <notepad|calc|regedit|events|devices|disks|player|notify> [args]
 // Small replacements of the Windows accessories, one exe. Nothing of Windows is replaced or hooked.
-mod anim;
 mod calc;
 mod devices;
-mod draw;
 mod disks;
 mod events;
-mod gui;
-mod look_order;
 mod notepad;
 mod notify;
 mod player;
@@ -16,11 +12,19 @@ mod redirect;
 mod regedit;
 mod regperm;
 mod regsearch;
-mod richedit;
-mod theme;
+use winrust_gui::{anim, draw, gui, look_order, richedit, theme};
 
-/// Order = icon resource ids 1.. in app.rc.
-const TOOLS: [&str; 8] = ["notepad", "calc", "regedit", "events", "devices", "disks", "player", "notify"];
+/// (tool, Russian name, English name); the position + 1 is the icon resource id (app.rc).
+const TOOLS: [(&str, &str, &str); 8] = [
+    ("notepad", "Блокнот WinRust", "WinRust Notepad"),
+    ("calc", "Калькулятор WinRust", "WinRust Calculator"),
+    ("regedit", "Редактор реестра WinRust", "WinRust Registry Editor"),
+    ("events", "Просмотр событий WinRust", "WinRust Event Viewer"),
+    ("devices", "Диспетчер устройств WinRust", "WinRust Device Manager"),
+    ("disks", "Управление дисками WinRust", "WinRust Disk Management"),
+    ("player", "Плеер WinRust", "WinRust Player"),
+    ("notify", "Уведомления WinRust", "WinRust Notifications"),
+];
 
 fn main() {
     let mut args = std::env::args_os().skip(1);
@@ -41,7 +45,8 @@ fn main() {
     } else {
         tool
     };
-    if let Some(i) = TOOLS.iter().position(|&t| t == tool) {
+    if let Some(i) = TOOLS.iter().position(|t| t.0 == tool) {
+        let _ = gui::PROGRAMS.set(&TOOLS);
         gui::ICON.store(i + 1, std::sync::atomic::Ordering::Relaxed);
         // separate taskbar buttons, each with its own icon
         unsafe { windows_sys::Win32::UI::Shell::SetCurrentProcessExplicitAppUserModelID(gui::w(&format!("WinRust.{tool}")).as_ptr()) };

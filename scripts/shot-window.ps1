@@ -1,8 +1,8 @@
 # Starts a built program, saves a PNG of its window and closes the process it started. For looking at a UI change.
-# Only for programs with an ordinary window (rust-settings, rust-explorer, wintools, photoview, wiztree).
+# Only for programs with an ordinary window (rust-settings, rust-explorer, wintools, photoview, wiztree and the small rust-* tools).
 # Never topbar or the installer: they change the desktop or need admin rights.
 #   shot-window.ps1 rust-settings out.png [arguments...]
-param([Parameter(Mandatory)][ValidateSet('rust-settings', 'rust-explorer', 'wintools', 'photoview', 'wiztree')][string]$Name,
+param([Parameter(Mandatory)][ValidateSet('rust-settings', 'rust-explorer', 'wintools', 'photoview', 'wiztree', 'rust-network', 'rust-apps', 'rust-startup', 'rust-color')][string]$Name,
     [Parameter(Mandatory)][string]$Png, [Parameter(ValueFromRemainingArguments)][string[]]$Rest)
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot)

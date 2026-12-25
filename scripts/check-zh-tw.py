@@ -41,11 +41,11 @@ def check():
     # (start marker, end marker, index of English string per row)
     groups = {
         'plugins/topbar/src/emoji.rs': ('const CATS:', '\n];', 1),
-        'src/main.rs': ('const PLUGINS:', '\n];', 1),
+        'src/plugins.rs': ('const PLUGINS:', '\n];', 1),
         'common/src/style/glass.rs': ('pub const START_LINKS:', '\n];', 2),
         'plugins/rust-search/src/run.rs': ('pub const KNOWN:', '\n];', 2),
         'plugins/oxid-settings/src/accent.rs': ('const ACCENTS:', '\n];', 1),
-        'plugins/wintools/src/gui/mod.rs': ('const TOOLS:', '\n];', 2),
+        'plugins/wintools/src/main.rs': ('const TOOLS:', '\n];', 2),
         'src/install/wintools_links.rs': ('pub(crate) const WT_LINKS:', '\n];', 1),
     }
     for name, (start, end, index) in groups.items():

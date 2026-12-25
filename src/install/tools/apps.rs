@@ -43,6 +43,35 @@ pub(crate) fn ks_uninstall() -> Result<(), String> {
     Ok(())
 }
 
+/// The Start menu name of a small tool.
+fn small_lnk(name: &str) -> &'static str {
+    match name {
+        "rust-network" => "WinRust Network",
+        "rust-apps" => "WinRust Uninstaller",
+        "rust-startup" => "WinRust Startup",
+        _ => "WinRust Color Picker",
+    }
+}
+
+pub(crate) fn small_install(name: &str) -> Result<(), String> {
+    tool_install(&format!("{name}.exe"), &small_dir(name), Some(small_lnk(name)))
+}
+
+/// Takes back what the tool itself left in Windows (its firewall blocks, its autostart entry), then the tool.
+pub(crate) fn small_uninstall(name: &str) -> Result<(), String> {
+    let exe = small_dir(name).join(format!("{name}.exe"));
+    match name {
+        // without the tool nobody would know why a program is offline: a failure keeps it, so it can be repeated
+        "rust-network" if exe.is_file() => out(&exe.display().to_string(), &["--unblock-all"]).map(|_| ())?,
+        "rust-startup" | "rust-color" => {
+            let _ = run("reg", &["delete", r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run", "/v", if name == "rust-startup" { "WinRustStartup" } else { "WinRustColor" }, "/f"]);
+        }
+        _ => {}
+    }
+    tool_remove(&format!("{name}.exe"), &small_dir(name), Some(small_lnk(name)));
+    Ok(())
+}
+
 /// rust-explorer as a plain file manager next to the Windows taskbar (#196): nothing replaced, no topbar needed.
 /// The copy has its own name: installing or removing it must not end the rust-explorer that is the shell.
 pub(crate) fn files_dir() -> PathBuf {

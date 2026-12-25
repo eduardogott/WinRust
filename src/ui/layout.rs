@@ -12,17 +12,21 @@ const _: () = assert!(SAY_T < BAR_T && BAR_T < DESK_H);
 /// A component's window on the desktop: left, top, right, bottom. None = the taskbar (topbar), or a component nobody placed.
 pub(crate) fn place(name: &str) -> Option<[f32; 4]> {
     let (l, t, w, h) = match name {
-        "rust-settings" => (20.0, 20.0, 190.0, 130.0),
-        "rust-shortcuts" => (20.0, 164.0, 190.0, 126.0),
-        "wintools" => (20.0, 304.0, 190.0, 140.0),
-        "rust-explorer" => (226.0, 20.0, 262.0, 190.0),
-        "rust-explorer-app" => (226.0, 224.0, 172.0, 140.0),
-        "rust-search" => (414.0, 224.0, 200.0, 156.0),
-        "rtaskmgr-win32" => (504.0, 20.0, 210.0, 190.0),
-        "photoview" => (730.0, 20.0, 230.0, 160.0),
-        "wiztree" => (630.0, 224.0, 180.0, 156.0),
-        "debloat" => (826.0, 194.0, 134.0, 122.0),
-        "purge" => (826.0, 330.0, 134.0, 118.0),
+        "rust-settings" => (16.0, 18.0, 148.0, 130.0),
+        "rust-explorer" => (178.0, 18.0, 284.0, 200.0),
+        "rtaskmgr-win32" => (476.0, 18.0, 158.0, 136.0),
+        "rust-startup" => (648.0, 18.0, 150.0, 128.0),
+        "photoview" => (812.0, 18.0, 152.0, 136.0),
+        "rust-shortcuts" => (16.0, 162.0, 148.0, 130.0),
+        "rust-search" => (476.0, 168.0, 158.0, 138.0),
+        "rust-network" => (648.0, 160.0, 150.0, 138.0),
+        "wiztree" => (812.0, 168.0, 152.0, 130.0),
+        "wintools" => (16.0, 306.0, 148.0, 138.0),
+        "rust-explorer-app" => (178.0, 232.0, 136.0, 118.0),
+        "rust-color" => (328.0, 232.0, 134.0, 118.0),
+        "rust-apps" => (648.0, 312.0, 150.0, 132.0),
+        "debloat" => (476.0, 320.0, 158.0, 124.0),
+        "purge" => (812.0, 312.0, 152.0, 132.0),
         _ => return None,
     };
     Some([l, t, l + w, t + h])
@@ -34,7 +38,7 @@ mod tests {
 
     /// `name: ..` of every entry of the PLUGINS table.
     fn plugin_names() -> Vec<&'static str> {
-        let table = include_str!("../main.rs").split_once("const PLUGINS").unwrap().1;
+        let table = include_str!("../plugins.rs").split_once("const PLUGINS").unwrap().1;
         let names: Vec<&str> = table.lines().filter_map(|l| l.trim().strip_prefix("name: ")).map(|n| match n.split(',').next().unwrap() {
             "RUST_EXPLORER" => "rust-explorer",
             quoted => quoted.trim_matches('"'),

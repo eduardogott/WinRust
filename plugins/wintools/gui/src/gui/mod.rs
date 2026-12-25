@@ -1,4 +1,4 @@
-//! The few Win32 wrappers every tool here needs: a window, native controls, a list, a tree, dialogs.
+//! The few Win32 wrappers every tool needs: a window, native controls, a list, a tree, dialogs.
 //! Rule for callers: never hold a RefCell borrow across a call here that can pump or send messages.
 use crate::theme::{self, ui_font};
 use std::ptr::{null, null_mut};
@@ -89,17 +89,9 @@ pub fn window(class: &str, title: &str, width: i32, height: i32, proc: Proc, sty
     }
 }
 
-/// (tool, Russian name, English name); the position + 1 is the icon resource id (app.rc).
-const TOOLS: [(&str, &str, &str); 8] = [
-    ("notepad", "Блокнот WinRust", "WinRust Notepad"),
-    ("calc", "Калькулятор WinRust", "WinRust Calculator"),
-    ("regedit", "Редактор реестра WinRust", "WinRust Registry Editor"),
-    ("events", "Просмотр событий WinRust", "WinRust Event Viewer"),
-    ("devices", "Диспетчер устройств WinRust", "WinRust Device Manager"),
-    ("disks", "Управление дисками WinRust", "WinRust Disk Management"),
-    ("player", "Плеер WinRust", "WinRust Player"),
-    ("notify", "Уведомления WinRust", "WinRust Notifications"),
-];
+/// What the taskbar calls each program of the exe that uses this crate: (id, Russian name, English name); the position + 1
+/// is the icon resource id. An exe with one program leaves it empty: its own name and icon are right already.
+pub static PROGRAMS: std::sync::OnceLock<&'static [(&'static str, &'static str, &'static str)]> = std::sync::OnceLock::new();
 
 /// Sets a text property of a window's property store (PKEY_AppUserModel_* ids: 3 icon, 4 name, 5 app id).
 unsafe fn set_prop(store: &windows::Win32::UI::Shell::PropertiesSystem::IPropertyStore, pid: u32, text: &str) {
@@ -116,7 +108,7 @@ fn store(h: HWND) -> Option<windows::Win32::UI::Shell::PropertiesSystem::IProper
 /// The taskbar shows this window as its own app (AppUserModelID, name, icon), not as wintools.exe.
 fn set_identity(h: HWND) {
     let id = ICON.load(std::sync::atomic::Ordering::Relaxed);
-    let Some(&(tool, ru, en)) = TOOLS.get(id.wrapping_sub(1)) else { return };
+    let Some(&(tool, ru, en)) = PROGRAMS.get().and_then(|p| p.get(id.wrapping_sub(1))) else { return };
     let name = winrust_common::tables::extra(en, winrust_common::t!(ru, en));
     if let Some(s) = store(h) {
         unsafe {

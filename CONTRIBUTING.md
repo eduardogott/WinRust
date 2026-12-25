@@ -69,7 +69,7 @@ The documented integration steps are:
 1. Add a crate under `plugins/<name>` and register it in the root `Cargo.toml` workspace members.
 2. Add the executable to `payload.txt`.
 3. Add `src/install/<name>.rs` with the installation and uninstallation logic, and register the module in `src/install/mod.rs`.
-4. Add the plugin to the `PLUGINS` table in `src/main.rs`.
+4. Add the plugin to the `PLUGINS` table in `src/plugins.rs`.
 
 Save any existing Windows values before changing them so they can be restored when the plugin is removed.
 

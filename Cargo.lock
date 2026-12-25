@@ -2543,6 +2543,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "rust-apps"
+version = "0.1.0"
+dependencies = [
+ "embed-resource",
+ "windows-sys 0.61.2",
+ "winrust-common",
+ "winrust-gui",
+]
+
+[[package]]
+name = "rust-color"
+version = "0.1.0"
+dependencies = [
+ "embed-resource",
+ "windows-sys 0.61.2",
+ "winrust-common",
+ "winrust-gui",
+]
+
+[[package]]
 name = "rust-explorer"
 version = "0.1.0"
 dependencies = [
@@ -2584,6 +2604,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "rust-network"
+version = "0.1.0"
+dependencies = [
+ "embed-resource",
+ "windows-sys 0.61.2",
+ "winrust-common",
+ "winrust-gui",
+]
+
+[[package]]
 name = "rust-settings"
 version = "0.1.0"
 dependencies = [
@@ -2601,6 +2631,16 @@ dependencies = [
  "embed-resource",
  "windows-sys 0.61.2",
  "winrust-common",
+]
+
+[[package]]
+name = "rust-startup"
+version = "0.1.0"
+dependencies = [
+ "embed-resource",
+ "windows-sys 0.61.2",
+ "winrust-common",
+ "winrust-gui",
 ]
 
 [[package]]
@@ -4014,6 +4054,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "winrust-gui"
+version = "0.1.0"
+dependencies = [
+ "windows",
+ "windows-sys 0.61.2",
+ "winrust-common",
+ "winrust-picker",
+]
+
+[[package]]
 name = "winrust-picker"
 version = "0.1.0"
 dependencies = [
@@ -4037,7 +4087,7 @@ dependencies = [
  "windows",
  "windows-sys 0.61.2",
  "winrust-common",
- "winrust-picker",
+ "winrust-gui",
 ]
 
 [[package]]

@@ -15,7 +15,7 @@ pub(super) fn targets(name: &str) -> Vec<PathBuf> {
         "rs-wallpaper.exe" => vec![st_dir().join(name)],
         "wintools.exe" => vec![wt_dir().join(name)],
         "wiztree.exe" => vec![wz_dir().join(name)], // never Program Files\wiztree: that path is also the real WizTree.exe (#410)
-        "photoview.exe" | "rust-settings.exe" | "rust-shortcuts.exe" | "purge.exe" => vec![pf.join(name.trim_end_matches(".exe")).join(name)],
+        "photoview.exe" | "rust-settings.exe" | "rust-shortcuts.exe" | "purge.exe" | "rust-network.exe" | "rust-apps.exe" | "rust-startup.exe" | "rust-color.exe" => vec![pf.join(name.trim_end_matches(".exe")).join(name)],
         _ => vec![],
     }
 }
@@ -32,6 +32,10 @@ pub(super) fn plugin_files(plugin: &str) -> Vec<(&'static str, PathBuf)> {
         "photoview" => vec![("photoview.exe", pv_dir().join("photoview.exe"))],
         "rust-settings" => vec![("rust-settings.exe", st_dir().join("rust-settings.exe")), ("rs-wallpaper.exe", st_dir().join("rs-wallpaper.exe"))],
         "rust-shortcuts" => vec![("rust-shortcuts.exe", ks_dir().join("rust-shortcuts.exe"))],
+        "rust-network" => vec![("rust-network.exe", small_dir(plugin).join("rust-network.exe"))],
+        "rust-apps" => vec![("rust-apps.exe", small_dir(plugin).join("rust-apps.exe"))],
+        "rust-startup" => vec![("rust-startup.exe", small_dir(plugin).join("rust-startup.exe"))],
+        "rust-color" => vec![("rust-color.exe", small_dir(plugin).join("rust-color.exe"))],
         _ => vec![],
     }
 }
