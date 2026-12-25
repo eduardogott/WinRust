@@ -6,6 +6,7 @@ use super::input::*;
 use super::paint_view::paint;
 
 unsafe fn pin_selection(hw: HWND) {
+    label::commit(hw);
     // Leave focused text fields, modal dialogs and in-progress gestures alone.
     if GetFocus() == hw && ST.with_borrow(|slot| slot.as_ref().is_some_and(|s| {
         can_pin(s.sel.is_some(), s.video, s.drag.is_some() || s.active_stroke.is_some())
@@ -17,6 +18,9 @@ unsafe fn pin_selection(hw: HWND) {
 pub(super) unsafe extern "system" fn proc(hw: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
     if msg != WM_DESTROY && scroll::active() {
         return scroll::dispatch(hw, msg, wp, lp);
+    }
+    if let Some(r) = label::message(hw, msg, wp, lp) {
+        return r;
     }
     match msg {
         modes::CYCLE => {
@@ -105,6 +109,9 @@ pub(super) unsafe extern "system" fn proc(hw: HWND, msg: u32, wp: WPARAM, lp: LP
             let ctrl = GetKeyState(VK_CONTROL as i32) < 0;
             let shift = GetKeyState(VK_SHIFT as i32) < 0;
             let alt = GetKeyState(VK_MENU as i32) < 0;
+            if label::key(hw, wp as u16, ctrl, shift, alt) {
+                return 0;
+            }
             let (video, selected) = ST.with_borrow(|slot| slot.as_ref().map_or((false, false), |s| (s.video, s.sel.is_some())));
             if wp == VK_ESCAPE as usize {
                 if selected {
@@ -133,6 +140,7 @@ pub(super) unsafe extern "system" fn proc(hw: HWND, msg: u32, wp: WPARAM, lp: LP
         WM_DESTROY => {
             modes::listen(null_mut(), 0);
             scroll::clear();
+            label::reset();
             KillTimer(hw, ANIM_TIMER);
             PostQuitMessage(0);
             0

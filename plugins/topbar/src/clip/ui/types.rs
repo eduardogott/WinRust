@@ -13,6 +13,7 @@ pub(crate) enum Tool {
     Rect,
     Arrow,
     Blur,
+    Text,
 }
 
 /// Action on the top capture pill bar (Photo | Video, Region | Window | Full, Delay, Close).
@@ -130,6 +131,7 @@ pub(crate) enum Stroke {
     Rect((i32, i32), (i32, i32)),
     Arrow((i32, i32), (i32, i32)),
     Blur((i32, i32), (i32, i32)),
+    Text((i32, i32), String), // its top left corner; lines end with \n
 }
 
 impl Stroke {
@@ -139,6 +141,7 @@ impl Stroke {
             Tool::Rect => Self::Rect(p, p),
             Tool::Arrow => Self::Arrow(p, p),
             Tool::Blur => Self::Blur(p, p),
+            Tool::Text => Self::Text(p, String::new()), // typed in `label`, not drawn with the mouse
         }
     }
 
@@ -146,6 +149,17 @@ impl Stroke {
         match self {
             Self::Pen(v) => v.push(p),
             Self::Rect(_, b) | Self::Arrow(_, b) | Self::Blur(_, b) => *b = p,
+            Self::Text(..) => {}
+        }
+    }
+
+    /// The whole mark goes along with a selection that is moved by the keyboard.
+    pub(crate) fn shift(&mut self, dx: i32, dy: i32) {
+        let offset = |p: &mut (i32, i32)| { p.0 += dx; p.1 += dy; };
+        match self {
+            Self::Pen(v) => v.iter_mut().for_each(offset),
+            Self::Rect(a, b) | Self::Arrow(a, b) | Self::Blur(a, b) => { offset(a); offset(b); }
+            Self::Text(p, _) => offset(p),
         }
     }
 }
