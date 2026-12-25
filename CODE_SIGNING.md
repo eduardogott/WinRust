@@ -45,6 +45,7 @@ WinRust programs write down some of what you do, to put frequent things first, r
 | Automatic copies of the desktop's icon layout, with the names of the icons | rust-explorer | `%LOCALAPPDATA%\WinRust\IconLayouts` (not the layouts you saved) |
 | System load and the busiest program once a minute, for 7 days | rtaskmgr | `%APPDATA%\rtaskmgr\history.csv` |
 | The last 1000 notifications of WinRust programs | wintools | `%LOCALAPPDATA%\WinRust\notifications.tsv` |
+| The last 30 colours picked or copied | rust-color | `%APPDATA%\WinRust\colors.txt` |
 | Notepad's open tabs, with text that was never saved | wintools | `%LOCALAPPDATA%\WinRust\notepad-session` |
 | Registry keys as they were before a delete in the registry editor | wintools | `%LOCALAPPDATA%\WinRust\regedit-backups` |
 | What mods save (encrypted for mods that may read the clipboard or searches) and their logs. Removing a mod deletes both | rs-launcher | `%APPDATA%\WinRust\mods\data`, `%APPDATA%\WinRust\mods\logs` |

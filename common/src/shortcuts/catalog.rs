@@ -11,9 +11,10 @@ pub enum Tool {
     TaskMgr,
     PhotoView,
     WizTree,
+    Color,
 }
 
-pub const TOOLS: [Tool; 6] = [Tool::Search, Tool::Topbar, Tool::Explorer, Tool::TaskMgr, Tool::PhotoView, Tool::WizTree];
+pub const TOOLS: [Tool; 7] = [Tool::Search, Tool::Topbar, Tool::Explorer, Tool::TaskMgr, Tool::PhotoView, Tool::WizTree, Tool::Color];
 
 pub(crate) fn program_file(rel: &str) -> PathBuf {
     PathBuf::from(crate::launch::program_files_dir()).join(rel)
@@ -36,6 +37,7 @@ impl Tool {
             Tool::TaskMgr => "rtaskmgr-win32",
             Tool::PhotoView => "photoview",
             Tool::WizTree => "wiztree",
+            Tool::Color => "rust-color",
         }
     }
     pub fn from_id(s: &str) -> Option<Tool> {
@@ -49,6 +51,7 @@ impl Tool {
             Tool::TaskMgr => t!("Диспетчер задач (rtaskmgr)", "Task manager (rtaskmgr)", ja: "タスクマネージャー (rtaskmgr)", pt: "Gerenciador de tarefas (rtaskmgr)", zh: "任务管理器 (rtaskmgr)", es: "Administrador de tareas (rtaskmgr)", tw: "工作管理員 (rtaskmgr)", uk: "Диспетчер завдань (rtaskmgr)"),
             Tool::PhotoView => t!("Просмотр фото (photoview)", "Photo viewer (photoview)", ja: "フォトビューアー (photoview)", pt: "Visualizador de fotos (photoview)", zh: "图片查看器 (photoview)", es: "Visor de fotos (photoview)", tw: "相片檢視器 (photoview)", uk: "Перегляд фото (photoview)"),
             Tool::WizTree => t!("Анализ диска (wiztree)", "Disk analysis (wiztree)", ja: "ディスク分析 (wiztree)", pt: "Análise de disco (wiztree)", zh: "磁盘分析 (wiztree)", es: "Análisis de disco (wiztree)", tw: "磁碟分析 (wiztree)", uk: "Аналіз диска (wiztree)"),
+            Tool::Color => t!("Пипетка (rust-color)", "Colour picker (rust-color)", ja: "カラー ピッカー (rust-color)", pt: "Seletor de cores (rust-color)", zh: "取色器 (rust-color)", es: "Selector de color (rust-color)", de: "Farbpipette (rust-color)", fr: "Pipette à couleurs (rust-color)", tw: "色彩選擇器 (rust-color)", uk: "Піпетка (rust-color)"),
         }
     }
     pub fn glyph(self) -> &'static str {
@@ -59,6 +62,7 @@ impl Tool {
             Tool::TaskMgr => "\u{E9D9}",
             Tool::PhotoView => "\u{E91B}",
             Tool::WizTree => "\u{EDA2}",
+            Tool::Color => "\u{EF3C}",
         }
     }
     /// COLORREF, the same as the installer's tiles.
@@ -71,6 +75,7 @@ impl Tool {
             Tool::TaskMgr => c(48, 209, 88),
             Tool::PhotoView => c(255, 55, 95),
             Tool::WizTree => c(191, 90, 242),
+            Tool::Color => c(255, 69, 58),
         }
     }
     pub fn is_installed(self) -> bool {
@@ -85,6 +90,7 @@ impl Tool {
                     || std::fs::read(program_file(r"wiztree\wiztree.exe"))
                         .is_ok_and(|b| b.windows(12).any(|w| w == b"WinRust Disk"))
             }
+            Tool::Color => pf(r"rust-color\rust-color.exe"),
         }
     }
 }
@@ -189,6 +195,8 @@ actions! {
     DiskNextDrive, "wiztree.next_drive", WizTree, false, (0, 0x09), ("Следующий диск", "Next drive", "次のドライブ", "Próxima unidade", "下一个驱动器", "下一個磁碟機", "Наступний диск", "Unidad siguiente");
     DiskDelete, "wiztree.delete", WizTree, false, (0, 0x2E), ("Удалить в корзину", "Delete to the Recycle Bin", "ごみ箱に移動", "Excluir para a Lixeira", "删除到回收站", "刪除並移至資源回收筒", "Видалити до кошика", "Enviar a la Papelera de reciclaje");
     DiskTypes, "wiztree.types", WizTree, false, (0, 0x54), ("Карта / типы файлов", "Map / file types", "マップ / ファイルの種類", "Mapa / tipos de arquivo", "地图 / 文件类型", "地圖／檔案類型", "Карта / типи файлів", "Mapa / tipos de archivo");
+    // not Ctrl+Alt+C: that is AltGr+C, which types a letter on some keyboards
+    ColorPick, "color.pick", Color, true, (W | S, 0x43), ("Взять цвет с экрана (пока пипетка запущена)", "Pick a colour from the screen (while the picker runs)", "画面から色を取得（ピッカーの実行中）", "Capturar uma cor da tela (com o seletor em execução)", "从屏幕取色（取色器运行时）", "從螢幕取色（色彩選擇器執行時）", "Узяти колір з екрана (поки піпетка працює)", "Capturar un color de la pantalla (con el selector en marcha)");
 }
 
 pub type Table = [Shortcut; ALL.len()];
