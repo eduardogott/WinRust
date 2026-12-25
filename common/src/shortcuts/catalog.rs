@@ -176,6 +176,7 @@ actions! {
     PhotoRotateCcw, "photoview.rotate_ccw", PhotoView, false, (S, 0x52), ("Повернуть против часовой", "Rotate counter-clockwise", "左に回転", "Girar no sentido anti-horário", "逆时针旋转", "逆時針旋轉", "Повернути проти годинникової", "Girar a la izquierda");
     PhotoDelete, "photoview.delete", PhotoView, false, (0, 0x2E), ("Удалить фото", "Delete the picture", "画像を削除", "Excluir foto", "删除图片", "刪除相片", "Видалити фото", "Eliminar la imagen");
     PhotoPlay, "photoview.play", PhotoView, false, (0, 0x50), ("Анимация: пауза / дальше", "Pause / play the animation", "アニメーションの一時停止 / 再生", "Pausar / reproduzir a animação", "暂停 / 播放动画", "暫停 / 播放動畫", "Анімація: пауза / далі", "Pausar / reproducir la animación");
+    PhotoDetails, "photoview.details", PhotoView, false, (0, 0x49), ("Сведения о фото", "Picture details", "画像の詳細", "Detalhes da foto", "图片详细信息", "相片詳細資料", "Відомості про фото", "Detalles de la imagen");
     PhotoNextPage, "photoview.next_page", PhotoView, false, (C, 0x22), ("Следующая страница", "Next page", "次のページ", "Próxima página", "下一页", "下一頁", "Наступна сторінка", "Página siguiente");
     PhotoPrevPage, "photoview.prev_page", PhotoView, false, (C, 0x21), ("Предыдущая страница", "Previous page", "前のページ", "Página anterior", "上一页", "上一頁", "Попередня сторінка", "Página anterior");
     DiskUp, "wiztree.up", WizTree, false, (0, 0x08), ("На уровень вверх", "Up one level", "上の階層へ", "Subir um nível", "返回上级", "移至上一層", "На рівень угору", "Subir un nivel");

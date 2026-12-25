@@ -1,6 +1,6 @@
 use crate::{
     APP, SCALE_GEN, TIMER_HQ, WM_IMG, WM_SCALED,
-    WM_COPIED, anim, buttons, cache, copy, decode, frame, keys::{KeyAction, key_action}, loading::{self, go, load, open}, title, toast, view, wide,
+    WM_COPIED, WM_DETAILS, anim, buttons, cache, copy, decode, details, frame, keys::{KeyAction, key_action}, loading::{self, go, load, open}, stage, title, toast, view, wide,
 };
 use crate::render::{cancel_hq, paint, spawn_hq_scale, wanted_scale, wheel_zoom_factor, zoomed};
 use std::{
@@ -48,6 +48,7 @@ pub(crate) fn run(hwnd: HWND, act: KeyAction) {
         KeyAction::Delete => delete_current(hwnd),
         KeyAction::Play => anim::toggle(hwnd),
         KeyAction::Copy => copy::picture(hwnd),
+        KeyAction::Details => details::toggle(hwnd),
         KeyAction::Page(forward) => loading::turn_page(hwnd, forward),
         KeyAction::ActualSize | KeyAction::Fit => {
             let one = act == KeyAction::ActualSize;
@@ -86,19 +87,19 @@ pub(crate) unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: 
             winrust_common::icons::apply(hwnd, 1);
             return 0;
         }
-        if let Some(r) = buttons::message(hwnd, msg, wp, lp) {
+        if let Some(r) = details::message(hwnd, msg, wp, lp).or_else(|| buttons::message(hwnd, msg, wp, lp)) {
             return r;
         }
         let client = || {
-            let mut rc: RECT = std::mem::zeroed();
-            GetClientRect(hwnd, &mut rc);
-            (rc.right as f64, rc.bottom as f64)
+            let (cw, ch) = APP.with_borrow(|a| stage(hwnd, a));
+            (cw as f64, ch as f64)
         };
         match msg {
             WM_CREATE => {
                 let dpi = GetDpiForSystem() as i32;
                 let f = CreateFontW(-(18 * dpi / 96), 0, 0, 0, 400, 0, 0, 0, 1, 0, 0, 5, 0, wide(winrust_common::style::sans_face()).as_ptr());
                 APP.with_borrow_mut(|a| (a.dpi, a.font) = (dpi, f as isize));
+                details::restore();
                 DragAcceptFiles(hwnd, 1);
                 0
             }
@@ -137,6 +138,10 @@ pub(crate) unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: 
             }
             WM_COPIED => {
                 copy::packed(hwnd, *Box::from_raw(lp as *mut Option<copy::Blocks>));
+                0
+            }
+            WM_DETAILS => {
+                details::found(hwnd, *Box::from_raw(lp as *mut details::Found));
                 0
             }
             WM_SCALED => {
@@ -241,14 +246,17 @@ pub(crate) unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: 
             WM_KEYDOWN | WM_SYSKEYDOWN => {
                 use winrust_common::shortcuts::{current_mods, snapshot};
                 let animated = APP.with_borrow(|a| a.player.is_some());
-                match key_action(&snapshot(), wp as u32, current_mods(), animated) {
-                    Some(KeyAction::Play | KeyAction::Copy) if lp & (1 << 30) != 0 => {} // held down
+                let mods = current_mods();
+                match key_action(&snapshot(), wp as u32, mods, animated) {
+                    Some(KeyAction::Play | KeyAction::Copy | KeyAction::Details) if lp & (1 << 30) != 0 => {} // held down
                     Some(act) => run(hwnd, act),
-                    None if msg == WM_SYSKEYDOWN => return DefWindowProcW(hwnd, msg, wp, lp), // Alt+F4
+                    None if details::key(hwnd, wp as u32, mods) => {}
+                    None if msg == WM_SYSKEYDOWN && wp == VK_F4 as usize => return DefWindowProcW(hwnd, msg, wp, lp), // closes the window
                     None => {}
                 }
                 0
             }
+            WM_SYSCHAR if wp == VK_RETURN as usize => 0, // Alt+Enter was a key above: no beep
             WM_DESTROY => {
                 cancel_hq(hwnd);
                 PostQuitMessage(0);

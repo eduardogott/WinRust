@@ -41,6 +41,7 @@ fn buttons(n: Now, all: bool) -> Vec<Button> {
     v.push(b(KeyAction::Rotate(true), Action::PhotoRotateCw, "\u{E7AD}", n.picture));
     if all {
         v.push(Button { does: KeyAction::Copy, key: None, glyph: "\u{E8C8}", on: n.picture });
+        v.push(b(KeyAction::Details, Action::PhotoDetails, "\u{E946}", n.count > 0));
     }
     v.push(b(KeyAction::Next, Action::PhotoNext, "\u{E76C}", n.idx + 1 < n.count));
     v
@@ -156,6 +157,7 @@ fn hint(b: &Button) -> String {
         KeyAction::Page(true) => t!("Следующая страница", "Next page", ja: "次のページ", pt: "Próxima página", zh: "下一页", es: "Página siguiente", de: "Nächste Seite", fr: "Page suivante", tr: "Sonraki sayfa", tw: "下一頁", ko: "다음 페이지", uk: "Наступна сторінка"),
         KeyAction::Play => t!("Анимация: пауза / дальше", "Pause / play the animation", ja: "アニメーションの一時停止 / 再生", pt: "Pausar / reproduzir a animação", zh: "暂停 / 播放动画", es: "Pausar / reproducir la animación", de: "Animation anhalten / abspielen", fr: "Suspendre / lire l’animation", tr: "Animasyonu duraklat / oynat", tw: "暫停 / 播放動畫", ko: "애니메이션 일시 정지 / 재생", uk: "Анімація: пауза / далі"),
         KeyAction::Copy => t!("Копировать", "Copy", ja: "コピー", pt: "Copiar", zh: "复制", cs: "Kopírovat", es: "Copiar", de: "Kopieren", fr: "Copier", tr: "Kopyala", tw: "複製", ko: "복사", uk: "Копіювати"),
+        KeyAction::Details => t!("Сведения", "Details", ja: "詳細", pt: "Detalhes", zh: "详细信息", cs: "Podrobnosti", es: "Detalles", de: "Details", fr: "Détails", tr: "Ayrıntılar", tw: "詳細資料", ko: "자세히", uk: "Відомості"),
         _ => t!("Повернуть по часовой", "Rotate clockwise", ja: "右に回転", pt: "Girar no sentido horário", zh: "顺时针旋转", es: "Girar a la derecha", de: "Im Uhrzeigersinn drehen", fr: "Faire pivoter à droite", tr: "Sağa döndür", tw: "順時針旋轉", ko: "시계 방향으로 회전", uk: "Повернути за годинниковою"),
     };
     let key = match b.key.map(shortcuts::get) {
@@ -166,7 +168,7 @@ fn hint(b: &Button) -> String {
     format!("{text}  ({key})")
 }
 
-fn round(dc: HDC, r: RECT, radius: i32, back: u32, border: u32) {
+pub(crate) fn round(dc: HDC, r: RECT, radius: i32, back: u32, border: u32) {
     let radius = if style().square() { 0 } else { radius };
     unsafe {
         let (pen, brush) = (CreatePen(PS_SOLID, 1, border), CreateSolidBrush(back));

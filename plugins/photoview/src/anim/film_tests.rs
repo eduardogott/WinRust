@@ -103,7 +103,7 @@ fn tiff(pages: &[u8]) -> Vec<u8> {
     let mut t = b"II*\0\x08\0\0\0".to_vec();
     for (i, grey) in pages.iter().enumerate() {
         let start = t.len() as u32;
-        let tags: [(u16, u16, u32); 8] = [(256, 3, 1), (257, 3, 1), (258, 3, 8), (259, 3, 1), (262, 3, 1), (273, 4, start + 2 + 8 * 12 + 4), (278, 3, 1), (279, 4, 1)];
+        let tags: [(u16, u16, u32); 9] = [(256, 3, 1), (257, 3, 1), (258, 3, 8), (259, 3, 1), (262, 3, 1), (273, 4, start + 2 + 9 * 12 + 4), (277, 3, 1), (278, 3, 1), (279, 4, 1)];
         t.extend((tags.len() as u16).to_le_bytes());
         for (tag, kind, value) in tags {
             t.extend(tag.to_le_bytes());
@@ -111,7 +111,7 @@ fn tiff(pages: &[u8]) -> Vec<u8> {
             t.extend(1u32.to_le_bytes());
             t.extend(value.to_le_bytes());
         }
-        let next = if i + 1 < pages.len() { start + 2 + 8 * 12 + 4 + 4 } else { 0 };
+        let next = if i + 1 < pages.len() { start + 2 + 9 * 12 + 4 + 4 } else { 0 };
         t.extend(next.to_le_bytes());
         t.extend([*grey, 0, 0, 0]);
     }

@@ -1,5 +1,5 @@
 //! Opening a file, moving through its folder and the pages of a TIFF, and the threads that decode.
-use crate::{APP, App, BG, DECODING, EXTS, GEN, WM_IMG, album, anim::{self, Ask, Player}, decode::{self, Img}, render, title};
+use crate::{APP, App, BG, DECODING, EXTS, GEN, WM_IMG, album, anim::{self, Ask, Player}, decode::{self, Img}, details, render, title};
 use std::{
     path::Path,
     ptr::null,
@@ -63,6 +63,8 @@ fn reload(hwnd: HWND) {
     GEN.fetch_add(1, Relaxed); // also drops a decode still running for a picture that is gone
     if found {
         start_decode(hwnd);
+    } else {
+        details::refresh(hwnd); // nothing left to tell about
     }
     // also with no picture left (the last one was deleted): the window and its title must not keep showing it
     unsafe {
@@ -124,6 +126,7 @@ pub(crate) fn arrived(hwnd: HWND, got: Arrival) {
     });
     unsafe { InvalidateRect(hwnd, null(), 0) };
     title(hwnd);
+    details::refresh(hwnd);
 }
 
 pub(crate) fn go(hwnd: HWND, to: impl FnOnce(usize, usize) -> usize) {

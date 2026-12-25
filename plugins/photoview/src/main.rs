@@ -2,7 +2,7 @@
 // photoview [picture]   Fast picture viewer (WIC decoder, GDI window). The other pictures of the folder are one key away.
 // Left/Right, Space, Backspace, PgUp/PgDn: previous / next    Home/End: first / last    wheel: zoom    drag: pan
 // double click, F: fit <-> 100%    1: 100%    R / Shift+R: turn right / left    Del: to the Recycle Bin    Esc: close
-// Animations: Space or P pauses    Pages of a TIFF: Ctrl+PgUp / Ctrl+PgDn    Ctrl+C: the picture and its file
+// Animations: Space or P pauses    Pages of a TIFF: Ctrl+PgUp / Ctrl+PgDn    Ctrl+C: the picture and its file    I, Alt+Enter: details
 // Moving the mouse shows buttons for previous, rotate and next.
 // Files use Rust Explorer's natural filename key. Only the shown picture is decoded (no neighbour preloading).
 // Shown smaller than it is, the picture is scaled by WIC's high-quality filter, once per picture and size.
@@ -12,6 +12,7 @@ mod buttons;
 mod cache;
 mod copy;
 mod decode;
+mod details;
 mod frame;
 mod keys;
 mod loading;
@@ -34,6 +35,7 @@ pub const EXTS: [&str; 11] = winrust_common::assoc::PV_EXTS;
 pub(crate) const WM_IMG: u32 = WM_APP + 1; // lparam = Box<loading::Arrival>
 pub(crate) const WM_SCALED: u32 = WM_APP + 2; // lparam = Box<(u32, cache::ScaleKey, Vec<u8>)>
 pub(crate) const WM_COPIED: u32 = WM_APP + 4; // lparam = Box<Option<copy::Blocks>>
+pub(crate) const WM_DETAILS: u32 = WM_APP + 5; // lparam = Box<details::Found>
 pub(crate) const TIMER_HQ: usize = 1;
 pub(crate) const HQ_DELAY_MS: u32 = 80;
 pub(crate) const FULL_SCALE_MAX_PIXELS: i64 = 4_000_000; // <= 16 MB caches full downscaled copy for instant panning
@@ -71,11 +73,11 @@ pub(crate) fn wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain([0]).collect()
 }
 
-/// The part of the window the picture is fitted into.
-pub(crate) fn stage(hwnd: HWND, _a: &App) -> (i32, i32) {
+/// The part of the window the picture is fitted into: the details panel takes the right side.
+pub(crate) fn stage(hwnd: HWND, a: &App) -> (i32, i32) {
     let mut rc: RECT = unsafe { std::mem::zeroed() };
     unsafe { GetClientRect(hwnd, &mut rc) };
-    (rc.right, rc.bottom)
+    (rc.right - details::width(rc.right, a.dpi), rc.bottom)
 }
 
 /// (scale, x, y) of the picture inside a client area of cw x ch.
@@ -201,6 +203,15 @@ mod tests {
         assert_eq!(key_action(&t, VK_NEXT as u32, winrust_common::shortcuts::MOD_CONTROL, false), Some(KeyAction::Page(true)));
         t[Action::PhotoNext as usize] = Shortcut::new(0, VK_SPACE as u32);
         assert_eq!(key_action(&t, VK_SPACE as u32, 0, true), Some(KeyAction::Next));
+    }
+
+    #[test]
+    fn i_and_alt_enter_show_the_details() {
+        use winrust_common::shortcuts::MOD_ALT;
+        let t = defaults();
+        assert_eq!(photo_key_action(&t, b'I' as u32, 0), Some(KeyAction::Details));
+        assert_eq!(photo_key_action(&t, VK_RETURN as u32, MOD_ALT), Some(KeyAction::Details));
+        assert_eq!(photo_key_action(&t, VK_RETURN as u32, 0), None);
     }
 
     #[test]

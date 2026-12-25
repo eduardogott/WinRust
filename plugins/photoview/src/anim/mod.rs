@@ -96,15 +96,15 @@ pub(crate) fn begin(hwnd: HWND, a: &mut App, player: Player) {
 
 /// WM_SHOT: a frame came from the decoder.
 pub(crate) fn arrived(hwnd: HWND, id: u32, shot: Option<Shot>) {
+    let over = shot.is_none();
     APP.with_borrow_mut(|a| {
         let Some(p) = a.player.as_mut().filter(|p| p.id == id) else { return };
-        match shot {
-            Some(s) => p.ready = Some(s),
-            None => p.ended = true,
-        }
+        (p.ready, p.ended) = (shot, over);
         arm(hwnd, a);
     });
-    unsafe { InvalidateRect(hwnd, std::ptr::null(), 0) }; // the play button, when it is over
+    if over {
+        unsafe { InvalidateRect(hwnd, std::ptr::null(), 0) }; // the play button
+    }
 }
 
 /// WM_TIMER: shows the next frame when it is time. One that is not decoded yet comes here again from `arrived`.

@@ -1,6 +1,6 @@
 use crate::{
     APP, App, BG, FULL_SCALE_MAX_PIXELS, HQ_DELAY_MS, SCALE_GEN, TIMER_HQ, WM_SCALED,
-    buttons, cache, decode, toast, view, wide,
+    buttons, cache, decode, details, stage, toast, view, wide,
 };
 use std::{
     ptr::null_mut,
@@ -153,9 +153,9 @@ pub(crate) unsafe fn paint(hwnd: HWND) {
         let dc = BeginPaint(hwnd, &mut ps);
         let mut rc: RECT = std::mem::zeroed();
         GetClientRect(hwnd, &mut rc);
-        let (cw, ch) = (rc.right, rc.bottom);
+        let (full, ch) = (rc.right, rc.bottom);
         thread_local!(static FRAME: winrust_common::backbuf::BackBuffer = const { winrust_common::backbuf::BackBuffer::new() });
-        let mem = FRAME.with(|f| f.get(dc, cw, ch));
+        let mem = FRAME.with(|f| f.get(dc, full, ch));
         if mem.is_null() {
             EndPaint(hwnd, &ps);
             return;
@@ -163,6 +163,7 @@ pub(crate) unsafe fn paint(hwnd: HWND) {
         let b = CreateSolidBrush(BG[2] as u32 | (BG[1] as u32) << 8 | (BG[0] as u32) << 16);
         FillRect(mem, &rc, b);
         DeleteObject(b as _);
+        let cw = APP.with_borrow(|a| stage(hwnd, a)).0; // the details panel has the rest
         let mut start_hq: Option<(Arc<decode::Img>, cache::ScaleKey)> = None;
         let mut arm_timer = false;
         APP.with_borrow_mut(|a| {
@@ -211,7 +212,7 @@ pub(crate) unsafe fn paint(hwnd: HWND) {
                 let old = SelectObject(mem, a.font as _);
                 SetBkMode(mem, TRANSPARENT as _);
                 SetTextColor(mem, 0x93_8e_8e);
-                let mut r = rc;
+                let mut r = RECT { right: cw, ..rc };
                 let t = wide(if a.files.is_empty() { winrust_common::t!("Откройте фото этой программой или перетащите его сюда", "Open a picture with this program, or drop one here", ja: "このプログラムで画像を開くか、ここにドロップしてください", pt: "Abra uma imagem com este programa ou solte uma aqui", zh: "用它打开一张图片，或把图片拖到这里", es: "Abre una imagen con este programa o suéltala aquí", de: "Öffnen Sie ein Bild mit diesem Programm oder ziehen Sie eines hierher", fr: "Ouvrez une image avec ce programme ou déposez-la ici", tr: "Bu programla bir resim aç veya buraya sürükle", tw: "使用此程式開啟圖片，或將圖片拖曳至此", uk: "Відкрийте фото цією програмою або перетягніть його сюди") } else { &a.note });
                 DrawTextW(mem, t.as_ptr(), -1, &mut r, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
                 SelectObject(mem, old); // the DC is kept, the font changes with the DPI
@@ -222,6 +223,7 @@ pub(crate) unsafe fn paint(hwnd: HWND) {
         } else if arm_timer {
             SetTimer(hwnd, TIMER_HQ, HQ_DELAY_MS, None);
         }
+        details::draw(mem, full, ch);
         buttons::draw(mem, cw, ch);
         toast::draw(mem, cw);
         FRAME.with(|f| f.show(dc, &rc));

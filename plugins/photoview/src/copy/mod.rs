@@ -15,6 +15,7 @@ use windows_sys::Win32::{
 };
 
 const CF_DIB: u32 = 8;
+const CF_UNICODETEXT: u32 = 13;
 const CF_HDROP: u32 = 15;
 const CF_DIBV5: u32 = 17;
 /// Packing a bigger picture as PNG takes seconds; the bitmaps have the same pixels.
@@ -158,6 +159,13 @@ pub(crate) fn picture(hwnd: HWND) {
 pub(crate) fn packed(hwnd: HWND, blocks: Option<Blocks>) {
     BUSY.store(false, Relaxed);
     say(hwnd, blocks.is_some_and(|b| b.put(hwnd)));
+}
+
+/// Copies a text (a value of the details panel).
+pub(crate) fn text(hwnd: HWND, s: &str) {
+    let mut b = Blocks::default();
+    let packed = b.bytes(CF_UNICODETEXT, &wide(s).iter().flat_map(|c| c.to_le_bytes()).collect::<Vec<_>>());
+    say(hwnd, packed && b.put(hwnd));
 }
 
 fn say(hwnd: HWND, done: bool) {
