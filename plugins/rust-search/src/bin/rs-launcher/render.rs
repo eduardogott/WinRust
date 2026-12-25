@@ -11,9 +11,13 @@ pub(crate) unsafe fn paint(h: HWND) {
             if !s.run && winrust_common::search::is_pinned(&s.pins, p) {
                 b = format!("{}  \u{00B7}  {b}", winrust_common::t!("Закреплено", "Pinned", ja: "ピン留め済み", pt: "Fixado", zh: "已置顶", es: "Fijado", de: "Angeheftet", fr: "Épinglé", tr: "Sabitlendi", tw: "已置頂", ko: "고정됨", uk: "Закріплено"));
             }
+            if let Some(note) = s.notes.get(p).filter(|n| !n.is_empty()) {
+                b = format!("{note}  \u{00B7}  {b}");
+            }
             (a, b, s.icons.get(p).copied().unwrap_or(0), quick::split(p).map_or(String::new(), |q| q.2.to_string()))
         }).collect(),
         total: s.results.len(),
+        status: s.status.clone().filter(|_| !s.run),
         sel_f: s.sel_f,
         caret: s.caret,
             cursor: s.cursor(),
@@ -121,6 +125,9 @@ pub(crate) unsafe fn draw(dc: HDC, w: i32, hgt: i32, v: &View) {
     if v.text.is_empty() {
         let hint = if v.run { winrust_common::t!("Программа, папка, документ или сайт", "Type a program, folder, document or website", ja: "プログラム、フォルダー、ドキュメント、Web サイトを入力", pt: "Digite um programa, pasta, documento ou site", zh: "键入程序、文件夹、文档或网站", es: "Escribe un programa, carpeta, documento o sitio web", de: "Programm, Ordner, Dokument oder Website eingeben", fr: "Saisissez le nom d’un programme, dossier, document ou site web", tr: "Program, klasör, belge veya web sitesi yaz", tw: "輸入程式、資料夾、文件或網站", ko: "프로그램, 폴더, 문서 또는 웹사이트 입력", uk: "Програма, тека, документ або сайт") } else { winrust_common::t!("Файлы, приложения, команды  ·  mods — магазин модов", "Files, apps, commands  ·  mods opens the mod store", ja: "ファイル、アプリ、コマンド  ·  mods で MOD ストア", pt: "Arquivos, apps, comandos  ·  mods abre a loja de mods", zh: "文件、应用、命令  ·  输入 mods 打开模组商店", es: "Archivos, apps, comandos  ·  «mods» abre la tienda de mods", de: "Dateien, Apps, Befehle  ·  mods öffnet den Mod-Store", fr: "Fichiers, applications, commandes · « mods » ouvre la boutique de mods", tr: "Dosyalar, uygulamalar, komutlar · mod mağazası için mods yaz", tw: "檔案、應用程式、命令  ·  輸入 mods 開啟模組商店", ko: "파일, 앱, 명령어 · mods 입력 시 모드 스토어 열기", uk: "Файли, програми, команди  ·  mods — магазин модів") };
         text(dc, v.fonts[F_INPUT], c_faint(), area, hint, DT_SINGLELINE | DT_VCENTER);
+        if !v.run && !v.renaming {
+            text(dc, v.fonts[F_HINT], c_faint(), RECT { top: mid + p(14), bottom: mid + p(30), ..area }, filter::hint(), DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS); // a small reminder that there are filters
+        }
     } else {
         let widths = editor::positions(dc, v.fonts[F_INPUT], &v.text);
         let saved = SaveDC(dc);
@@ -160,7 +167,9 @@ pub(crate) unsafe fn draw(dc: HDC, w: i32, hgt: i32, v: &View) {
         return draw_purge(dc, w, v, pv);
     }
     if nrows == 0 {
-        if !v.text.is_empty() {
+        if let Some(status) = v.status.as_ref().filter(|_| !v.text.is_empty()) {
+            text(dc, v.fonts[F_PATH], c_dim(), RECT { left: p(PAD + 16), top: rows_top, right: w - p(PAD + 14), bottom: rows_top + row_h as i32 }, status, DT_CENTER | DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS);
+        } else if !v.text.is_empty() {
             text(dc, v.fonts[F_NAME], c_dim(), RECT { left: 0, top: rows_top, right: w, bottom: rows_top + row_h as i32 }, winrust_common::t!("Нет результатов", "No results", ja: "結果なし", pt: "Nada encontrado", zh: "无结果", es: "Sin resultados", de: "Keine Ergebnisse", fr: "Aucun résultat", tr: "Sonuç yok", tw: "無結果", ko: "검색 결과가 없습니다", uk: "Немає результатів"), DT_SINGLELINE | DT_VCENTER | DT_CENTER);
         }
         return;
@@ -190,7 +199,7 @@ pub(crate) unsafe fn draw(dc: HDC, w: i32, hgt: i32, v: &View) {
         } else if v.renaming {
             winrust_common::t!("Новое имя     ↵ переименовать     Esc отмена", "Type the new name     \u{21B5} rename     Esc cancel", ja: "新しい名前     ↵ 名前の変更     Esc キャンセル", pt: "Novo nome     ↵ renomear     Esc cancelar", zh: "新名称     ↵ 重命名     Esc 取消", es: "Escribe el nombre nuevo     \u{21B5} cambiar nombre     Esc cancelar", de: "Neuen Namen eingeben     ↵ umbenennen     Esc abbrechen", fr: "Saisissez le nouveau nom     ↵ renommer     Esc annuler", tr: "Yeni adı yaz     ↵ yeniden adlandır     Esc iptal", tw: "輸入新名稱     ↵ 重新命名     Esc 取消", uk: "Введіть нову назву     \u{21B5} перейменувати     Esc скасувати").to_string()
         } else {
-            let hint: String = winrust_common::tf!("\u{2191}\u{2193} выбор     \u{21B5} открыть     Ctrl+\u{21B5} папка     ПКМ меню     Esc закрыть{}", "\u{2191}\u{2193} select     \u{21B5} open     Ctrl+\u{21B5} folder     Right-click menu     Esc close{}", ja: "\u{2191}\u{2193} 選択     \u{21B5} 開く     Ctrl+\u{21B5} フォルダー     右クリック メニュー     Esc 閉じる{}", pt: "\u{2191}\u{2193} selecionar     \u{21B5} abrir     Ctrl+\u{21B5} pasta     Menu do botão direito     Esc fechar{}", zh: "\u{2191}\u{2193} 选择     \u{21B5} 打开     Ctrl+\u{21B5} 文件夹     右键菜单     Esc 关闭{}", es: "\u{2191}\u{2193} seleccionar     \u{21B5} abrir     Ctrl+\u{21B5} carpeta     Clic derecho: menú     Esc cerrar{}", de: "↑↓ auswählen     ↵ öffnen     Strg+↵ Ordner     Rechtsklick Menü     Esc schließen{}", fr: "↑↓ sélectionner     ↵ ouvrir     Ctrl+↵ dossier     menu clic droit     Esc fermer{}", tr: "↑↓ seç     ↵ aç     Ctrl+↵ klasör     Sağ tık menüsü     Esc kapat{}", tw: "\u{2191}\u{2193} 選擇     \u{21B5} 開啟     Ctrl+\u{21B5} 資料夾     右鍵選單     Esc 關閉{}", uk: "\u{2191}\u{2193} вибір     \u{21B5} відкрити     Ctrl+\u{21B5} тека     ПКМ меню     Esc закрити{}", more);
+            let hint: String = v.status.clone().unwrap_or_else(|| winrust_common::tf!("\u{2191}\u{2193} выбор     \u{21B5} открыть     Ctrl+\u{21B5} папка     ПКМ меню     Esc закрыть{}", "\u{2191}\u{2193} select     \u{21B5} open     Ctrl+\u{21B5} folder     Right-click menu     Esc close{}", ja: "\u{2191}\u{2193} 選択     \u{21B5} 開く     Ctrl+\u{21B5} フォルダー     右クリック メニュー     Esc 閉じる{}", pt: "\u{2191}\u{2193} selecionar     \u{21B5} abrir     Ctrl+\u{21B5} pasta     Menu do botão direito     Esc fechar{}", zh: "\u{2191}\u{2193} 选择     \u{21B5} 打开     Ctrl+\u{21B5} 文件夹     右键菜单     Esc 关闭{}", es: "\u{2191}\u{2193} seleccionar     \u{21B5} abrir     Ctrl+\u{21B5} carpeta     Clic derecho: menú     Esc cerrar{}", de: "↑↓ auswählen     ↵ öffnen     Strg+↵ Ordner     Rechtsklick Menü     Esc schließen{}", fr: "↑↓ sélectionner     ↵ ouvrir     Ctrl+↵ dossier     menu clic droit     Esc fermer{}", tr: "↑↓ seç     ↵ aç     Ctrl+↵ klasör     Sağ tık menüsü     Esc kapat{}", tw: "\u{2191}\u{2193} 選擇     \u{21B5} 開啟     Ctrl+\u{21B5} 資料夾     右鍵選單     Esc 關閉{}", uk: "\u{2191}\u{2193} вибір     \u{21B5} відкрити     Ctrl+\u{21B5} тека     ПКМ меню     Esc закрити{}", more));
             if v.recent {
                 format!("{}   \u{00B7}   {hint}", winrust_common::t!("Недавние", "Recent", ja: "最近", pt: "Recentes", zh: "最近打开", es: "Recientes", de: "Zuletzt geöffnet", fr: "Récents", tr: "Son kullanılanlar", tw: "最近開啟", ko: "최근 항목", uk: "Нещодавні"))
             } else {

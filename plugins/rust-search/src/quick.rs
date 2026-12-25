@@ -1,7 +1,10 @@
-//! Instant rows of the search card, shown above the file results: a calculator, Windows tools and settings by name, the
+//! Instant rows of the search card, shown above the file results: a calculator, unit conversion, Windows tools and settings by name, the
 //! commands of the user's mods, `kill <name>` for running programs. A row is one string
 //! "\u{1}title\u{1}subtitle\u{1}glyph\u{1}action" so it travels in the same list as the file paths.
 use winrust_common::{mods::{self, Mod}, t, tf};
+
+#[path = "quick/units.rs"]
+mod units;
 
 pub const TAG: char = '\u{1}';
 /// The command of a script mod's hotkey or search command: "rhai:<script>:<h|c><index>" (rs-launcher calls the closure).
@@ -45,6 +48,10 @@ fn answers_for_language(q: &str, mods: &[Mod], procs: impl FnOnce() -> Vec<(u32,
     if let Some(x) = calc(q) {
         let s = num(x);
         v.push(row(&format!("= {s}"), t!("Калькулятор · ↵ результат · Shift+↵ выражение", "Calculator · ↵ copy · Shift+↵ copy equation", zh: "计算器 · ↵ 复制 · Shift+↵ 复制算式", tw: "小算盤 · ↵ 複製 · Shift+↵ 複製算式", ja: "電卓 · ↵ コピー · Shift+↵ 式をコピー", pt: "Calculadora · ↵ copiar · Shift+↵ copiar equação", cs: "Kalkulačka · ↵ kopírovat · Shift+↵ kopírovat výraz", es: "Calculadora · ↵ copiar · Shift+↵ copiar operación", de: "Rechner · ↵ kopieren · Shift+↵ Gleichung kopieren", fr: "Calculatrice · ↵ copier · Shift+↵ copier le calcul", tr: "Hesap makinesi · ↵ kopyala · Shift+↵ işlemi kopyala", ko: "계산기 · ↵ 복사 · Shift+↵ 수식 복사", uk: "Калькулятор · ↵ результат · Shift+↵ вираз"), "\u{E8EF}", &format!("copy:{s}")));
+    }
+    if let Some((x, unit)) = units::convert(q) {
+        let s = num(units::digits(x));
+        v.push(row(&format!("= {s} {unit}"), t!("Единицы измерения · ↵ копировать число", "Unit conversion · ↵ copy the number", zh: "单位换算 · ↵ 复制数字", tw: "單位換算 · ↵ 複製數字", ja: "単位変換 · ↵ 数値をコピー", pt: "Conversão de unidades · ↵ copiar o número", cs: "Převod jednotek · ↵ kopírovat číslo", es: "Conversión de unidades · ↵ copiar el número", de: "Einheiten umrechnen · ↵ Zahl kopieren", fr: "Conversion d’unités · ↵ copier le nombre", tr: "Birim dönüştürme · ↵ sayıyı kopyala", ko: "단위 변환 · ↵ 숫자 복사", uk: "Одиниці вимірювання · ↵ копіювати число"), "\u{E8EF}", &format!("copy:{s}")));
     }
     if let Some(name) = ql.strip_prefix("kill ").map(str::trim).filter(|n| !n.is_empty()) {
         let mut p: Vec<(u32, String)> = procs().into_iter().filter(|(pid, n)| *pid > 4 && n.to_lowercase().contains(name)).collect();
@@ -323,6 +330,14 @@ mod tests {
         let cmd = Mod::Command { name: simplified.into(), cmd: "sample-mod".into() };
         assert!(!answers_for_language(simplified, &[cmd], Vec::new, Lang::Zh).iter()
             .any(|r| split(r).is_some_and(|(_, _, _, action)| action == "run:sample-mod")));
+    }
+
+    #[test]
+    fn a_conversion_is_a_row_that_copies_the_number() {
+        let rows = answers("10 km in m", &[], Vec::new);
+        let (title, _, _, act) = split(&rows[0]).unwrap();
+        assert_eq!((title, act), ("= 10000 m", "copy:10000"));
+        assert!(answers("10 km in", &[], Vec::new).is_empty());
     }
 
     #[test]

@@ -67,6 +67,9 @@ pub(crate) struct St {
     pub(crate) text: Vec<u16>,
     pub(crate) pending_input: Option<u16>,
     pub(crate) results: Vec<String>,
+    pub(crate) status: Option<String>, // how far a long search is, or what is wrong with the text: in the footer or in place of "No results"
+    pub(crate) notes: HashMap<String, String>, // size and date of results, when the text has filters
+    pub(crate) answered: u64, // the QUERY_SEQ of the answer last shown
     pub(crate) recent: bool, // `results` is the search history (empty query), not an answer to a query
     pub(crate) top: usize, // first visible result
     pub(crate) sel: usize,

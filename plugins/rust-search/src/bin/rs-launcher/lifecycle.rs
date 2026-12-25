@@ -100,6 +100,7 @@ pub(crate) unsafe fn show(h: HWND, run: bool) {
     st(|s| {
         s.pins = pins;
         s.run = run;
+        s.drop_notes();
         (s.folder, s.folder_asked) = Default::default(); // read again: it may have changed since
         s.restore_query();
         // Run mode opens on the recent history; search opens on the recently opened files
@@ -202,7 +203,6 @@ pub(crate) unsafe fn step(h: HWND) {
 // (Windows killed the launcher once for exactly that). Only the newest query's answer is applied.
 pub(crate) const WM_RESULTS: u32 = WM_APP + 8;
 pub(crate) static QUERY_SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-pub(crate) static ANSWER: std::sync::Mutex<Option<(u64, Vec<String>)>> = std::sync::Mutex::new(None);
 
 pub(crate) unsafe fn refresh(h: HWND) {
     use std::sync::atomic::Ordering::SeqCst;
@@ -216,6 +216,10 @@ pub(crate) unsafe fn refresh(h: HWND) {
     let scripts: Vec<_> = st(|s| s.scripts.iter().map(|x| x.2.clone()).collect());
     if q.trim_start().starts_with(content::PREFIX) {
         return search_text(h, seq, q);
+    }
+    let filters = filter::parse(&q, &Clock::system());
+    if !matches!(&filters, Ok(x) if !x.extended) {
+        return search_filtered(h, seq, q, filters, mods, scripts);
     }
     std::thread::spawn(move || {
         // pinned matches lead ask()'s answer; they go above the calculator, command and mod rows too, so Enter opens them
@@ -235,36 +239,7 @@ pub(crate) unsafe fn refresh(h: HWND) {
         res.extend(quick::answers(&q, &mods, winrust_common::proc::list));
         res.extend(mods_rt::search_rows(&q, &scripts));
         res.extend(found);
-        if QUERY_SEQ.load(SeqCst) == seq {
-            *ANSWER.lock().unwrap() = Some((seq, res));
-            unsafe { PostMessageW(hw as HWND, WM_RESULTS, 0, 0) };
-        }
-    });
-}
-
-/// `text:phrase`: reading files takes seconds, so the card says so at once and the files replace that row.
-pub(crate) unsafe fn search_text(h: HWND, seq: u64, q: String) {
-    use std::sync::atomic::Ordering::SeqCst;
-    let hint = |title: &str| quick::row(title, r"text:phrase *.rs C:\folder", "\u{E721}", "");
-    let Some(query) = content::parse(&q) else {
-        return apply_results(h, vec![hint(winrust_common::t!("Введите текст для поиска в файлах", "Type the text to find inside files", ja: "ファイル内で探すテキストを入力", pt: "Digite o texto a procurar nos arquivos", zh: "输入要在文件中查找的文字", es: "Escribe el texto que buscar en los archivos", de: "Text eingeben, der in Dateien gesucht wird", fr: "Saisissez le texte à chercher dans les fichiers", tr: "Dosyaların içinde aranacak metni yazın", tw: "輸入要在檔案中尋找的文字", ko: "파일에서 찾을 텍스트를 입력하세요", uk: "Введіть текст для пошуку у файлах"))]);
-    };
-    apply_results(h, vec![hint(winrust_common::t!("Читаю файлы…", "Reading files…", ja: "ファイルを読み取り中…", pt: "Lendo arquivos…", zh: "正在读取文件…", es: "Leyendo archivos…", de: "Dateien werden gelesen…", fr: "Lecture des fichiers…", tr: "Dosyalar okunuyor…", tw: "正在讀取檔案…", ko: "파일을 읽는 중…", uk: "Читаю файли…"))]);
-    let hw = h as isize;
-    std::thread::spawn(move || {
-        let post = |res: Vec<String>| {
-            if QUERY_SEQ.load(SeqCst) == seq {
-                *ANSWER.lock().unwrap() = Some((seq, res));
-                unsafe { PostMessageW(hw as HWND, WM_RESULTS, 0, 0) };
-            }
-        };
-        // matches appear as they are found: a first search over cold files can take minutes
-        let res = match content::search(&query, || QUERY_SEQ.load(SeqCst) == seq, |sofar| post(sofar.to_vec())) {
-            Some(found) if !found.is_empty() => found,
-            Some(_) => vec![hint(winrust_common::t!("Ничего не найдено", "Nothing found", ja: "見つかりません", pt: "Nada encontrado", zh: "未找到任何内容", es: "No se encontró nada", de: "Nichts gefunden", fr: "Aucun résultat", tr: "Hiçbir şey bulunamadı", tw: "找不到任何內容", ko: "결과 없음", uk: "Нічого не знайдено"))],
-            None => vec![hint(winrust_common::t!("Служба поиска не отвечает", "The search service does not answer", ja: "検索サービスが応答しません", pt: "O serviço de busca não responde", zh: "搜索服务无响应", es: "El servicio de búsqueda no responde", de: "Der Suchdienst antwortet nicht", fr: "Le service de recherche ne répond pas", tr: "Arama hizmeti yanıt vermiyor", tw: "搜尋服務沒有回應", ko: "검색 서비스가 응답하지 않습니다", uk: "Служба пошуку не відповідає"))],
-        };
-        post(res);
+        Answer { seq, rows: res, whole: true, ..Answer::default() }.post(hw);
     });
 }
 
@@ -272,6 +247,7 @@ pub(crate) unsafe fn apply_results(h: HWND, res: Vec<String>) {
     st(|s| {
         // a content search adds rows under the old ones: the selection must not jump back
         let grown = !s.results.is_empty() && res.starts_with(&s.results);
+        s.drop_notes();
         s.results = res;
         s.set_stale(false);
         s.recent = false;
@@ -287,6 +263,7 @@ pub(crate) unsafe fn apply_results(h: HWND, res: Vec<String>) {
 /// Empty query: the files opened most recently.
 pub(crate) unsafe fn apply_recent(h: HWND) {
     st(|s| {
+        s.drop_notes();
         s.results = recent::paths();
         s.recent = !s.results.is_empty();
         s.menu = None;

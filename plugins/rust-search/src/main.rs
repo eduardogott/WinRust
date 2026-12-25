@@ -1,6 +1,8 @@
 // rs [-d X] <term>...   search file names on an NTFS volume (reads the MFT; needs an admin shell).
 // rs [-d X] page:2 <term>...   next 100 filename matches per drive (also accepted by the service).
 // rs [-d X] --serve     keep the index in memory, follow the USN journal, answer queries over a named pipe.
+// rs "size:>10mb" modified:week folder:downloads ext:pdf type:image -ext:tmp "\"two words\""   filters (common/src/search/filter);
+//                       without `>`, which a shell takes for itself: size:10mb.. size:..1gb
 // `rs text:<phrase> [*.ext] [C:\folder]` searches inside files (needs the server).
 // With a server running, `rs <term>` answers in milliseconds; without one it scans the volume itself.
 // rs --install / --uninstall   (admin) run the server at every boot as a SYSTEM scheduled task.
@@ -19,6 +21,7 @@ use std::{
 mod common;
 use common::*;
 use winrust_common::content::{self, LIST};
+use winrust_common::search::{filter, when::Clock};
 use winrust_common::search::{Exclude, REQUEST_MAX, ask_excluding, excludes, is_launchable_ext, parse_excludes, path_tier, strip_app_ext};
 use windows_sys::Win32::{
     Foundation::*,
@@ -27,9 +30,12 @@ use windows_sys::Win32::{
     System::{IO::DeviceIoControl, Ioctl::*, Pipes::*},
 };
 
+mod filtered;
 mod index;
 mod install;
+mod meta;
 mod ntfs;
+mod record;
 mod search;
 mod watch;
 use index::*;
@@ -115,12 +121,11 @@ fn answer(pipe: HANDLE, drive: char, idx: &Mutex<Shared>) -> ! {
                 let req = String::from_utf8_lossy(&buf[..n]);
                 let (q, rest) = req.split_once('\n').unwrap_or((&req, ""));
                 let list = q.strip_prefix(LIST);
-                let terms = if list.is_some() { vec![] } else { split_terms(q) };
                 let rules: Vec<Exclude> = parse_excludes(rest).into_iter().filter(|r| r.drive.is_none_or(|d| d == drive)).collect();
                 // a query that panics gets no answer, the pipe goes on to the next one
                 let out = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| match list {
                     Some(l) => Some(list_files(&lock(idx).idx, drive, l, &rules)),
-                    None => (!terms.is_empty()).then(|| render(&lock(idx).idx, drive, &terms, &rules)),
+                    None => Some(filtered::answer(idx, drive, q, &rules, filtered::BUDGET)),
                 })).ok().flatten();
                 if let Some(out) = out {
                     // sync_all is FlushFileBuffers: wait until the client has read the reply
@@ -202,7 +207,7 @@ fn main() {
         }
         return;
     }
-    let q = args.join(" ");
+    let q = filter::join_args(&args);
     if let Some(query) = content::parse(&q) {
         match content::search(&query, || true, |_| ()) {
             Some(paths) => paths.iter().for_each(|p| println!("{p}")),
@@ -216,13 +221,19 @@ fn main() {
     let terms = split_terms(&q);
     if terms.is_empty() {
         eprintln!("{}", winrust_common::t!("использование: rs [-d X] <запрос>...   |   rs [-d X] --serve", "usage: rs [-d X] <term>...   |   rs [-d X] --serve", zh: "用法：rs [-d X] <关键词>...   |   rs [-d X] --serve", ja: "使い方: rs [-d X] <検索語>...   |   rs [-d X] --serve", pt: "Uso: rs [-d X] <termo>...   |   rs [-d X] --serve", cs: "Použití: rs [-d X] <výraz>...   |   rs [-d X] --serve", de: "Aufruf: rs [-d X] <Suchbegriff>...   |   rs [-d X] --serve", fr: "Utilisation : rs [-d X] <terme>...   |   rs [-d X] --serve", tr: "Kullanım: rs [-d X] <terim>...   |   rs [-d X] --serve", ko: "사용법: rs [-d X] <검색어>...   |   rs [-d X] --serve", tw: "用法：rs [-d X] <關鍵字>...   |   rs [-d X] --serve", uk: "використання: rs [-d X] <term>...   |   rs [-d X] --serve", es: "uso: rs [-d X] <term>...   |   rs [-d X] --serve"));
+        eprintln!("{}", filter::hint());
         std::process::exit(2);
     }
 
+    let query = filter::parse(&q, &Clock::system()).unwrap_or_else(|bad| {
+        eprintln!("{}", bad.message());
+        std::process::exit(2)
+    });
+
     // Ask every drive's service; a missing pipe only means that drive has none (or the user excluded the whole drive).
     let rules = excludes();
-    let mut answered = false;
-    for d in explicit.map_or_else(drive_letters, |d| vec![d]) {
+    let mut answered = query.extended && filtered::cli(&q, &query, explicit);
+    for d in if query.extended { vec![] } else { explicit.map_or_else(drive_letters, |d| vec![d]) } {
         match ask_excluding(d, &q, &rules) {
             Some(Ok(out)) => {
                 answered = true;
@@ -253,7 +264,8 @@ fn main() {
         });
         eprintln!("{}", winrust_common::tf!("сервер не запущен, проиндексировано {} записей на {d}: за {:?}", "no server running; indexed {} entries on {d}: in {:?}", zh: "服务器未运行，已为 {d}: 的 {} 个项目建立索引，用时 {:?}", ja: "サーバーが未起動のため、{d}: の {} 件を索引に登録しました（{:?}）", pt: "Servidor inativo, {} entradas indexadas em {d}: em {:?}", cs: "Server neběží, indexováno {} položek na {d}: za {:?}", de: "Server inaktiv, {} Einträge auf {d}: in {:?} indiziert", fr: "Serveur arrêté, {} entrées indexées sur {d}: en {:?}", tr: "Sunucu çalışmıyor, {d}: üzerinde {} kayıt dizine eklendi, süre {:?}", ko: "서버가 실행 중이 아닙니다. {d}: 항목 {}개 색인 완료, 소요 시간 {:?}", tw: "搜尋服務未啟動，已為 {d}: 的 {} 個項目建立索引，耗時 {:?}", uk: "сервер не запущено; проіндексовано {} записів на {d}: за {:?}", es: "no hay servidor en ejecución; se indexaron {} entradas en {d}: en {:?}", idx.len(), t.elapsed()));
         let rules: Vec<Exclude> = rules.iter().filter(|r| r.drive.is_none_or(|x| x == d)).cloned().collect();
-        print!("{}", render(&idx, d, &terms, &rules));
+        let out = filtered::answer(&Mutex::new(Shared { idx, jid: 0, usn: 0, saved: None }), d, &q, &rules, Duration::from_secs(86_400));
+        out.lines().filter(|l| !l.starts_with(filter::LOOKED)).for_each(|l| println!("{l}"));
     }
 }
 
