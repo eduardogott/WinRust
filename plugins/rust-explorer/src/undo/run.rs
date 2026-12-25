@@ -19,6 +19,13 @@ fn rename_done(name: Option<String>, action: impl FnOnce(String) -> UndoAction) 
     done(action(name))
 }
 
+fn rename_batch(action: &UndoAction, pairs: Vec<(PathBuf, PathBuf)>) -> UndoOutcome {
+    match batch::rename_all(&pairs, recycle::move_no_replace, |_| true) {
+        Ok(_) => done(action.clone()),
+        Err(f) => failed(action.clone(), batch::failed_text(&f)),
+    }
+}
+
 fn perform_undo(h: HWND, action: &UndoAction) -> UndoOutcome {
     match action {
         UndoAction::Rename { from, to } => {
@@ -62,6 +69,7 @@ fn perform_undo(h: HWND, action: &UndoAction) -> UndoOutcome {
             Err(e) => failed(action.clone(), e),
         },
         UndoAction::Move(pairs) => move_back(h, pairs),
+        UndoAction::Renames(pairs) => rename_batch(action, pairs.iter().map(|(from, to)| (to.clone(), from.clone())).collect()),
         UndoAction::Copy(pairs) => {
             let before: Vec<(PathBuf, PathBuf)> = pairs.iter().filter(|(_, dst)| fs::symlink_metadata(dst).is_ok()).cloned().collect();
             if before.is_empty() { return noop(); }
@@ -116,6 +124,7 @@ fn perform_redo(h: HWND, action: &UndoAction) -> UndoOutcome {
             Err(e) => failed(action.clone(), e),
         },
         UndoAction::Move(pairs) => move_forward(h, pairs),
+        UndoAction::Renames(pairs) => rename_batch(action, pairs.clone()),
         UndoAction::Copy(pairs) => copy_forward(h, pairs),
         UndoAction::Layout { after, .. } => match layouts::apply_snapshot(after) {
             Ok(()) => done(action.clone()),

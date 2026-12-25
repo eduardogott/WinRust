@@ -8,7 +8,7 @@ pub(super) const WM_DLG_LEAVE: u32 = 0x02A3;
 pub(super) const EN_CHANGE: usize = 0x0300;
 const ID_EXT: usize = 101;
 const ID_NAME: usize = 102;
-pub(super) const ERROR_RED: u32 = 0x00C4_2B1C;
+pub(crate) const ERROR_RED: u32 = 0x00C4_2B1C;
 
 struct Dlg {
     win: HWND,
@@ -39,10 +39,10 @@ fn dlg_lay(w: i32, h: i32) -> DlgLay {
     DlgLay { ext_pill, ext_edit: inset(&ext_pill), name_pill, name_edit: inset(&name_pill), add, cancel }
 }
 
-pub(super) fn cancel_label() -> &'static str { t!("Отмена", "Cancel", ja: "キャンセル", pt: "Cancelar", zh: "取消", es: "Cancelar", de: "Abbrechen", fr: "Annuler", tr: "İptal", tw: "取消", uk: "Скасувати") }
+pub(crate) fn cancel_label() -> &'static str { t!("Отмена", "Cancel", ja: "キャンセル", pt: "Cancelar", zh: "取消", es: "Cancelar", de: "Abbrechen", fr: "Annuler", tr: "İptal", tw: "取消", uk: "Скасувати") }
 
 /// A button of our dialogs: the accent for the main one, a step up from the background for the others.
-pub(super) unsafe fn button(dc: HDC, r: RECT, label: &str, primary: bool, is_hot: bool) {
+pub(crate) unsafe fn button(dc: HDC, r: RECT, label: &str, primary: bool, is_hot: bool) {
     let p = ui::pal();
     let bg = if primary {
         if is_hot { winrust_common::style::mix(p.accent, p.text, 0.15) } else { p.accent }

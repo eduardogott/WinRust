@@ -159,6 +159,7 @@ pub(crate) unsafe extern "system" fn proc(h: HWND, m: u32, wp: WPARAM, lp: LPARA
                 0
             }
             wm::WM_UI => on_ui(h, wp, lp),
+            wm::WM_PASSWORD => { zippass::answer(h); 0 }
             // WM_DEVICECHANGE: a drive came or went (device tree changed, arrival, removal): debounce so bus resets don't stall (#186)
             0x0219 if !desk() && matches!(wp, 0x0007 | 0x8000 | 0x8004) => { SetTimer(h, 9, 400, None); 1 }
             WM_ERASEBKGND if desk() && desk::erase(wp as _, h) => 1,
@@ -181,7 +182,7 @@ pub(crate) unsafe extern "system" fn proc(h: HWND, m: u32, wp: WPARAM, lp: LPARA
             WM_DRAWITEM | WM_MEASUREITEM => sh::menu_msg(m, wp, lp)
                 .unwrap_or_else(|| DefWindowProcW(h, m, wp, lp)),
             WM_NOTIFY => on_notify(h, lp),
-            WM_SETFOCUS => { SetFocus(ST.with_borrow(|st| st.list)); 0 }
+            WM_SETFOCUS => { SetFocus(split::focus_or(ST.with_borrow(|st| st.list))); 0 }
             WM_APP => { reload(h); 0 }
             WM_RETRY => { retry_rename(h); 0 }
             WM_RENAMED => { show_renamed(wm::RENAMED.take(wp)); 0 }
@@ -206,9 +207,11 @@ pub(crate) unsafe extern "system" fn proc(h: HWND, m: u32, wp: WPARAM, lp: LPARA
             wm::WM_SHELL_SELECT => { shell_select(h as isize, wm::SHELL_SELECT.take(wp)); 0 }
             WM_JOB => {
                 let done = wm::JOB.take(wp);
+                let renamed = if done.err.is_none() { batch::renamed(done.undo.as_ref()) } else { Vec::new() };
                 if done.invalidate_undo { record_unsupported(); }
                 else if let Some(undo) = done.undo { record(undo); }
                 after_job(h);
+                if !desk() && !renamed.is_empty() { split::pick(&renamed); select_paths(&renamed); }
                 ui::status_dirty(h);
                 if let Some(e) = done.err { MessageBoxW(h, w(&e).as_ptr(), w("WinRust Explorer").as_ptr(), MB_ICONWARNING); }
                 if let Some(seq) = done.cut { actions::cut_arrived(seq); }
@@ -403,7 +406,7 @@ pub(crate) unsafe extern "system" fn proc(h: HWND, m: u32, wp: WPARAM, lp: LPARA
             // offers to shut down; DefWindowProcW would destroy the desktop, wallpaper and icons included (#189)
             WM_CLOSE if desk() => { power::ask(); 0 }
             WM_CLOSE if defer_move_close() => 0,
-            WM_DESTROY => { wm::NETWORK_NAV.bump(); wm::LISTING.bump(); cancel_dir_sizes(); if !desk() && GetWindowLongW(h, GWL_STYLE) as u32 & WS_OVERLAPPEDWINDOW != 0 { save_place(h); } windows_sys::Win32::System::DataExchange::RemoveClipboardFormatListener(h); shellwin::revoke(); PostQuitMessage(0); 0 }
+            WM_DESTROY => { zippass::clear(); wm::NETWORK_NAV.bump(); wm::LISTING.bump(); cancel_dir_sizes(); if !desk() && GetWindowLongW(h, GWL_STYLE) as u32 & WS_OVERLAPPEDWINDOW != 0 { save_place(h); } windows_sys::Win32::System::DataExchange::RemoveClipboardFormatListener(h); shellwin::revoke(); PostQuitMessage(0); 0 }
             _ => DefWindowProcW(h, m, wp, lp),
         }
     }

@@ -125,45 +125,51 @@ pub(crate) unsafe extern "system" fn list_sub(h: HWND, m: u32, wp: WPARAM, lp: L
         redraw_row(h, ROWHOT.replace(-1));
         if HDRHOT.replace(-1) != -1 { InvalidateRect(h, ptr::null(), 0); }
     } else if m == WM_SETFOCUS || m == WM_KILLFOCUS {
+        if m == WM_SETFOCUS { crate::split::set_current(false); }
         InvalidateRect(h, ptr::null(), 0); // the selection is accent-coloured only while the list has the focus
     }
     if m == WM_NOTIFY {
         let nm = &*(lp as *const NMCUSTOMDRAW);
         let hdr = SendMessageW(h, LVM_GETHEADER, 0, 0) as HWND;
         if nm.hdr.hwndFrom == hdr && nm.hdr.code == NM_CUSTOMDRAW {
-            return match nm.dwDrawStage {
-                CDDS_PREPAINT => {
-                    let b = CreateSolidBrush(pal().bg); // the bar behind the columns too
-                    FillRect(nm.hdc, &nm.rc, b);
-                    DeleteObject(b);
-                    CDRF_NOTIFYITEMDRAW as isize
-                }
-                CDDS_ITEMPREPAINT => {
-                    let (dc, r, i) = (nm.hdc, nm.rc, nm.dwItemSpec);
-                    let b = CreateSolidBrush(pal().bg);
-                    FillRect(dc, &r, b);
-                    DeleteObject(b);
-                    fill(dc, rc(r.right - 1, r.top + sc(8), r.right, r.bottom - sc(8)), pal().line, 0);
-                    let mut buf = [0u16; 128];
-                    let mut it: HDITEMW = std::mem::zeroed();
-                    it.mask = HDI_TEXT;
-                    it.pszText = buf.as_mut_ptr();
-                    it.cchTextMax = 128;
-                    SendMessageW(hdr, HDM_GETITEMW, i, &mut it as *mut _ as isize);
-                    let drives = ST.with(|s| s.try_borrow().is_ok_and(|s| this_pc(&s.dir))) && !searching();
-                    let sorted = !drives && SORT_COL.load(Relaxed) == i;
-                    let arrow = if !sorted { "" } else if SORT_ASC.load(Relaxed) { "  \u{2191}" } else { "  \u{2193}" };
-                    let f = font(13, if sorted { 600 } else { 400 }, ui_face()) as HFONT;
-                    let of = SelectObject(dc, f);
-                    SetBkMode(dc, TRANSPARENT as i32);
-                    text(dc, &format!("{}{arrow}", wstr(buf.as_ptr())), rc(r.left + sc(10), r.top, r.right - sc(12), r.bottom), if sorted { pal().text } else { pal().dim }, DT_LEFT);
-                    SelectObject(dc, of);
-                    DeleteObject(f);
-                    CDRF_SKIPDEFAULT as isize
-                }
-                _ => 0,
-            };
+            let drives = ST.with(|s| s.try_borrow().is_ok_and(|s| this_pc(&s.dir))) && !searching();
+            return header_draw(hdr, nm, (!drives).then(|| (SORT_COL.load(Relaxed), SORT_ASC.load(Relaxed))));
         }
     }
     DefSubclassProc(h, m, wp, lp)
+}
+
+/// NM_CUSTOMDRAW of a list's column header `hdr`; `sorted`: the column with the arrow, and whether it goes up.
+pub(crate) unsafe fn header_draw(hdr: HWND, nm: &NMCUSTOMDRAW, sorted: Option<(usize, bool)>) -> LRESULT {
+    match nm.dwDrawStage {
+        CDDS_PREPAINT => {
+            let b = CreateSolidBrush(pal().bg); // the bar behind the columns too
+            FillRect(nm.hdc, &nm.rc, b);
+            DeleteObject(b);
+            CDRF_NOTIFYITEMDRAW as isize
+        }
+        CDDS_ITEMPREPAINT => {
+            let (dc, r, i) = (nm.hdc, nm.rc, nm.dwItemSpec);
+            let b = CreateSolidBrush(pal().bg);
+            FillRect(dc, &r, b);
+            DeleteObject(b);
+            fill(dc, rc(r.right - 1, r.top + sc(8), r.right, r.bottom - sc(8)), pal().line, 0);
+            let mut buf = [0u16; 128];
+            let mut it: HDITEMW = std::mem::zeroed();
+            it.mask = HDI_TEXT;
+            it.pszText = buf.as_mut_ptr();
+            it.cchTextMax = 128;
+            SendMessageW(hdr, HDM_GETITEMW, i, &mut it as *mut _ as isize);
+            let on = sorted.filter(|s| s.0 == i);
+            let arrow = on.map_or("", |s| if s.1 { "  \u{2191}" } else { "  \u{2193}" });
+            let f = font(13, if on.is_some() { 600 } else { 400 }, ui_face()) as HFONT;
+            let of = SelectObject(dc, f);
+            SetBkMode(dc, TRANSPARENT as i32);
+            text(dc, &format!("{}{arrow}", wstr(buf.as_ptr())), rc(r.left + sc(10), r.top, r.right - sc(12), r.bottom), if on.is_some() { pal().text } else { pal().dim }, DT_LEFT);
+            SelectObject(dc, of);
+            DeleteObject(f);
+            CDRF_SKIPDEFAULT as isize
+        }
+        _ => 0,
+    }
 }

@@ -24,6 +24,14 @@ pub(super) fn begin(h: isize, what: String) -> Option<Arc<Progress>> {
         return None;
     }
     let p = Progress::new(what);
+    if !take_stage(&p) { return None; }
+    Some(p)
+}
+
+/// Makes `p` the running job unless there is one.
+pub(super) fn adopt(p: &Arc<Progress>) -> bool { !RUNNING.swap(true, Relaxed) && take_stage(p) }
+
+fn take_stage(p: &Arc<Progress>) -> bool {
     LAST_CANCELLED.store(false, Relaxed);
     LAST_FAILED.store(false, Relaxed);
     *FINISHED.lock().unwrap_or_else(|e| e.into_inner()) = None; // a new job: the previous final snapshot is no longer relevant
@@ -31,9 +39,9 @@ pub(super) fn begin(h: isize, what: String) -> Option<Arc<Progress>> {
     if !unsafe { crate::progress::show(&p.what) } {
         *JOB.lock().unwrap_or_else(|e| e.into_inner()) = None;
         RUNNING.store(false, Relaxed);
-        return None; // never start a job that could wait for a missing dialog
+        return false; // never start a job that could wait for a missing dialog
     }
-    Some(p)
+    true
 }
 
 pub(super) fn complete(p: &Progress, failed: bool) {
@@ -168,7 +176,7 @@ pub(super) fn path_inside(path: &Path, base: &Path) -> bool {
 
 /// `paths` without those that lie inside another one of them: deleting the folder takes them along. A selection in search
 /// results can hold both. The order stays; case is ignored, as in `path_inside`.
-pub(super) fn outermost(paths: &[PathBuf]) -> Vec<PathBuf> {
+pub(crate) fn outermost(paths: &[PathBuf]) -> Vec<PathBuf> {
     let key = |p: &PathBuf| PathBuf::from(p.to_string_lossy().to_lowercase());
     let all: std::collections::HashSet<PathBuf> = paths.iter().map(key).collect();
     paths.iter().filter(|p| !key(p).ancestors().skip(1).any(|a| all.contains(a))).cloned().collect()

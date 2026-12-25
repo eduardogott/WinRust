@@ -2,6 +2,8 @@
 use super::*;
 use super::nav_pins::NAV;
 
+thread_local! { static LAST_PW: Cell<i32> = const { Cell::new(0) }; } // width of the second pane at the last layout
+
 /// Moves only `nav` and the file list views atomically (used during sidebar drag without repainting `chrome`).
 pub(crate) unsafe fn layout_nav_and_list(cw: i32, ch: i32) {
     let (active_list, main_list, glist) = ST.with(|c| c.try_borrow().map_or((ptr::null_mut(), ptr::null_mut(), ptr::null_mut()), |s| (s.list, s.main_list, s.glist)));
@@ -26,11 +28,12 @@ pub(crate) unsafe fn layout_nav_and_list(cw: i32, ch: i32) {
     let lx = nw + sc(LIST_MARGIN);
     let side = crate::details::window();
     let dw = crate::details::pane_w((cw - sc(LIST_MARGIN)).max(0), nw);
-    let new_list_w = (cw - lx - dw).max(0);
+    let (split, pw) = (crate::split::window(), crate::split::pane_w((cw - lx - dw).max(0)));
+    let new_list_w = (cw - lx - dw - pw).max(0);
     let new_client_w = (new_list_w - nc_w).max(0);
-    let live = NAV_DRAG.get().is_some() || NAV_ANIM_ON.get() || crate::details::dragging();
-    let (prev_nw, prev_dw) = (NAV_LAST_NW.get(), NAV_LAST_DW.get());
-    if live && prev_nw == nw && prev_dw == dw {
+    let live = NAV_DRAG.get().is_some() || NAV_ANIM_ON.get() || crate::details::dragging() || crate::split::dragging();
+    let (prev_nw, prev_dw, prev_pw) = (NAV_LAST_NW.get(), NAV_LAST_DW.get(), LAST_PW.replace(pw));
+    if live && prev_nw == nw && prev_dw == dw && prev_pw == pw {
         return;
     }
     NAV_LAST_NW.set(nw);
@@ -42,12 +45,15 @@ pub(crate) unsafe fn layout_nav_and_list(cw: i32, ch: i32) {
     if live && !active_list.is_null() { SendMessageW(active_list, WM_SETREDRAW, 0, 0); }
     if !main_list.is_null() && new_client_w < old_client_w { fit_browser_columns_w(main_list, new_client_w); }
     let list_flags = SWP_NOZORDER | SWP_NOACTIVATE | if live { SWP_NOCOPYBITS } else { 0 };
-    let count = 1 + (!main_list.is_null() as i32) + (!glist.is_null() as i32) + (!side.is_null() as i32);
+    let count = 1 + (!main_list.is_null() as i32) + (!glist.is_null() as i32) + (!side.is_null() as i32) + (!split.is_null() as i32);
     let mut hdwp = BeginDeferWindowPos(count);
     if !hdwp.is_null() {
         hdwp = DeferWindowPos(hdwp, nav, ptr::null_mut(), 0, top, nw, h, SWP_NOZORDER | SWP_NOACTIVATE);
         if !hdwp.is_null() && !side.is_null() {
             hdwp = DeferWindowPos(hdwp, side, ptr::null_mut(), cw - dw, top, dw, h, SWP_NOZORDER | SWP_NOACTIVATE | if live { SWP_NOCOPYBITS } else { 0 });
+        }
+        if !hdwp.is_null() && !split.is_null() {
+            hdwp = DeferWindowPos(hdwp, split, ptr::null_mut(), cw - dw - pw, top, pw, h, SWP_NOZORDER | SWP_NOACTIVATE | if live { SWP_NOCOPYBITS } else { 0 });
         }
         if !hdwp.is_null() && !main_list.is_null() {
             hdwp = DeferWindowPos(hdwp, main_list, ptr::null_mut(), lx, top, new_list_w, h, list_flags);
@@ -59,6 +65,7 @@ pub(crate) unsafe fn layout_nav_and_list(cw: i32, ch: i32) {
     } else {
         MoveWindow(nav, 0, top, nw, h, 1);
         if !side.is_null() { MoveWindow(side, cw - dw, top, dw, h, 1); }
+        if !split.is_null() { MoveWindow(split, cw - dw - pw, top, pw, h, 1); }
         if !main_list.is_null() { MoveWindow(main_list, lx, top, new_list_w, h, 1); }
         if !glist.is_null() { MoveWindow(glist, lx, top, new_list_w, h, 1); }
     }
@@ -71,6 +78,7 @@ pub(crate) unsafe fn layout_nav_and_list(cw: i32, ch: i32) {
         // repaint only what moved, in the same frame as the list: the navigation pane stays put during a details pane drag,
         // and the pane repaints right away instead of waiting behind the pointer messages
         if prev_nw != nw { RedrawWindow(nav, ptr::null(), ptr::null_mut(), RDW_INVALIDATE | RDW_NOERASE | RDW_UPDATENOW); }
+        if pw > 0 { RedrawWindow(split, ptr::null(), ptr::null_mut(), RDW_INVALIDATE | RDW_ALLCHILDREN | RDW_NOERASE | RDW_UPDATENOW); }
         if prev_dw != dw && !side.is_null() { RedrawWindow(side, ptr::null(), ptr::null_mut(), RDW_INVALIDATE | RDW_NOERASE | RDW_UPDATENOW); }
     }
 }

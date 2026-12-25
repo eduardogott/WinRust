@@ -143,12 +143,12 @@ impl Choices {
             unsafe { add_type_dialog(h); }
             return true;
         }
-        let dir = cur_dir();
+        let dir = split::work_dir();
         if id == NEW_SHORTCUT_ID {
             if !can_create(&dir) { return true; }
             if let Some(lnk) = unsafe { shortcut::ask(h, &dir) } {
                 reload(h);
-                if !desk() { unsafe { select_paths(&[lnk]); } }
+                if !desk() { split::pick(std::slice::from_ref(&lnk)); unsafe { select_paths(&[lnk]); } }
             }
             return true;
         }
@@ -193,7 +193,7 @@ fn try_create_kind(dir: &PathBuf, kind: &Kind) -> Result<String, String> {
 }
 
 
-mod dialog;
+pub(crate) mod dialog;
 mod registry;
 mod shortcut; // "Shortcut…": the dialog for a new .lnk (#1888)
 pub(super) use dialog::add_type_dialog;

@@ -64,7 +64,7 @@ mod details; // the details pane on the right of the list (icon, name, type / si
 mod finding;
 mod edits;
 mod clipcue; // the cue on files waiting on the clipboard: cut = dimmed icon, copy = outline (#681)
-mod share; mod ownstyle; // ownstyle: the file manager's own theme (#1426)
+mod share; mod ownstyle; mod form; mod batch; mod split; mod zippass; mod arc; // ownstyle: the file manager's own theme (#1426); batch: "Rename several…"
 mod thumbq; // which picture is made next: the rows on screen first
 mod viewmode; mod compact; // compact (#1786): "Decrease space between items", spacing numbers, pure and tested
 mod folders; // each folder's sort order, view and how often it is opened
@@ -242,7 +242,7 @@ fn main() {
                     continue;
                 }
             }
-            if msg.message == WM_MOUSEWHEEL && folder_wheel(&msg) { continue; }
+            if msg.message == WM_MOUSEWHEEL && folder_wheel(&msg) || split::key(&msg) { continue; }
             if msg.message == WM_KEYDOWN || msg.message == WM_SYSKEYDOWN {
                 let mods = winrust_common::shortcuts::current_mods();
                 let is_undo = winrust_common::shortcuts::get(winrust_common::shortcuts::Action::ExplorerUndo).matches(mods, msg.wParam as u32);

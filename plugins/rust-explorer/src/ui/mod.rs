@@ -26,6 +26,7 @@ mod nav_paint;
 mod tests;
 
 pub use frame::{dark_mode, dark_title, restyle, style_browser_list, style_list};
+pub(crate) use frame::list_look;
 pub use thumb_rename::{DETAILS_ROW_H, ROW_H, begin_rename, clamp_rename_pos, end_rename, row_height};
 pub(crate) use thumb_rename::*;
 pub use list_draw::{list_draw};
@@ -42,6 +43,7 @@ pub(crate) use layout::*;
 pub use paint::{gdiplus_start};
 pub(crate) use paint::*;
 pub use status::{paint_status, status_dirty};
+pub(crate) use status::count_text;
 pub use tips::{dismiss_tip};
 pub(crate) use tips::*;
 pub use nav_pins::{HOME_ROW, nav_at, nav_hot, nav_pin_hot, nav_pin_zone, nav_refresh, nav_refresh_pins, nav_window, onedrive, onedrive_hidden, pin_action, save_pin, save_pin_place, set_onedrive_hidden};
@@ -81,6 +83,7 @@ pub(crate) const MORE: i32 = 8; // the folder menu
 pub(crate) const NEW: i32 = 9; // the New button with its drop-down
 pub(crate) const SCOPE: i32 = 20; // search scope chip inside the address pill
 pub(crate) const SIDE: i32 = 16; // the details pane on / off
+pub(crate) const SPLIT: i32 = 17; // the second pane on / off
 pub(crate) const CMD: i32 = 30; // + 0..7: cut, copy, paste, rename, delete (Windows 11 command buttons), PowerShell, PowerShell as administrator
 pub(crate) const CMD_GLYPHS: [&str; 7] = ["\u{E8C6}", "\u{E8C8}", "\u{E77F}", "\u{E8AC}", "\u{E74D}", "\u{E756}", "\u{E7EF}"];
 pub(crate) const CMD_END: i32 = CMD + CMD_GLYPHS.len() as i32;

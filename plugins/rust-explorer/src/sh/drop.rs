@@ -37,30 +37,33 @@ impl DropT {
             return None;
         }
         self.pin.set(false);
-        let list = crate::ST.with_borrow(|st| st.list);
+        let (list, split) = (self.list(), crate::split::is_list(self.own));
         unsafe { ScreenToClient(list, &mut p) };
         let mut ht: crate::LVHITTESTINFO = unsafe { std::mem::zeroed() };
         ht.pt = p;
         let i = crate::put(list, crate::LVM_HITTEST, 0, &mut ht as *mut _ as isize);
-        let row = crate::ST.with_borrow(|st| {
+        let row = if split { crate::split::drop_row(i).map(|(p, is_dir)| if is_dir { DropAt::Folder(p) } else { DropAt::File(p) }) } else { crate::ST.with_borrow(|st| {
             let r = usize::try_from(i).ok().and_then(|i| st.rows.get(i)).filter(|r| !r.hdr && (r.dir || r.name == crate::BIN || takes_files(Path::new(&r.name))))?;
             let p = crate::exact::row_path(&st.dir, &r.name);
             Some(if r.name == crate::BIN { DropAt::Bin(p) } else if r.dir { DropAt::Folder(p) } else { DropAt::File(p) })
-        });
+        }) };
         // an item that is being dragged is no target for itself
         let row = row.filter(|d| !self.dragged.borrow().iter().any(|p| p == d.path()));
         self.light(if row.is_some() { i } else { -1 });
-        if crate::in_zip() { return None; } // nothing can be dropped into an archive
+        let dir = if split { crate::split::dir() } else { crate::cur_dir() };
+        if crate::arc::split(&dir).is_some() { return None; } // nothing can be dropped into an archive
         row.or_else(|| {
-            let dir = crate::cur_dir();
             (!crate::this_pc(&dir)).then_some(DropAt::Folder(dir))
         })
     }
 
+    /// The list this target belongs to: the second pane's, or the one of the two lists of the first pane that is shown.
+    fn list(&self) -> crate::HWND { if crate::split::is_list(self.own) { self.own as _ } else { crate::ST.with_borrow(|st| st.list) } }
+
     fn light(&self, i: isize) {
         let old = self.lit.replace(i);
         if old == i { return; }
-        let list = crate::ST.with_borrow(|st| st.list);
+        let list = self.list();
         for (row, state) in [(old, 0), (i, crate::LVIS_DROPHILITED)] {
             if row < 0 { continue; }
             let mut it: crate::LVITEMW = unsafe { std::mem::zeroed() };

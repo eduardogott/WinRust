@@ -57,6 +57,12 @@ mod column_tests {
         // a wide list: the detail columns keep their wanted widths, Name gets the rest
         assert_eq!(column_widths(900, [120, 80, 60], [100, 60, 50], 200), [640, 120, 80, 60]);
         // a narrow list: the detail columns shrink toward their header widths, Name stays usable
+        // beside a second pane whole columns go, the type first
+        assert_eq!(kept_columns(210, [120, 80, 60], [100, 60, 50]), ([120, 80, 60], [100, 60, 50]));
+        assert_eq!(kept_columns(209, [120, 80, 60], [100, 60, 50]), ([120, 0, 60], [100, 0, 50]));
+        assert_eq!(kept_columns(149, [120, 80, 60], [100, 60, 50]), ([0, 0, 60], [0, 0, 50]));
+        assert_eq!(kept_columns(-5, [120, 80, 60], [100, 60, 50]), ([0; 3], [0; 3]));
+        assert_eq!(column_widths(150, [0; 3], [0; 3], 200), [150, 0, 0, 0]);
         let w = column_widths(420, [120, 80, 60], [100, 60, 50], 200);
         assert_eq!(w[0], 200);
         assert!(w[1] >= 100 && w[1] <= 120);
@@ -295,6 +301,7 @@ mod tip_tests {
         assert_eq!(tip_text(SEARCH), "Поиск");
         assert_eq!(tip_text(VIEW), "Просмотр");
         assert_eq!(tip_text(SIDE), "Панель сведений");
+        assert_eq!(tip_text(SPLIT), "Две панели");
         assert_eq!(tip_text(MORE), "Меню папки");
         assert_eq!(tip_text(PLUS), "Новая вкладка");
         assert_eq!(tip_text(CMD), "Вырезать");

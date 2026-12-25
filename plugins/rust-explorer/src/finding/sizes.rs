@@ -121,7 +121,7 @@ pub(crate) fn remember_size(path: &Path, time: u64, bytes: u64) {
 /// True when `dir` is a local folder where folder size walks make sense.
 pub(crate) fn can_calc_folder_sizes(dir: &Path) -> bool {
     !desk() && !this_pc(dir) && !sh::is_portable(&dir.to_path_buf())
-        && !dir.to_string_lossy().starts_with(r"\\") && zipx::split_zip(dir).is_none()
+        && !dir.to_string_lossy().starts_with(r"\\") && arc::split(dir).is_none()
 }
 
 /// Fills the Size column of `items` `(name, time)` in `dir` with four background walkers.

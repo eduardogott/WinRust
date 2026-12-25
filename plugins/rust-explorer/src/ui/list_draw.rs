@@ -78,6 +78,37 @@ pub(crate) unsafe fn clear_below_rows(list: HWND, dc: HDC, cr: RECT, count: isiz
     }
 }
 
+pub(crate) fn empty_text() -> &'static str {
+    t!("Эта папка пуста", "This folder is empty", ja: "このフォルダーは空です", pt: "Esta pasta está vazia", zh: "此文件夹为空", es: "Esta carpeta está vacía", de: "Dieser Ordner ist leer", fr: "Ce dossier est vide", tr: "Bu klasör boş", tw: "此資料夾是空的", ko: "이 폴더는 비어 있습니다", uk: "Ця тека порожня")
+}
+
+/// What a list paints once its rows are done: the column dividers over the whole body and, without rows, `msg` in the middle.
+/// `top`: where the header ends.
+pub(crate) unsafe fn draw_rest(list: HWND, dc: HDC, cr: RECT, top: i32, msg: impl FnOnce() -> &'static str) {
+    let n = SendMessageW(list, LVM_GETITEMCOUNT, 0, 0);
+    clear_below_rows(list, dc, cr, n);
+    // The Explorer list theme draws column lines in the body, but the rows painted above cover them. Draw the
+    // dividers over the whole body so they pass over the rows too, aligned with the header separators.
+    let mut x = 0;
+    for k in 0..4 {
+        x += SendMessageW(list, LVM_GETCOLUMNWIDTH, k, 0) as i32;
+        if x > 1 && x <= cr.right { fill(dc, rc(x - 1, top, x, cr.bottom), pal().line, 0); }
+    }
+    if n == 0 {
+        // an empty folder says so instead of showing a blank list
+        let (f_big, f_txt) = (font(40, 400, winrust_common::style::icon_face()) as HFONT, font(14, 400, ui_face()) as HFONT);
+        SetBkMode(dc, TRANSPARENT as i32);
+        let mid = cr.bottom / 3;
+        let of = SelectObject(dc, f_big);
+        text(dc, "\u{E8B7}", rc(0, mid - sc(40), cr.right, mid + sc(10)), mix(listbg(), pal().dim, 0.5), DT_CENTER);
+        SelectObject(dc, f_txt);
+        text(dc, msg(), rc(0, mid + sc(14), cr.right, mid + sc(40)), pal().dim, DT_CENTER);
+        SelectObject(dc, of);
+        DeleteObject(f_big);
+        DeleteObject(f_txt);
+    }
+}
+
 /// The details rows, painted by hand (NM_CUSTOMDRAW of the list): a rounded accent pill with a marker for the selection,
 /// a soft one under the pointer, the name bright and the rest dimmed. The thumbnail view keeps the list's own drawing.
 pub unsafe fn list_draw(lp: LPARAM) -> LRESULT {
@@ -109,37 +140,17 @@ pub unsafe fn list_draw(lp: LPARAM) -> LRESULT {
             let mut hr: RECT = std::mem::zeroed();
             let mut top = 0;
             if !hdr.is_null() { GetClientRect(hdr, &mut hr); top = hr.bottom; }
-            let n = SendMessageW(list, LVM_GETITEMCOUNT, 0, 0);
-            clear_below_rows(list, dc, cr, n);
-            // The Explorer list theme draws column lines in the body, but the rows painted above cover them. Draw the
-            // dividers over the whole body so they pass over the rows too, aligned with the header separators.
-            let mut x = 0;
-            for k in 0..4 {
-                x += SendMessageW(list, LVM_GETCOLUMNWIDTH, k, 0) as i32;
-                if x > 1 && x <= cr.right { fill(dc, rc(x - 1, top, x, cr.bottom), pal().line, 0); }
-            }
-            if n == 0 {
-                // an empty folder says so instead of showing a blank list
-                let (f_big, f_txt) = (font(40, 400, winrust_common::style::icon_face()) as HFONT, font(14, 400, ui_face()) as HFONT);
-                SetBkMode(dc, TRANSPARENT as i32);
-                let mid = cr.bottom / 3;
-                let of = SelectObject(dc, f_big);
-                text(dc, "\u{E8B7}", rc(0, mid - sc(40), cr.right, mid + sc(10)), mix(listbg(), pal().dim, 0.5), DT_CENTER);
-                SelectObject(dc, f_txt);
-                let msg = if SEARCHING.with_borrow(|s| s.is_some()) {
+            draw_rest(list, dc, cr, top, || {
+                if SEARCHING.with_borrow(|s| s.is_some()) {
                     if crate::finding::search_live() {
                         t!("Поиск…", "Searching…", ja: "検索中…", pt: "Procurando…", zh: "正在搜索…", es: "Buscando…", de: "Suche…", fr: "Recherche en cours…", tr: "Aranıyor…", tw: "搜尋中…", ko: "검색 중…", uk: "Пошук…")
                     } else {
                         t!("Ничего не найдено", "Nothing found", ja: "何も見つかりません", pt: "Nada encontrado", zh: "未找到任何内容", es: "No se encontró nada", de: "Nichts gefunden", fr: "Aucun résultat", tr: "Bir şey bulunamadı", tw: "找不到任何項目", ko: "검색 결과가 없습니다", uk: "Нічого не знайдено")
                     }
                 } else {
-                    t!("Эта папка пуста", "This folder is empty", ja: "このフォルダーは空です", pt: "Esta pasta está vazia", zh: "此文件夹为空", es: "Esta carpeta está vacía", de: "Dieser Ordner ist leer", fr: "Ce dossier est vide", tr: "Bu klasör boş", tw: "此資料夾是空的", ko: "이 폴더는 비어 있습니다", uk: "Ця тека порожня")
-                };
-                text(dc, msg, rc(0, mid + sc(14), cr.right, mid + sc(40)), pal().dim, DT_CENTER);
-                SelectObject(dc, of);
-                DeleteObject(f_big);
-                DeleteObject(f_txt);
-            }
+                    empty_text()
+                }
+            });
             if let Some(mr) = marquee_rect_for(list) {
                 draw_marquee(dc, rc(0, top, cr.right, cr.bottom), mr); // the drag box sits above the margins and the rows
             }
@@ -171,62 +182,78 @@ pub unsafe fn list_draw(lp: LPARAM) -> LRESULT {
                 draw_group_heading(dc, rc(r.left, r.top, right, r.bottom), &name[1..], folded, ROWHOT.get() == i as isize);
                 return CDRF_SKIPDEFAULT as isize;
             }
-            let sel = SendMessageW(list, LVM_GETITEMSTATE, i, (LVIS_SELECTED | LVIS_DROPHILITED) as isize) as u32 & (LVIS_SELECTED | LVIS_DROPHILITED) != 0; // or a drag is over it
-            let hot = ROWHOT.get() == i as isize;
-            let focus = GetFocus() == list;
-            let spacing = compact::cur();
-            let pill = rc(sc(CARD_X), r.top + sc(spacing.card_top), right - sc(CARD_X), r.bottom - sc(spacing.card_bottom));
-            let bg = match (sel, focus) {
-                (true, true) => mix(listbg(), pal().accent, if hot { 0.26 } else { 0.20 }),
-                (true, false) => mix(listbg(), pal().text, 0.10),
-                _ if hot => mix(listbg(), pal().text, 0.055),
-                _ => listbg(),
-            };
-            if clip == clipcue::COPY {
-                // a copied file waiting to be pasted: a thin accent outline round the row
-                fill(dc, pill, mix(listbg(), pal().accent, 0.55), sc(10));
-                fill(dc, rc(pill.left + 1, pill.top + 1, pill.right - 1, pill.bottom - 1), bg, sc(10) - 2);
-            } else if bg != listbg() { fill(dc, pill, bg, sc(10)); }
-            if sel { fill(dc, rc(pill.left, pill.top + sc(8), pill.left + sc(3), pill.bottom - sc(8)), if focus { pal().accent } else { pal().dim }, sc(3)); }
-            // columns from the header widths (left of the row = minus the horizontal scroll)
-            let cw: Vec<i32> = (0..4).map(|k| SendMessageW(list, LVM_GETCOLUMNWIDTH, k, 0) as i32).collect();
-            let x: Vec<i32> = (0..4).map(|k| r.left + cw[..k].iter().sum::<i32>()).collect();
-            let himl = SendMessageW(list, LVM_GETIMAGELIST, LVSIL_SMALL as usize, 0);
-            let (mut iw, mut ih) = (0, 0);
-            ImageList_GetIconSize(himl as _, &mut iw, &mut ih);
-            if icon >= 0 && clip == clipcue::CUT { draw_dimmed(himl, icon, dc, x[0] + sc(16), (pill.top + pill.bottom - ih) / 2, iw, ih); } // a cut file waits half-faded, like in Explorer
-            else if icon >= 0 { ImageList_Draw(himl as _, icon, dc, x[0] + sc(16), (pill.top + pill.bottom - ih) / 2, ILD_TRANSPARENT); }
-            let (f_name, f_det) = list_fonts();
-            SetBkMode(dc, TRANSPARENT as i32);
-            let of = SelectObject(dc, f_name as HFONT);
-            let p = Path::new(&name);
-            let hit_of_search = p.is_absolute(); // search hits are absolute paths: the name column shows only the file name
-            let shown = if drives { drive_text(&name, 0) } else {
-                let raw = if hit_of_search { p.file_name().map_or(name.clone(), |n| n.to_string_lossy().into_owned()) } else { name.clone() };
-                crate::shown_name(&raw, false)
-            };
-            if EDIT_ROW.get() == i as isize {
-                let er = EDIT_RECT.get();
-                let frame = rc(er.left - sc(5), er.top - sc(3), er.right + sc(5), er.bottom + sc(3));
-                fill(dc, frame, pal().line, sc(5));
-                fill(dc, rc(frame.left + 1, frame.top + 1, frame.right - 1, frame.bottom - 1), self::pill(), sc(4));
-                fill(dc, rc(frame.left + 1, frame.bottom - sc(2), frame.right - 1, frame.bottom), pal().accent, sc(2));
-            } else {
-                text(dc, &shown, rc(x[0] + sc(16) + iw + sc(12), pill.top, x[1] - sc(8), pill.bottom), pal().text, DT_LEFT);
-            }
-            SelectObject(dc, f_det as HFONT);
-            let dim = if sel { mix(pal().dim, pal().text, 0.45) } else { pal().dim };
-            let details = if drives { drive_text(&name, 1) } else { friendly_date(time) };
-            text(dc, &details, rc(x[1] + sc(10), pill.top, x[2] - sc(8), pill.bottom), dim, DT_LEFT);
-            let kind = if drives { drive_text(&name, 2) } else { type_text(&name, is_dir) };
-            text(dc, &kind, rc(x[2] + sc(10), pill.top, x[3] - sc(8), pill.bottom), dim, DT_LEFT | DT_PATH_ELLIPSIS);
-            if drives || size != SIZE_UNKNOWN { // folders show their size once the background walk has found it
-                let capacity = if drives { drive_text(&name, 3) } else { size_text(size) };
-                text(dc, &capacity, rc(x[3] + sc(10), pill.top, x[3] + cw[3] - sc(14), pill.bottom), dim, DT_LEFT);
-            }
-            SelectObject(dc, of);
+            let look = RowLook { name: &name, is_dir, time, size, icon, clip, drives, hot: ROWHOT.get() == i as isize, edit: EDIT_ROW.get() == i as isize };
+            draw_row(list, dc, r, right, &look, sel_focus(list, i));
             CDRF_SKIPDEFAULT as isize
         }
         _ => CDRF_DODEFAULT as isize,
     }
+}
+
+/// What `draw_row` needs to know about a row.
+pub(crate) struct RowLook<'a> { pub(crate) name: &'a str, pub(crate) is_dir: bool, pub(crate) time: u64, pub(crate) size: u64, pub(crate) icon: i32, pub(crate) clip: u8, pub(crate) drives: bool, pub(crate) hot: bool, pub(crate) edit: bool }
+
+/// (row `i` is selected or a drag is over it, the list has the keyboard)
+pub(crate) unsafe fn sel_focus(list: HWND, i: usize) -> (bool, bool) {
+    (SendMessageW(list, LVM_GETITEMSTATE, i, (LVIS_SELECTED | LVIS_DROPHILITED) as isize) as u32 & (LVIS_SELECTED | LVIS_DROPHILITED) != 0, GetFocus() == list)
+}
+
+/// One details row in `r`; `right`: where its card ends. A column without width is left out.
+pub(crate) unsafe fn draw_row(list: HWND, dc: HDC, r: RECT, right: i32, v: &RowLook, (sel, focus): (bool, bool)) {
+    let &RowLook { name, is_dir, time, size, icon, clip, drives, hot, .. } = v;
+    let spacing = compact::cur();
+    let pill = rc(sc(CARD_X), r.top + sc(spacing.card_top), right - sc(CARD_X), r.bottom - sc(spacing.card_bottom));
+    let bg = match (sel, focus) {
+        (true, true) => mix(listbg(), pal().accent, if hot { 0.26 } else { 0.20 }),
+        (true, false) => mix(listbg(), pal().text, 0.10),
+        _ if hot => mix(listbg(), pal().text, 0.055),
+        _ => listbg(),
+    };
+    if clip == clipcue::COPY {
+        // a copied file waiting to be pasted: a thin accent outline round the row
+        fill(dc, pill, mix(listbg(), pal().accent, 0.55), sc(10));
+        fill(dc, rc(pill.left + 1, pill.top + 1, pill.right - 1, pill.bottom - 1), bg, sc(10) - 2);
+    } else if bg != listbg() { fill(dc, pill, bg, sc(10)); }
+    if sel { fill(dc, rc(pill.left, pill.top + sc(8), pill.left + sc(3), pill.bottom - sc(8)), if focus { pal().accent } else { pal().dim }, sc(3)); }
+    // columns from the header widths (left of the row = minus the horizontal scroll)
+    let cw: Vec<i32> = (0..4).map(|k| SendMessageW(list, LVM_GETCOLUMNWIDTH, k, 0) as i32).collect();
+    let x: Vec<i32> = (0..4).map(|k| r.left + cw[..k].iter().sum::<i32>()).collect();
+    let himl = SendMessageW(list, LVM_GETIMAGELIST, LVSIL_SMALL as usize, 0);
+    let (mut iw, mut ih) = (0, 0);
+    ImageList_GetIconSize(himl as _, &mut iw, &mut ih);
+    if icon >= 0 && clip == clipcue::CUT { draw_dimmed(himl, icon, dc, x[0] + sc(16), (pill.top + pill.bottom - ih) / 2, iw, ih); } // a cut file waits half-faded, like in Explorer
+    else if icon >= 0 { ImageList_Draw(himl as _, icon, dc, x[0] + sc(16), (pill.top + pill.bottom - ih) / 2, ILD_TRANSPARENT); }
+    let (f_name, f_det) = list_fonts();
+    SetBkMode(dc, TRANSPARENT as i32);
+    let of = SelectObject(dc, f_name as HFONT);
+    let p = Path::new(name);
+    let hit_of_search = p.is_absolute(); // search hits are absolute paths: the name column shows only the file name
+    let shown = if drives { drive_text(name, 0) } else {
+        let raw = if hit_of_search { p.file_name().map_or(name.to_string(), |n| n.to_string_lossy().into_owned()) } else { name.to_string() };
+        crate::shown_name(&raw, false)
+    };
+    if v.edit {
+        let er = EDIT_RECT.get();
+        let frame = rc(er.left - sc(5), er.top - sc(3), er.right + sc(5), er.bottom + sc(3));
+        fill(dc, frame, pal().line, sc(5));
+        fill(dc, rc(frame.left + 1, frame.top + 1, frame.right - 1, frame.bottom - 1), self::pill(), sc(4));
+        fill(dc, rc(frame.left + 1, frame.bottom - sc(2), frame.right - 1, frame.bottom), pal().accent, sc(2));
+    } else {
+        text(dc, &shown, rc(x[0] + sc(16) + iw + sc(12), pill.top, x[1] - sc(8), pill.bottom), pal().text, DT_LEFT);
+    }
+    SelectObject(dc, f_det as HFONT);
+    let dim = if sel { mix(pal().dim, pal().text, 0.45) } else { pal().dim };
+    if cw[1] > 0 {
+        let details = if drives { drive_text(name, 1) } else { friendly_date(time) };
+        text(dc, &details, rc(x[1] + sc(10), pill.top, x[2] - sc(8), pill.bottom), dim, DT_LEFT);
+    }
+    if cw[2] > 0 {
+        let kind = if drives { drive_text(name, 2) } else { type_text(name, is_dir) };
+        text(dc, &kind, rc(x[2] + sc(10), pill.top, x[3] - sc(8), pill.bottom), dim, DT_LEFT | DT_PATH_ELLIPSIS);
+    }
+    if cw[3] > 0 && (drives || size != SIZE_UNKNOWN) { // folders show their size once the background walk has found it
+        let capacity = if drives { drive_text(name, 3) } else { size_text(size) };
+        text(dc, &capacity, rc(x[3] + sc(10), pill.top, x[3] + cw[3] - sc(14), pill.bottom), dim, DT_LEFT);
+    }
+    SelectObject(dc, of);
 }

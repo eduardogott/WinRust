@@ -4,9 +4,11 @@ The file manager, Recycle Bin and desktop. `main.rs` wires modules, re-exports s
 
 | Path under `src/` | What |
 |---|---|
-| `actions/` | open, new, rename, paste, properties and ZIP handling (`mod.rs`, submodules). |
+| `actions/` | open, new, rename, paste, properties and archive handling (`mod.rs`, submodules). |
 | `appchooser/` | the "Choose an app" window of "Open with…" (#667): search field, handlers + Start menu programs, "Browse…" last. |
 | `ask_delete.rs` | the question before files go to the Recycle Bin, switched by Windows' own setting (#1931). |
+| `arc/` | Archives that open like folders, one front for ZIP, 7z and .tar(.gz/.bz2/.xz/.zst): `mod.rs` (`split`, `list_dir`, `extract`, the lists already read), `index.rs` (what is inside, what to unpack where), `tar.rs` (the format), `streams.rs` (the compressions), `sevenz.rs`, `unpack.rs` (writing files, stopping). Names go through `zipx::safe_path`. Ask `arc::split`, not the extension, whether a path is in an archive. |
+| `batch/` | "Rename several…" (F2 with several rows selected): `plan.rs` makes the names (pure, tested), `run.rs` gives them (all or none, swaps through temporary names), `dialog.rs` asks. Its job is `jobs/rename.rs`. |
 | `checksum.rs` | "SHA-256 checksum" of one file: progress, result and the comparison with the checksum on the clipboard, in one task dialog on its own thread. |
 | `clipcue.rs` | the cue on files waiting on the clipboard (#681): cut = dimmed icon, copy = outline. |
 | `desk/` | desktop icon layout, drag-and-drop and Wallpaper Engine host. |
@@ -19,9 +21,10 @@ The file manager, Recycle Bin and desktop. `main.rs` wires modules, re-exports s
 | `exact.rs` | std::fs for files whose name an ordinary path cannot say (`foo.`, `nul`): file jobs use it as `fs`; a row's file is `row_path`, never `dir.join(name)`. |
 | `explorer_pins.rs` | Windows Explorer's pinned Quick access folders, read from its `.automaticDestinations-ms` Jump List (`DestList` stream) so a first run can import them (#1109). |
 | `finding/` | search, folder sizes, network drives and the pane's "Recent files" (`mod.rs`, `gone.rs`, `net.rs`, `recent.rs`, `scope.rs`, `local.rs`, `sizes.rs`). |
+| `form.rs` | the host of our small modal dialogs with real controls (Tab, Space, Enter, Esc): implement `Page` for a new one. |
 | `folders.rs` | what is remembered about each folder: its sort order and how often it is opened (`folders.txt`). |
 | `handlers/` | the big arms of the window procedure. |
-| `jobs/` | Background file jobs (`mod.rs`, `walk.rs`, `volume.rs`, `copy.rs`, `delete.rs`, `archive.rs`). |
+| `jobs/` | Background file jobs (`mod.rs`, `walk.rs`, `volume.rs`, `copy.rs`, `delete.rs`, `rename.rs`, `archive.rs`, `takeout.rs` (things out of an archive as real files, waited for)). |
 | `layouts/` | desktop icon history, manual checkpoints and undo restore. |
 | `listing/` | reading a folder into rows, sorting and grouping them; `reader.rs` reads away from the UI thread (`go` = browse to a folder, the 1.5 s poll), `load` reads at once. |
 | `main.rs` | module declarations, re-exports and `fn main()`. |
@@ -44,6 +47,7 @@ The file manager, Recycle Bin and desktop. `main.rs` wires modules, re-exports s
 | `share/` | Windows share dialog integration. |
 | `shellwin.rs` | Makes the file manager findable as a shell window (`SHOpenFolderAndSelectItems`). |
 | `slideshow.rs` | Windows' desktop slideshow (`slideshow.ini`, `Desktop Slideshow` key), moved on by a background thread while Explorer is not the shell (#1934). |
+| `split/` | "Split view", a second pane with a folder of its own beside the list: `mod.rs` (state, `current()`, width), `window.rs` (its frame, path and divider), `list.rs` (rows, notifications), `read.rs` (reader thread, trail, order), `keys.rs` (shortcuts, menus), `send.rs` (copy / move to the other pane), `nameask.rs` (rename box). The window's `State` and its icon / picture / search / size workers know nothing of it. |
 | `startup.rs` | the command line and handing a folder to an open window. |
 | `state.rs` | shared types (`Row`, `Hist`, `Tab`, `State`), constants (`MENU_*`, `BIN`) and TLS state. |
 | `thumbq.rs` | which picture of a folder is made next: on-screen rows first (pure, tested). |
@@ -52,6 +56,7 @@ The file manager, Recycle Bin and desktop. `main.rs` wires modules, re-exports s
 | `viewmode.rs` | the named views (extra large, large, medium, small icons, details) and their menu. |
 | `wall.rs` | desktop wallpaper painting. |
 | `wndproc.rs` | main window procedure (`proc`). |
-| `zipx/` | Our own ZIP engine (`mod.rs`, `huffman.rs`, `deflate.rs`, `inflate.rs`, `write.rs`, `read.rs`). |
+| `zipx/` | Our own ZIP engine (`mod.rs`, `huffman.rs`, `deflate.rs`, `inflate.rs`, `write.rs`, `read.rs` (directory), `extract.rs` (entry checks, unpacking), `times.rs`, `crypt.rs`: AES from RustCrypto, the old ZipCrypto for reading only). |
+| `zippass/` | Passwords of archives: `mod.rs` (in memory per window; workers ask the window with `WM_PASSWORD`), `dialog.rs` (the two boxes). |
 
 `picker/src/` holds the file-only Open dialog: `lib.rs` (public API, `View`, `run`, `open`), `window.rs` (window procedure, layout, controls, navigation, shortcuts), `listing.rs`, `paint.rs` and `main.rs`.

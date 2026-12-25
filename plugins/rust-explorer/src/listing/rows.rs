@@ -84,8 +84,8 @@ pub(super) fn rows_sorted(dir: &PathBuf, (col, asc): (usize, bool)) -> Option<Ve
         return Some(rows);
     }
     if !desk() {
-        if let Some((arc, inner)) = zipx::split_zip(dir) { // inside a .zip: its entries are the rows
-            let mut rows: Vec<Row> = zipx::list_dir(&arc, &inner).ok()?.into_iter().map(|i| Row { name: i.name, dir: i.dir, size: i.size, time: zipx::dos_to_filetime(i.time), icon: -1, thumb: -2, hdr: false, grp: -1 }).collect();
+        if let Some((arc, inner)) = arc::split(dir) { // inside an archive: its entries are the rows
+            let mut rows: Vec<Row> = arc::list_dir(&arc, &inner).ok()?.into_iter().map(|i| Row { name: i.name, dir: i.dir, size: i.size, time: i.time, icon: -1, thumb: -2, hdr: false, grp: -1 }).collect();
             sort_rows(&mut rows, col, asc, by);
             return Some(rows);
         }
@@ -114,6 +114,13 @@ pub(super) fn rows_sorted(dir: &PathBuf, (col, asc): (usize, bool)) -> Option<Ve
     Some(rows)
 }
 
+/// The rows of a plain folder or archive for the second pane, which shows no groups.
+pub(crate) fn pane_rows(dir: &PathBuf, sort: (usize, bool)) -> Option<Vec<Row>> {
+    let mut rows = rows_sorted(dir, sort)?;
+    if group_by(dir).is_some() { sort_rows(&mut rows, sort.0, sort.1, None); }
+    Some(rows)
+}
+
 /// Loads `dir` into the file list and the active tab. Unreadable dir (access denied, gone) leaves the view unchanged.
 /// Never call with ST borrowed: the list sends GETDISPINFO back into the window proc.
 pub(crate) fn changed_at(dir: &Path) -> Option<std::time::SystemTime> {
@@ -121,7 +128,7 @@ pub(crate) fn changed_at(dir: &Path) -> Option<std::time::SystemTime> {
     exact::metadata(dir).and_then(|m| m.modified()).ok()
 }
 
-pub(super) fn rows_differ(shown: &[&Row], fresh: &[Row]) -> bool {
+pub(crate) fn rows_differ(shown: &[&Row], fresh: &[Row]) -> bool {
     shown.len() != fresh.len()
         || shown.iter().zip(fresh).any(|(a, b)| a.name != b.name || a.dir != b.dir || a.size != b.size || a.time != b.time || a.grp != b.grp)
 }

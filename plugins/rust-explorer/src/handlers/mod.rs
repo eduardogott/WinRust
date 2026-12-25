@@ -6,7 +6,7 @@ mod keys;
 mod notify;
 
 use super::*;
-pub(super) use keys::{allow_close_tab_globally, allow_fullscreen_key, handle_list_key};
+pub(super) use keys::{allow_close_tab_globally, allow_fullscreen_key, erase, handle_list_key, resolve_explorer_shortcut};
 pub(super) use notify::{keyboard_menu, on_notify};
 
 thread_local! { static LOOKING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; } // a WM_LOOK is on its way
@@ -114,6 +114,7 @@ pub(super) unsafe fn on_create(h: HWND) -> LRESULT {
         ST.with_borrow_mut(|st| { st.list = list; st.main_list = list; st.glist = glist; st.ghiml = ghiml; st.tab = tab; st.edit = edit; st.tabs = vec![Tab::new(PathBuf::new())]; });
         if !desk() { details::init(h); }
         if !desk() { ui::place_edit(tab); }
+        zippass::init(h);
         clipcue::listen(h); // cut / copied files wait with a cue (#681)
         let _ = sh::register_drop(list as _, h as isize);
         if !glist.is_null() { let _ = sh::register_drop(glist as _, h as isize); }
@@ -151,15 +152,13 @@ pub(super) unsafe fn on_ui(h: HWND, wp: WPARAM, lp: LPARAM) -> LRESULT {
             7 => { clear_shares(); ui::nav_refresh(); if ui::recent() { show_recent(h) } else { reload(h) } }
             8 => viewmode::drop_down(h),
             9 => search_focus(),
+            10..=14 if split::command(h, wp) => {} // the second pane has the keyboard
             10..=14 => {
-                let (list, dir, paths) = selected();
+                let (_, dir, paths) = selected();
                 match wp {
                     10 | 11 if !paths.is_empty() => match real_paths(&paths) { Ok(p) => { let _ = sh::clip_set(h, &p, wp == 10 && !in_zip()); } Err(e) => warn(h, &e) },
                     12 if !this_pc(&dir) => { paste(h, &dir); reload(h); }
-                    13 if !this_pc(&dir) && !in_zip() => {
-                        let i = put(list, LVM_GETNEXTITEM, usize::MAX, LVNI_SELECTED as isize);
-                        if i >= 0 { SetFocus(list); put(list, LVM_EDITLABELW, i as usize, 0); }
-                    }
+                    13 if !this_pc(&dir) && !in_zip() => batch::rename_selected(h),
                     14 if !paths.is_empty() && !in_zip() => { delete_in_background(h, &paths); }
                     _ => {}
                 }
@@ -177,7 +176,7 @@ pub(super) unsafe fn on_ui(h: HWND, wp: WPARAM, lp: LPARAM) -> LRESULT {
                 });
             }
             20 if ui::nav_path(lp as usize).is_some_and(|p| p.as_os_str() == ui::RECENT) => show_recent(h),
-            20 => { if let Some(p) = ui::nav_path(lp as usize) { if is_bin(&p) { activate(h, p, true); } else { open_path(h, p); } } } // a folder in the left pane
+            20 => { if let Some(p) = ui::nav_path(lp as usize) { if is_bin(&p) { activate(h, p, true); } else if !split::open_here(&p) { open_path(h, p); } } } // a folder in the left pane
             23 => bg_menu(h, None), // the folder menu: a long list leaves no empty spot to right-click (#320)
             24 => new_menu(h, ui::new_menu_anchor()), // the New button's drop-down
             25 => {
@@ -196,6 +195,7 @@ pub(super) unsafe fn on_ui(h: HWND, wp: WPARAM, lp: LPARAM) -> LRESULT {
                 unsafe { InvalidateRect(tab, ptr::null(), 0); }
             }
             26 => details::toggle(h), // the toolbar's details pane button
+            30 => split::toggle(h), // the button beside it: the second pane
             27 => tab_move((lp as usize) & 0xffff, ((lp as usize) >> 16) & 0xffff), // a tab was dragged to a new place on the bar
             28 => tab_detach(h, lp as usize), // a tab was dragged out of the bar: open it in a new window
             29 => tab_give(h, lp as usize), // a tab was dropped on another explorer window: remove it, or close this window if it was the last
@@ -265,7 +265,7 @@ thread_local! {
 }
 
 /// Number of UTF-16 code units of `s` that fit in `limit` without splitting a surrogate pair.
-fn utf16_prefix_len(s: &str, limit: usize) -> usize {
+pub(super) fn utf16_prefix_len(s: &str, limit: usize) -> usize {
     let mut n = 0;
     for ch in s.chars() {
         let need = ch.len_utf16();

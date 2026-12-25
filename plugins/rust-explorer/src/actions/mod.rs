@@ -56,7 +56,12 @@ pub(super) fn new_text_name() -> &'static str { t!("Новый текстовы�
 
 /// True when the current view can get new items: a real folder (not This PC, an archive, a phone or the Recycle Bin) and not search results.
 pub(super) fn can_create(dir: &Path) -> bool {
-    !ui::searching() && !this_pc(dir) && !is_bin(dir) && zipx::split_zip(dir).is_none() && !sh::is_portable(&dir.to_path_buf())
+    (split::current() || !ui::searching()) && can_create_in(dir)
+}
+
+/// The same for a folder, whatever the first pane shows.
+pub(super) fn can_create_in(dir: &Path) -> bool {
+    !this_pc(dir) && !is_bin(dir) && arc::split(dir).is_none() && !sh::is_portable(&dir.to_path_buf())
 }
 
 /// The name a new item gets on try `n`: "New folder", "New folder (2)", ...; a file keeps its extension.
@@ -78,7 +83,7 @@ pub(super) fn new_entry(dir: &PathBuf, base: &str, folder: bool) -> Result<Strin
 }
 
 pub(super) fn new_entry_with(dir: &PathBuf, base: &str, folder: bool, mut fill: impl FnMut(&mut fs::File) -> std::io::Result<()>) -> Result<String, String> {
-    if zipx::split_zip(dir).is_some() {
+    if arc::split(dir).is_some() {
         return Err(t!("Эта папка находится внутри архива: здесь нельзя создавать файлы и папки", "This folder is inside an archive: new items cannot be created here", ja: "このフォルダーはアーカイブ内にあります: ここでは新しい項目を作成できません", pt: "Esta pasta está dentro de um arquivo: não é possível criar novos itens aqui", zh: "此文件夹位于压缩文件内：无法在此创建新项目", es: "Esta carpeta está dentro de un archivo: no se pueden crear elementos nuevos aquí", de: "Dieser Ordner liegt in einem Archiv: Hier können keine neuen Elemente erstellt werden", fr: "Ce dossier se trouve dans une archive : impossible d’y créer de nouveaux éléments", tr: "Bu klasör bir arşivin içinde: burada yeni öğe oluşturulamaz", tw: "此資料夾位於壓縮檔內：無法在此建立新項目", ko: "이 폴더는 압축 파일 안에 있어 새 항목을 만들 수 없습니다", uk: "Ця тека всередині архіву: тут не можна створювати файли й теки").to_string());
     }
     let mut last = (new_entry_name(base, folder, 1), None);
@@ -129,6 +134,7 @@ pub(super) fn create_entry(h: HWND, dir: &PathBuf, folder: bool) {
 /// After the reload that shows it: selects the new entry `name` and opens the name box on it, as Explorer does.
 pub(super) fn rename_new(name: Option<String>) {
     let Some(name) = name else { return };
+    if split::current() { return split::made(name); }
     select_row(&name);
     let (list, i) = ST.with_borrow(|st| (st.list, st.rows.iter().position(|r| r.name.eq_ignore_ascii_case(&name))));
     if let Some(i) = i { unsafe { SetFocus(list); } put(list, LVM_EDITLABELW, i, 0); }
@@ -142,69 +148,34 @@ pub(super) use folder::{folder_program, folder_program_label, switch_folder_prog
 mod paste;
 pub(super) use paste::*;
 
-pub(super) fn in_zip() -> bool { zipx::split_zip(&cur_dir()).is_some() }
+pub(super) fn in_zip() -> bool { arc::split(&cur_dir()).is_some() }
 
 pub(super) fn warn(h: HWND, text: &str) {
+    if text.is_empty() { return; } // the user called it off
     unsafe { MessageBoxW(h, w(text).as_ptr(), w("WinRust Explorer").as_ptr(), MB_ICONWARNING) };
 }
 
-/// (archive, archive paths) when every one of `paths` is something inside one and the same .zip.
+/// (archive, archive paths) when every one of `paths` is something inside one and the same archive.
 pub(super) fn zip_names(paths: &[PathBuf]) -> Option<(PathBuf, Vec<String>)> {
     let mut arc = None;
     let mut names = vec![];
     for p in paths {
-        let (a, inner) = zipx::split_zip(p).filter(|(_, i)| !i.is_empty())?;
+        let (a, inner) = arc::split(p).filter(|(_, i)| !i.is_empty())?;
         if arc.get_or_insert_with(|| a.clone()) != &a { return None; }
         names.push(inner);
     }
     Some((arc?, names))
 }
 
-/// Things from an archive as real files in a temp folder: the clipboard, drag and "open with" need files on disk. One path per name.
-/// Folders of earlier days are cleaned up here.
-pub(super) fn materialize(arc: &Path, names: &[String]) -> Result<Vec<PathBuf>, String> {
-    static N: AtomicUsize = AtomicUsize::new(0);
-    let root = env::temp_dir().join("WinRust-zip");
-    for e in fs::read_dir(&root).into_iter().flatten().flatten() {
-        if e.path().is_dir() && e.metadata().and_then(|m| m.modified()).ok().and_then(|t| t.elapsed().ok()).is_some_and(|a| a > std::time::Duration::from_secs(86_400)) {
-            // a folder somebody has worked in stays: those edits exist nowhere else
-            let marker = e.path().with_extension("done");
-            let since = fs::metadata(&marker).and_then(|m| m.modified())
-                .or_else(|_| e.metadata().and_then(|m| m.created()).map(|t| t + std::time::Duration::from_secs(60)));
-            if since.is_ok_and(|since| !changed_after(&e.path(), since)) {
-                let _ = fs::remove_dir_all(e.path());
-                let _ = fs::remove_file(marker);
-            }
-        }
-    }
-    // never into a folder an earlier run (same process id) left behind
-    let out = loop {
-        let out = root.join(format!("{}-{}", std::process::id(), N.fetch_add(1, Relaxed)));
-        if !out.exists() { break out; }
-    };
-    zipx::extract_some(arc, names, &out)?;
-    let _ = fs::write(out.with_extension("done"), ""); // newer than anything just taken out
-    Ok(names.iter().map(|n| out.join(n.rsplit('/').next().unwrap_or(n))).collect())
-}
-
-/// Some file under `dir` was written after `since`.
-fn changed_after(dir: &Path, since: std::time::SystemTime) -> bool {
-    fs::read_dir(dir).into_iter().flatten().flatten().any(|e| match e.metadata() {
-        Ok(m) if m.is_dir() => changed_after(&e.path(), since),
-        Ok(m) => m.modified().is_ok_and(|t| t > since),
-        Err(_) => true,
-    })
-}
-
 /// `paths` as files on disk: unchanged, or taken out of the archive they are in first.
 pub(super) fn real_paths(paths: &[PathBuf]) -> Result<Vec<PathBuf>, String> {
     match zip_names(paths) {
-        Some((arc, names)) => materialize(&arc, &names),
+        Some((arc, names)) => jobs::materialize(&arc, &names),
         None => Ok(paths.to_vec()),
     }
 }
 
-/// What activating a .zip file does (#1788): the user's default program when the folder menu's "Open .zip files with
+/// What activating an archive does (#1788): the user's default program when the folder menu's "Open archives with
 /// the default app" option is on, its own window on the desktop, or the built-in viewer in a folder window.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum ZipOpen { Shell, NewWindow, Viewer }
@@ -213,23 +184,28 @@ pub(super) fn zip_open(desktop: bool, default_app: bool) -> ZipOpen {
     if default_app { ZipOpen::Shell } else if desktop { ZipOpen::NewWindow } else { ZipOpen::Viewer }
 }
 
+/// A file that opens like a folder in this program, not in another one.
+pub(super) fn opens_as_folder(p: &Path) -> bool {
+    arc::kind(p).is_some() && zip_open(false, zip_default_app()) == ZipOpen::Viewer && p.is_file()
+}
+
 /// Enter / double click on a row.
 pub(super) unsafe fn activate(h: HWND, p: PathBuf, is_dir: bool) {
     // a file inside a zip: a real copy in the temp folder first
     let p = match zip_names(std::slice::from_ref(&p)) {
-        Some((arc, names)) if !is_dir => match materialize(&arc, &names) {
+        Some((arc, names)) if !is_dir => match jobs::materialize(&arc, &names) {
             Ok(mut v) => v.remove(0),
             Err(e) => return warn(h, &e),
         },
         _ => p,
     };
-    let zip = (!is_dir && p.extension().is_some_and(|e| e.eq_ignore_ascii_case("zip")) && p.is_file()).then(|| zip_open(desk(), zip_default_app()));
+    let zip = (!is_dir && arc::kind(&p).is_some() && p.is_file()).then(|| zip_open(desk(), zip_default_app()));
     if is_bin(&p) { let _ = std::process::Command::new(env::current_exe().unwrap_or_default()).arg("--bin").spawn(); }
     else if is_dir && desk() { folder::open_desk_folder(h, p) }
     else if zip == Some(ZipOpen::NewWindow) { let _ = std::process::Command::new(env::current_exe().unwrap_or_default()).arg(p).spawn(); }
     else if is_dir { go(h, p) }
     else if sh::is_portable(&p) { let _ = sh::open_portable(h, &p); } // a file on a phone: the shell copies it out and opens it
-    else if zip == Some(ZipOpen::Viewer) { load(h, p) } // a zip opens like a folder (on the desktop: in its own window, above, #738); "Extract here" is in its menu
+    else if zip == Some(ZipOpen::Viewer) { go(h, p) } // an archive opens like a folder (on the desktop: in its own window, above, #738); "Extract here" is in its menu
     else if let Some(exe) = tool("photoview").filter(|_| is_pic(&p)) { let _ = std::process::Command::new(exe).arg(&p).spawn(); }
     else { shell_open(h, p); }
 }
@@ -250,7 +226,7 @@ fn a_declined_uac_prompt_is_not_asked_again() {
 
 /// Opens a file with the user's default program through `ShellExecuteW("open")` on a worker thread (a zip too, when
 /// the folder menu's option is on, #1788).
-fn shell_open(h: HWND, p: PathBuf) {
+pub(crate) fn shell_open(h: HWND, p: PathBuf) {
     // On a worker: a handler can hold the call a long time (Media Player's "play" verb starts its COM
     // server, a phone or a slow network file), and the window's messages (right click, keys) must keep
     // running meanwhile. "open" first: on Media Player's file types the default verb is "play", a COM
@@ -316,18 +292,6 @@ mod new_entry_tests {
         assert_eq!(zip_open(true, false), ZipOpen::NewWindow); // the desktop: in its own window (#738)
         assert_eq!(zip_open(false, true), ZipOpen::Shell); // "Open .zip files with the default app"
         assert_eq!(zip_open(true, true), ZipOpen::Shell);
-    }
-
-    #[test]
-    fn an_edited_temp_folder_is_noticed() {
-        let d = temp_dir("edited");
-        fs::create_dir(d.join("sub")).unwrap();
-        fs::write(d.join("sub/a.txt"), "a").unwrap();
-        let now = std::time::SystemTime::now();
-        let hour = std::time::Duration::from_secs(3600);
-        assert!(!changed_after(&d, now + hour));
-        assert!(changed_after(&d, now - hour));
-        let _ = fs::remove_dir_all(&d);
     }
 
     #[test]

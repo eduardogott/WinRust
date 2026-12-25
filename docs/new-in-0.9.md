@@ -40,7 +40,9 @@ what password managers copy, and removing the mod deletes its data.
 - **Split view:** Ctrl+Shift+D. Tab or F6 switches sides, Ctrl+F5 copies and Ctrl+F6 moves the selection to the other side.
 - **ZIP with a password:** the archive asks when it is opened; **Compress with password…** makes one (AES-256). Names of files
   inside a ZIP stay readable without the password: the format does not hide them.
-- **7z and TAR** (also `.tar.gz` and the like) open like folders, to look inside and take files out.
+- **7z and TAR** (also `.tar.gz`, `.tar.xz` and the like) open like folders, to look inside and take files out. A 7z with a
+  password still opens in the default program.
+- Files opened straight from an archive are copied to `%TEMP%\WinRust-zip` first, unencrypted, and removed after a day.
 
 ## Photo viewer
 

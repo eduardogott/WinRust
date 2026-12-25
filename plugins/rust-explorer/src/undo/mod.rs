@@ -13,6 +13,7 @@ pub(super) enum UndoAction {
     Recycle(Vec<recycle::Item>), // undo: put the $R files back; redo: delete the originals again
     Created { path: PathBuf, dir: bool }, // undo: remove; redo: create the same kind again
     Move(Vec<(PathBuf, PathBuf)>), // (original, now): undo moves back; redo moves forward
+    Renames(Vec<(PathBuf, PathBuf)>), // (old, new) of a batch: all of them or none, both ways
     Copy(Vec<(PathBuf, PathBuf)>), // (source, destination): undo deletes destinations; redo copies again
     Layout { before: String, after: String }, // desktop icon positions: undo applies before; redo applies after
 }
@@ -165,6 +166,7 @@ mod ops;
 mod run;
 mod steps;
 pub(super) use ops::{delete_in_background, delete_to_bin, move_to, shell_paste, wait_for_deletes};
+pub(super) use steps::already_exists_text;
 pub(super) use run::{redo_last, undo_last, warn_busy};
 #[cfg(test)]
 use steps::remove_created;

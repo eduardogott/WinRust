@@ -1,7 +1,7 @@
 use super::*;
 use super::volume::{seek_penalty};
 use super::walk::{Entry, JobProduct, free_name, spawn, walk};
-use crate::exact as fs;
+use crate::{arc, exact as fs};
 use std::{path::{Path, PathBuf}, sync::{atomic::{AtomicU64, Ordering::Relaxed}}};
 use winrust_common::{t, tf};
 
@@ -10,10 +10,11 @@ use winrust_common::{t, tf};
 /// Files at most this big are compressed on worker threads in memory; bigger ones are streamed by the writer itself.
 const PAR_MAX: u64 = 64 << 20;
 
-pub fn zip(h: isize, from: Vec<PathBuf>, dest: PathBuf) -> bool {
+/// Packs `from` into the new ZIP `dest`, encrypted when there is a password.
+pub fn zip(h: isize, from: Vec<PathBuf>, dest: PathBuf, secret: Option<crate::zipx::Secret>) -> bool {
     let what = tf!("Упаковка {}", "Packing {}", ja: "{} を圧縮中", pt: "Compactando {}", zh: "正在压缩 {}", es: "Comprimiendo {}", de: "{} wird gepackt", fr: "Création de l’archive {}", tr: "{} paketleniyor", tw: "正在壓縮 {}", uk: "Пакування {}", dest.file_name().unwrap_or_default().to_string_lossy());
     spawn(h, what, move |p| {
-        let r = zip_now(&from, &dest, p).inspect_err(|_| _ = fs::remove_file(&dest));
+        let r = pack(&from, &dest, secret.as_ref(), p).inspect_err(|_| _ = fs::remove_file(&dest));
         if p.cancelled() { return Ok(JobProduct::None); }
         r.map(|_| JobProduct::Invalidate).map_err(Into::into)
     })
@@ -24,7 +25,10 @@ pub(super) fn zip_name(rel: &Path) -> String {
     rel.components().map(|c| c.as_os_str().to_string_lossy()).collect::<Vec<_>>().join("/")
 }
 
-pub(super) fn zip_now(from: &[PathBuf], dest: &Path, p: &Progress) -> Result<(), String> {
+#[cfg(test)]
+pub(super) fn zip_now(from: &[PathBuf], dest: &Path, p: &Progress) -> Result<(), String> { pack(from, dest, None, p) }
+
+pub(super) fn pack(from: &[PathBuf], dest: &Path, secret: Option<&crate::zipx::Secret>, p: &Progress) -> Result<(), String> {
     use crate::zipx::{self, Prepared, Writer};
     let mut entries = vec![];
     let mut taken = std::collections::HashSet::new(); // lowercased: Windows unpacks names that differ in case onto one file
@@ -58,7 +62,8 @@ pub(super) fn zip_now(from: &[PathBuf], dest: &Path, p: &Progress) -> Result<(),
             s.spawn(move || {
                 while let Some(e) = small.get(next.fetch_add(1, Relaxed) as usize) {
                     if !p.wait() { break; }
-                    let r = zipx::prepare(zip_name(&e.1), &e.0).map_err(|x| format!("{}: {x}", e.0.display()));
+                    let r = match secret { Some(s) => zipx::prepare_sealed(zip_name(&e.1), &e.0, s), None => zipx::prepare(zip_name(&e.1), &e.0) };
+                    let r = r.map_err(|x| format!("{}: {x}", e.0.display()));
                     if tx.send(r).is_err() {
                         break; // the writer gave up
                     }
@@ -82,84 +87,72 @@ pub(super) fn zip_now(from: &[PathBuf], dest: &Path, p: &Progress) -> Result<(),
     for (src, rel, _) in entries.iter().filter(|e| e.2.is_some_and(|s| s > PAR_MAX)) {
         if !p.wait() { return Err(t!("Отменено", "Cancelled", ja: "キャンセルされました", pt: "Cancelado", zh: "已取消", es: "Cancelado", de: "Abgebrochen", fr: "Annulé", tr: "İptal edildi", tw: "已取消", uk: "Скасовано").to_string()); }
         p.set_current(rel);
-        w.add_stream(zip_name(rel), src, |n| { p.bytes.fetch_add(n, Relaxed); p.wait() }).map_err(|e| err(&e, src))?;
+        w.add_stream(zip_name(rel), src, secret, |n| { p.bytes.fetch_add(n, Relaxed); p.wait() }).map_err(|e| err(&e, src))?;
         p.files.fetch_add(1, Relaxed);
     }
     w.finish().map_err(|e| err(&e, dest))?;
     Ok(())
 }
 
-pub fn is_archive(p: &Path) -> bool {
-    p.extension().is_some_and(|e| e.eq_ignore_ascii_case("zip") || e.eq_ignore_ascii_case("7z"))
-}
+pub fn is_archive(p: &Path) -> bool { arc::kind(p).is_some() }
 
 /// Unpacks each archive into a new folder named after it, in the folder given with it.
 pub fn extract(h: isize, archives: Vec<(PathBuf, PathBuf)>) -> bool {
-    let what = tf!("Распаковка {}", "Extracting {}", ja: "{} を展開中", pt: "Extraindo {}", zh: "正在解压 {}", es: "Extrayendo {}", de: "{} wird entpackt", fr: "Extraction de {}", tr: "{} çıkarılıyor", tw: "正在解壓縮 {}", uk: "Розпакування {}", archives.iter().map(|(a, _)| a.file_name().unwrap_or_default().to_string_lossy()).collect::<Vec<_>>().join(", "));
+    let what = extract_label(&archives.iter().map(|(a, _)| a.file_name().unwrap_or_default().to_string_lossy()).collect::<Vec<_>>().join(", "));
     spawn(h, what, move |p| {
         p.total_files.store(archives.len() as u64, Relaxed);
+        let mut left_out = 0;
         for (a, dir) in &archives {
             if !p.wait() { return Ok(JobProduct::None); }
             p.set_current(a);
-            let stem = a.file_stem().unwrap_or_default().to_string_lossy().into_owned();
-            let out = free_name(dir, &stem, true);
-            let r = extract_with(a, &out, p);
-            if r.is_err() && p.cancelled() {
+            let out = free_name(dir, &arc::stem(a), true);
+            let r = extract_with(a, &out, None, p);
+            if called_off(&r, p) {
                 let _ = fs::remove_dir_all(&out); // the folder is the one just made for this archive
                 return Ok(JobProduct::None);
             }
-            r.map_err(|e| format!("{}: {e}", a.display()))?;
+            if r.is_err() { let _ = fs::remove_dir(&out); } // nothing came out of it: no empty folder stays
+            left_out += r.map_err(|e| format!("{}: {e}", a.display()))?;
             p.files.fetch_add(1, Relaxed);
         }
-        Ok(JobProduct::Invalidate)
+        extracted(left_out)
     })
+}
+
+pub(super) fn extract_label(what: &str) -> String {
+    tf!("Распаковка {}", "Extracting {}", ja: "{} を展開中", pt: "Extraindo {}", zh: "正在解压 {}", es: "Extrayendo {}", de: "{} wird entpackt", fr: "Extraction de {}", tr: "{} çıkarılıyor", tw: "正在解壓縮 {}", uk: "Розпакування {}", what)
 }
 
 /// Takes the chosen things of a browsed archive out into `out`, a folder that does not exist yet.
 pub fn extract_names(h: isize, archive: PathBuf, names: Vec<String>, out: PathBuf) -> bool {
-    let what = tf!("Распаковка {}", "Extracting {}", ja: "{} を展開中", pt: "Extraindo {}", zh: "正在解压 {}", es: "Extrayendo {}", de: "{} wird entpackt", fr: "Extraction de {}", tr: "{} çıkarılıyor", tw: "正在解壓縮 {}", uk: "Розпакування {}", archive.file_name().unwrap_or_default().to_string_lossy());
+    let what = extract_label(&archive.file_name().unwrap_or_default().to_string_lossy());
     spawn(h, what, move |p| {
         p.set_current(&archive);
-        let r = crate::zipx::extract_some_with(&archive, &names, &out, |t| _ = p.total_bytes.fetch_add(t, Relaxed), |n| { p.bytes.fetch_add(n, Relaxed); p.wait() });
-        if r.is_err() && p.cancelled() {
+        let r = extract_with(&archive, &out, Some(&names), p);
+        if called_off(&r, p) {
             let _ = fs::remove_dir_all(&out); // made just now, for this
             return Ok(JobProduct::None);
         }
-        r.map_err(|e| format!("{}: {e}", archive.display()))?;
-        Ok(JobProduct::Invalidate)
+        if r.is_err() { let _ = fs::remove_dir(&out); }
+        extracted(r.map_err(|e| format!("{}: {e}", archive.display()))?)
     })
 }
 
-/// A 7z entry's data that stops when the job is cancelled (and waits while it is paused).
-struct Stoppable<'a>(&'a mut dyn std::io::Read, &'a Progress);
-
-impl std::io::Read for Stoppable<'_> {
-    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
-        // not `Interrupted`: io::copy would just try again
-        if !self.1.wait() { return Err(std::io::Error::other("cancelled")); }
-        self.0.read(buf)
-    }
+/// The job is done; what an archive had that Windows cannot store as a file is told.
+fn extracted(left_out: usize) -> Result<JobProduct, super::walk::JobError> {
+    if left_out == 0 { return Ok(JobProduct::Invalidate); }
+    Err(super::walk::JobError { message: arc::left_out_text(left_out), invalidate_undo: true })
 }
+
+/// The user stopped it, or gave no password (an empty error).
+fn called_off<T>(r: &Result<T, String>, p: &Progress) -> bool { r.as_ref().is_err_and(|e| e.is_empty() || p.cancelled()) }
 
 /// Entry names that would land outside `out` are refused (zip-slip).
 #[cfg(test)]
 pub(super) fn extract_one(archive: &Path, out: &Path) -> Result<(), String> {
-    extract_with(archive, out, &Progress::new(String::new()))
+    extract_with(archive, out, None, &Progress::new(String::new())).map(drop)
 }
 
-fn extract_with(archive: &Path, out: &Path, p: &Progress) -> Result<(), String> {
-    if !p.wait() { return Err(t!("Отменено", "Cancelled", ja: "キャンセルされました", pt: "Cancelado", zh: "已取消", es: "Cancelado", de: "Abgebrochen", fr: "Annulé", tr: "İptal edildi", tw: "已取消", uk: "Скасовано").to_string()); }
-    let is7z = archive.extension().is_some_and(|e| e.eq_ignore_ascii_case("7z"));
-    if is7z {
-        // the library's own path lets a drive letter inside a name ("a/D:/x") leave the folder: take ours, as for ZIP
-        let r = sevenz_rust2::decompress_file_with_extract_fn(archive, out, |entry, data, _| {
-            if !p.wait() { return Ok(false); }
-            let Some(path) = crate::zipx::safe_path(out, entry.name()).map_err(|e| sevenz_rust2::Error::Other(e.into()))? else { return Ok(true) };
-            let path = if entry.is_directory() { path } else { crate::zipx::unused(path) };
-            sevenz_rust2::default_entry_extract_fn(entry, &mut Stoppable(data, p), &path)
-        });
-        if p.cancelled() { return Err("cancelled".into()); }
-        return r.map_err(|e| e.to_string());
-    }
-    crate::zipx::extract(archive, out, |t| _ = p.total_bytes.fetch_add(t, Relaxed), |n| { p.bytes.fetch_add(n, Relaxed); p.wait() })
+fn extract_with(archive: &Path, out: &Path, names: Option<&[String]>, p: &Progress) -> Result<usize, String> {
+    arc::extract(archive, out, names, |t| _ = p.total_bytes.fetch_add(t, Relaxed), |n| { p.bytes.fetch_add(n, Relaxed); p.wait() })
 }

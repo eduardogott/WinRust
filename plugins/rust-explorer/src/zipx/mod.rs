@@ -1,7 +1,6 @@
-//! Our own ZIP: CRC-32, inflate, deflate (LZ77 + dynamic Huffman) and the container with ZIP64. No crates.
-//! shortcuts: encrypted entries and methods other than stored / deflate are refused (upgrade when someone needs them); a sample
+//! Our own ZIP: CRC-32, inflate, deflate (LZ77 + dynamic Huffman) and the container with ZIP64; crates only for the ciphers of
+//! encrypted entries (`crypt.rs`). shortcuts: methods other than stored / deflate are refused (upgrade when someone needs them); a sample
 //! with random-looking bytes is stored without trying to compress it, so a repeated random block would not be squeezed.
-use std::io::{Read, Write};
 #[cfg(test)]
 use std::{fs, io, path::{Path, PathBuf}, time::{Duration, UNIX_EPOCH}};
 
@@ -100,24 +99,32 @@ fn rev_bits(mut c: u32, n: u32) -> u32 {
 }
 
 
+mod crypt;
+#[cfg(test)]
+mod crypt_tests;
 mod deflate;
+mod extract;
 mod huffman;
 mod inflate;
 mod read;
+mod times;
 mod write;
 #[cfg(test)]
 use deflate::{deflate, CHUNK};
 #[cfg(test)]
 use inflate::{copy_match, inflate};
-pub use read::{list_dir, safe_path, split_zip, dos_to_filetime, extract, extract_some, extract_some_with};
-pub use write::{Prepared, prepare, Writer, dos_time};
+pub use crypt::Secret;
+pub use extract::{extract, extract_some_with, picker, safe_path};
 #[cfg(test)]
-use write::{set_mtime};
+use extract::extract_some;
+pub use read::{list_dir, system_name};
+pub use times::{dos_time, dos_to_filetime, set_mtime};
+pub use write::{Prepared, prepare, prepare_sealed, Writer};
 #[cfg(test)]
 use read::{CP437_HIGH, decode_name};
 
 /// A name from an archive as Windows can store it: other systems allow `a?.txt`, `foo.` and `nul`.
-fn plain_name(name: &str) -> String {
+pub(crate) fn plain_name(name: &str) -> String {
     let mut s: String = name.chars().map(|c| if c.is_control() || "<>\"|?*".contains(c) { '_' } else { c }).collect();
     if s.ends_with(['.', ' ']) {
         s.pop();
@@ -240,7 +247,7 @@ mod tests {
             w.add_prepared(prepare(format!("dir/{n}"), &d.join(n)).unwrap()).unwrap();
         }
         let mut seen = 0;
-        w.add_stream("dir/big.txt".into(), &d.join("big.txt"), |n| { seen += n; true }).unwrap();
+        w.add_stream("dir/big.txt".into(), &d.join("big.txt"), None, |n| { seen += n; true }).unwrap();
         assert_eq!(seen, 2_500_000);
         w.finish().unwrap();
         extract(&d.join("o.zip"), &d.join("back"), |_| {}, |_| true).unwrap();
@@ -327,7 +334,7 @@ mod tests {
         let mut w = Writer::new(fs::File::create(d.join("o.zip")).unwrap()).with_limit(100);
         w.add_dir("dir", (0, 0x21)).unwrap();
         w.add_prepared(prepare("dir/a.txt".into(), &d.join("a.txt")).unwrap()).unwrap();
-        w.add_stream("dir/b.txt".into(), &d.join("b.txt"), |_| true).unwrap(); // data descriptor with 8-byte sizes
+        w.add_stream("dir/b.txt".into(), &d.join("b.txt"), None, |_| true).unwrap(); // data descriptor with 8-byte sizes
         w.finish().unwrap();
         extract(&d.join("o.zip"), &d.join("back"), |_| {}, |_| true).unwrap();
         assert_eq!(fs::read(d.join("a.txt")).unwrap(), fs::read(d.join("back/dir/a.txt")).unwrap());
@@ -395,7 +402,7 @@ mod tests {
         assert_eq!(total, 3_000_000);
         assert!(seen > 0 && seen < 3_000_000);
         let mut w = Writer::new(fs::File::create(d.join("p.zip")).unwrap());
-        let e = w.add_stream("a.txt".into(), &d.join("a.txt"), |_| false).unwrap_err();
+        let e = w.add_stream("a.txt".into(), &d.join("a.txt"), None, |_| false).unwrap_err();
         assert_eq!(e.kind(), io::ErrorKind::Interrupted);
         let _ = fs::remove_dir_all(&d);
     }
@@ -443,9 +450,9 @@ mod tests {
         assert_eq!(fs::read_to_string(d.join("o2/dir/sub/deep.txt")).unwrap(), "BB");
         assert!(d.join("o2/dir/mid.txt").is_file() && d.join("o2/top.txt").is_file() && !d.join("o2/empty").exists());
         // paths into the archive
-        assert_eq!(split_zip(&z.join("dir").join("sub")), Some((z.clone(), "dir/sub".to_string())));
-        assert_eq!(split_zip(&z), Some((z.clone(), String::new())));
-        assert_eq!(split_zip(&d), None);
+        assert_eq!(crate::arc::split(&z.join("dir").join("sub")), Some((z.clone(), "dir/sub".to_string())));
+        assert_eq!(crate::arc::split(&z), Some((z.clone(), String::new())));
+        assert_eq!(crate::arc::split(&d), None);
         let _ = fs::remove_dir_all(&d);
     }
 
