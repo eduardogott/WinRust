@@ -8,6 +8,7 @@ const BUTTONS: &[(&str, SelAction)] = &[
     ("arrow", SelAction::Tool(Tool::Arrow)),
     ("blur", SelAction::Tool(Tool::Blur)),
     ("label", SelAction::Tool(Tool::Text)), // "text" is the recognition
+    ("steps", SelAction::Tool(Tool::Number)),
     ("scroll", SelAction::Scroll),
     ("pin", SelAction::Pin),
     ("edit", SelAction::Edit),
@@ -96,8 +97,8 @@ mod tests {
         assert_eq!(order.iter().find(|p| !tools(p.0)), Some(&(SelAction::Copy, true)));
         assert_eq!(order.len(), BUTTONS.len());
         assert_eq!(parse(&encode(&order)), order);
-        // an order saved before the labels: they are there, after the tools it names
+        // an order saved before the labels and steps: they are there, after the tools it names
         let old = parse("blur arrow box pen copy pin edit save text scroll");
-        assert_eq!(old[4], (SelAction::Tool(Tool::Text), true));
+        assert_eq!(old[4..6], [(SelAction::Tool(Tool::Text), true), (SelAction::Tool(Tool::Number), true)]);
     }
 }

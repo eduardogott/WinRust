@@ -14,6 +14,7 @@ pub(crate) enum Tool {
     Arrow,
     Blur,
     Text,
+    Number,
 }
 
 /// Action on the top capture pill bar (Photo | Video, Region | Window | Full, Delay, Close).
@@ -132,16 +133,19 @@ pub(crate) enum Stroke {
     Arrow((i32, i32), (i32, i32)),
     Blur((i32, i32), (i32, i32)),
     Text((i32, i32), String), // its top left corner; lines end with \n
+    Number((i32, i32), u32), // the middle of its circle
 }
 
 impl Stroke {
-    pub(crate) fn begin(tool: Tool, p: (i32, i32)) -> Self {
+    /// `marks`: those already there, a new step counts on from them. Undo takes the last mark first, so no number is left out.
+    pub(crate) fn begin(tool: Tool, p: (i32, i32), marks: &[Stroke]) -> Self {
         match tool {
             Tool::Pen => Self::Pen(vec![p]),
             Tool::Rect => Self::Rect(p, p),
             Tool::Arrow => Self::Arrow(p, p),
             Tool::Blur => Self::Blur(p, p),
             Tool::Text => Self::Text(p, String::new()), // typed in `label`, not drawn with the mouse
+            Tool::Number => Self::Number(p, 1 + marks.iter().filter(|m| matches!(m, Self::Number(..))).count() as u32),
         }
     }
 
@@ -149,6 +153,7 @@ impl Stroke {
         match self {
             Self::Pen(v) => v.push(p),
             Self::Rect(_, b) | Self::Arrow(_, b) | Self::Blur(_, b) => *b = p,
+            Self::Number(at, _) => *at = p, // it goes with the pointer until the button is up
             Self::Text(..) => {}
         }
     }
@@ -159,7 +164,7 @@ impl Stroke {
         match self {
             Self::Pen(v) => v.iter_mut().for_each(offset),
             Self::Rect(a, b) | Self::Arrow(a, b) | Self::Blur(a, b) => { offset(a); offset(b); }
-            Self::Text(p, _) => offset(p),
+            Self::Text(p, _) | Self::Number(p, _) => offset(p),
         }
     }
 }

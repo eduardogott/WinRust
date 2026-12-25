@@ -93,9 +93,9 @@ mod tests {
         let mid = Rect { left: 200, top: 200, right: 600, bottom: 400 };
         let sb_no_undo = sel_bar_layout(mid, bounds, tb.bar, false, false, 1.0);
         let sb_with_undo = sel_bar_layout(mid, bounds, tb.bar, false, true, 1.0);
-        assert_eq!(sb_no_undo.items.len(), 12);
+        assert_eq!(sb_no_undo.items.len(), 13);
         assert!(!sb_no_undo.items.iter().any(|(a, _)| *a == SelAction::Undo));
-        assert_eq!(sb_with_undo.items.len(), 13);
+        assert_eq!(sb_with_undo.items.len(), 14);
         assert!(sb_with_undo.items.iter().any(|(a, _)| *a == SelAction::Undo));
         assert!(sb_no_undo.bar.top > mid.bottom && !sb_no_undo.above);
         // Text sits in the actions group, between Save and Copy
@@ -123,6 +123,22 @@ mod tests {
             assert_eq!(sb.items.last().unwrap().1.right + 6, sb.bar.right);
             assert_eq!(icon_only(sel_tool_rect(&sb, Tool::Pen).unwrap(), 1.0), narrow);
         }
+    }
+
+    #[test]
+    fn steps_count_on_after_an_undo() {
+        let mut marks = Vec::new();
+        for tool in [Tool::Number, Tool::Rect, Tool::Number, Tool::Number] {
+            marks.push(Stroke::begin(tool, (5, 5), &marks));
+        }
+        let numbers = |marks: &[Stroke]| marks.iter().filter_map(|m| if let Stroke::Number(_, n) = m { Some(*n) } else { None }).collect::<Vec<_>>();
+        assert_eq!(numbers(&marks), [1, 2, 3]);
+        marks.truncate(2); // two steps undone
+        marks.push(Stroke::begin(Tool::Number, (9, 9), &marks));
+        assert_eq!(numbers(&marks), [1, 2]);
+        marks[2].extend((20, 30));
+        marks[2].shift(-1, 1);
+        assert!(matches!(marks[2], Stroke::Number((19, 31), 2)));
     }
 
     #[test]

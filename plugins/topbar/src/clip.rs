@@ -1,5 +1,5 @@
 //! Win+Shift+S: interactive snipping overlay (Region / Window / Full) with inline annotations
-//! (Pen, Box, Arrow, Blur, Label, conditional Undo), resizable floating Pin preview, external Edit, Save, and Copy.
+//! (Pen, Box, Arrow, Blur, Label, Steps, conditional Undo), resizable floating Pin preview, external Edit, Save, and Copy.
 //! Switched to Video (or opened so by Win+Shift+R) the selection is recorded instead: `rec.rs` takes over from there.
 //! Runs on its own thread and message loop so a busy bar cannot stall it.
 mod text;
@@ -175,6 +175,7 @@ pub(in crate::clip) fn sel_item_meta(act: SelAction) -> (&'static str, &'static 
         SelAction::Tool(Tool::Arrow) => ("\u{E72A}", t!("Стрелка", "Arrow", tw: "箭頭", zh: "箭头", es: "Flecha", uk: "Стрілка", ja: "矢印", pt: "Seta", cs: "Šipka", de: "Pfeil", fr: "Flèche", tr: "Ok", ko: "화살표")),
         SelAction::Tool(Tool::Blur) => ("\u{E80A}", t!("Размыть", "Blur", tw: "模糊", zh: "模糊", es: "Desenfoque", uk: "Розмити", ja: "ぼかし", pt: "Desfoque", cs: "Rozmazání", de: "Weichzeichnen", fr: "Flou", tr: "Bulanıklaştır", ko: "흐림")),
         SelAction::Tool(Tool::Text) => ("\u{E8AC}", t!("Надпись", "Label", tw: "加字", zh: "加字", es: "Rótulo", uk: "Напис", ja: "文字入れ", pt: "Legenda", cs: "Popisek", de: "Notiz", fr: "Légende", tr: "Etiket", ko: "글자")),
+        SelAction::Tool(Tool::Number) => ("\u{E8FD}", t!("Номера", "Steps", tw: "編號", zh: "序号", es: "Pasos", uk: "Номери", ja: "番号", pt: "Passos", cs: "Kroky", de: "Schritte", fr: "Étapes", tr: "Adımlar", ko: "번호")),
         SelAction::Undo => ("\u{E7A7}", ""),
         SelAction::Scroll => ("\u{E74B}", scroll::label()),
         SelAction::Pin => ("\u{E718}", t!("Закреп.", "Pin", tw: "釘選", zh: "贴图", es: "Fijar", uk: "Закріп.")),

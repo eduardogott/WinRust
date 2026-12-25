@@ -75,6 +75,46 @@ pub(super) unsafe fn text(dc: HDC, at: (i32, i32), s: &str, scale: f32) {
     DeleteObject(font);
 }
 
+/// White, or black on a colour too light for it: 3:1 is what large bold characters need to be read.
+fn digits_on(fill: u32) -> u32 {
+    let part = |shift: u32, weight: f32| {
+        let c = (fill >> shift & 255) as f32 / 255.0;
+        weight * if c <= 0.04045 { c / 12.92 } else { ((c + 0.055) / 1.055).powf(2.4) }
+    };
+    let light = part(0, 0.2126) + part(8, 0.7152) + part(16, 0.0722); // relative luminance of a COLORREF
+    if 1.05 / (light + 0.05) >= 3.0 { rgb(255, 255, 255) } else { 0 }
+}
+
+/// A step: its number in a filled circle, with a thin ring that keeps it apart from a background of the same colour.
+pub(super) unsafe fn number(dc: HDC, at: (i32, i32), n: u32, scale: f32) {
+    let ink = digits_on(STROKE_COLOR);
+    let (d, ring) = ((26.0 * scale).round(), (1.5 * scale).max(1.0));
+    let mut g: *mut GpGraphics = null_mut();
+    if GdipCreateFromHDC(dc, &mut g) != 0 || g.is_null() {
+        return;
+    }
+    GdipSetSmoothingMode(g, SmoothingModeAntiAlias);
+    GdipSetPixelOffsetMode(g, PixelOffsetModeHalf);
+    for (color, d) in [(ink, d), (STROKE_COLOR, d - 2.0 * ring)] {
+        let mut br: *mut GpSolidFill = null_mut();
+        if GdipCreateSolidFill(argb(color, 255), &mut br) == 0 && !br.is_null() {
+            GdipFillEllipse(g, br as *mut GpBrush, at.0 as f32 - d / 2.0, at.1 as f32 - d / 2.0, d, d);
+            GdipDeleteBrush(br as *mut GpBrush);
+        }
+    }
+    GdipDeleteGraphics(g);
+    let digits = n.to_string();
+    let font = font(match digits.len() { 1 => 16.0, 2 => 14.0, _ => 10.0 } * scale);
+    let old = SelectObject(dc, font);
+    SetBkMode(dc, TRANSPARENT as i32);
+    SetTextColor(dc, ink);
+    let half = (d / 2.0) as i32;
+    let mut r = RECT { left: at.0 - half, top: at.1 - half, right: at.0 + half, bottom: at.1 + half };
+    DrawTextW(dc, crate::wide(&digits).as_ptr(), -1, &mut r, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX | DT_NOCLIP);
+    SelectObject(dc, old);
+    DeleteObject(font);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -107,6 +147,13 @@ mod tests {
             let line = Ruler::new(1.5).line as usize;
             assert!(red(20..20 + line) > 20 && red(20 + line..90) > 20, "both lines are there");
             assert_eq!(red(0..19), 0);
+        }
+    }
+
+    #[test]
+    fn digits_can_be_read_on_any_colour() {
+        for (fill, ink) in [(STROKE_COLOR, 0xFF_FFFF), (rgb(0, 90, 200), 0xFF_FFFF), (rgb(255, 220, 0), 0), (rgb(255, 255, 255), 0), (0, 0xFF_FFFF)] {
+            assert_eq!(digits_on(fill), ink, "{fill:06x}");
         }
     }
 

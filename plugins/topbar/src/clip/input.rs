@@ -68,7 +68,7 @@ pub(super) unsafe fn on_lbutton_down(hw: HWND, lp: LPARAM) -> LRESULT {
         if let (Some(tool), Some(sel)) = (s.tool, s.sel)
             && sel.contains(pt)
         {
-            s.active_stroke = Some(Stroke::begin(tool, pt));
+            s.active_stroke = Some(Stroke::begin(tool, pt, &s.strokes));
             need_capture = true;
             return;
         }
