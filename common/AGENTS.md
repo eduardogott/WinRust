@@ -29,6 +29,7 @@ Use it with `#[macro_use] extern crate winrust_common;` at the crate root.
 | `launch/`, `settings/`, `power.rs`, `desktop.rs`, `fg.rs`, `place.rs` | shell-less versions of what Explorer normally does (`launch/{mod,paths}.rs`, `settings/{mod,explorer}.rs`) |
 | `window_list.rs`, `bar_displays.rs` | which windows and displays the bar and Alt+Tab use (pure rules) |
 | `numbers.rs` | commas and percents as typed into the two calculators (wintools, rust-search) |
+| `folders.rs` | known folders as Windows reports them, and which temp folders may be emptied (never what `%TEMP%` alone says) |
 | `files.rs`, `wallpaper.rs` | file-manager commands subset, age-aware Temp cleaning (`clean_dir`), the desktop wallpaper bitmap |
 | `msg.rs` | `msg::next`: GetMessageW for every message loop. Never write `GetMessageW(..) > 0`: a UAC prompt can fail one call and end the program (#1533) |
 | `frames.rs` | `frames::next(h, id)`: one `WM_TIMER` after the next screen frame. Use it for animation instead of a 15 / 16 ms `SetTimer` |

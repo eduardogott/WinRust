@@ -1,12 +1,23 @@
 #![windows_subsystem = "windows"]
 // wiztree [X:]  Disk usage treemap: NTFS MFT, or a directory walk on ReFS and other file systems (the same reader as rs-du, from winrust-common).
-// Click a folder: go in. Right click / Backspace: up. Click a file: show it in Explorer. Tab: next drive. F5: rescan. Esc: quit.
+// Click a folder: go in. Click a file: show it in Explorer. Right click: menu. Backspace: up. Del: to the Recycle Bin.
+// Arrows, Enter: the same without a mouse. T: the space by file type and back. Tab: next drive. F5: rescan. Esc: quit.
 // Needs admin for the NTFS MFT (raw volume); starts itself elevated (UAC) when it is not.
 // shortcuts: one level of the tree at a time, expand Other to see smaller entries; a folder's own index size is not counted (see common/src/mft.rs).
 // limitations: on the directory-walk path hard links count per entry, ReFS block clones can push allocated totals above physical usage,
 // inaccessible folders are skipped and reported in the status line, and on NTFS attribute lists are not followed
 // (extension records found in the MFT are merged; data outside the read MFT range can be missed).
+mod edit;
+mod keys;
 mod layout;
+mod list;
+mod menu;
+mod mouse;
+mod paint;
+mod protect;
+mod texts;
+mod trash;
+mod types;
 mod ui;
 
 use std::ptr::{null, null_mut};
@@ -69,6 +80,13 @@ fn take_note() -> Option<Vec<String>> {
     fresh.then(|| text.split_whitespace().map(String::from).collect())
 }
 
+/// The cleaner's quarantine has no clock of its own: whoever looks at the disk sees the cleanings whose days are over gone.
+fn expire_quarantine() {
+    use std::os::windows::process::CommandExt;
+    let exe = std::path::Path::new(&winrust_common::launch::program_files_dir()).join(r"rtaskmgr\rs-du.exe");
+    if exe.is_file() { let _ = std::process::Command::new(exe).arg("--expire").creation_flags(windows_sys::Win32::System::Threading::CREATE_NO_WINDOW).spawn(); }
+}
+
 fn main() {
     unsafe {
         let mut args: Vec<String> = winrust_common::launch::args().skip(1).collect();
@@ -109,6 +127,7 @@ fn main() {
         winrust_common::icons::apply(hwnd, 1);
         title_bar(hwnd);
         rescan(hwnd, drive);
+        expire_quarantine();
         let mut m: MSG = std::mem::zeroed();
         while winrust_common::msg::next(&mut m) {
             TranslateMessage(&m);
@@ -119,7 +138,7 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
-    use crate::{layout::*, ui, ui::footer_hint};
+    use crate::{layout::*, texts::{self, footer_hint}};
     use windows_sys::Win32::Foundation::RECT;
     use winrust_common::mft::*;
 
@@ -185,28 +204,28 @@ mod tests {
 
     #[test]
     fn scan_issues_are_shown_in_status() {
-        assert_eq!(ui::issue_status(&[]), "");
+        assert_eq!(texts::issue_status(&[]), "");
         let one = ScanIssue { path: r"X:\locked".into(), kind: IssueKind::Open, code: 5 };
-        assert!(ui::issue_status(std::slice::from_ref(&one)).contains(r"X:\locked"));
-        let two = ui::issue_status(&[one, ScanIssue { path: r"X:\x".into(), kind: IssueKind::List, code: 2 }]);
+        assert!(texts::issue_status(std::slice::from_ref(&one)).contains(r"X:\locked"));
+        let two = texts::issue_status(&[one, ScanIssue { path: r"X:\x".into(), kind: IssueKind::List, code: 2 }]);
         assert!(two.contains(r"X:\locked") && two.ends_with("(+1)"), "{two}");
     }
 
     #[test]
     fn footer_keeps_scan_warnings_visible() {
-        assert_eq!(ui::footer_text("", None, || "hint".into()), "hint");
-        assert_eq!(ui::footer_text("Could not open X:\\locked", None, || "hint".into()), "Could not open X:\\locked");
-        assert_eq!(ui::footer_text("warn", Some("hover".into()), || "hint".into()), "hover");
+        assert_eq!(texts::footer_text("", None, || "hint".into()), "hint");
+        assert_eq!(texts::footer_text("Could not open X:\\locked", None, || "hint".into()), "Could not open X:\\locked");
+        assert_eq!(texts::footer_text("warn", Some("hover".into()), || "hint".into()), "hover");
     }
 
     #[test]
     fn footer_hint_follows_configured_shortcuts() {
         use winrust_common::shortcuts::{Action, NONE, Shortcut};
-        let def = footer_hint(Action::DiskUp.default(), Action::DiskNextDrive.default(), Action::DiskRefresh.default());
-        assert!(def.contains("Backspace") && def.contains("Tab") && def.contains("F5"), "{def}");
-        let custom = footer_hint(Shortcut::new(0, b'U' as u32), NONE, Shortcut::new(winrust_common::shortcuts::MOD_CONTROL, b'R' as u32));
+        let def = footer_hint(Action::DiskUp.default(), Action::DiskNextDrive.default(), Action::DiskRefresh.default(), Action::DiskDelete.default(), Action::DiskTypes.default());
+        assert!(def.contains("Backspace") && def.contains("Tab") && def.contains("F5") && def.contains("Delete"), "{def}");
+        let custom = footer_hint(Shortcut::new(0, b'U' as u32), NONE, Shortcut::new(winrust_common::shortcuts::MOD_CONTROL, b'R' as u32), NONE, NONE);
         assert!(custom.contains("U") && !custom.contains("Tab") && !custom.contains("none") && custom.contains("Ctrl+R"), "{custom}");
-        let all_off = footer_hint(NONE, NONE, NONE);
+        let all_off = footer_hint(NONE, NONE, NONE, NONE, NONE);
         assert!(!all_off.contains("Backspace") && !all_off.contains("Tab") && !all_off.contains("F5") && !all_off.contains("none"), "{all_off}");
     }
 }

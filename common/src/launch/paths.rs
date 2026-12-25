@@ -1,3 +1,4 @@
+use crate::folders::known;
 use std::path::Path;
 
 /// The extensions Explorer, not being the shell, opens as a folder instead of starting the program.
@@ -68,28 +69,12 @@ pub(super) fn system32_dir() -> String {
 }
 
 pub fn program_files_dir() -> String {
-    use windows_sys::Win32::{System::Com::CoTaskMemFree, UI::Shell::{FOLDERID_ProgramFiles, SHGetKnownFolderPath}};
-    let mut p: *mut u16 = std::ptr::null_mut();
-    if unsafe { SHGetKnownFolderPath(&FOLDERID_ProgramFiles, 0, std::ptr::null_mut(), &mut p) } != 0 || p.is_null() {
-        return r"C:\Program Files".into();
-    }
-    let n = unsafe { (0..).take_while(|&i| *p.add(i) != 0).count() };
-    let s = String::from_utf16_lossy(unsafe { std::slice::from_raw_parts(p, n) });
-    unsafe { CoTaskMemFree(p as *mut _) };
-    s
+    known(&windows_sys::Win32::UI::Shell::FOLDERID_ProgramFiles).map_or_else(|| r"C:\Program Files".into(), |p| p.to_string_lossy().into_owned())
 }
 
 /// `%ProgramData%` as Windows reports it, not as the launcher environment says.
 pub fn program_data_dir() -> String {
-    use windows_sys::Win32::{System::Com::CoTaskMemFree, UI::Shell::{FOLDERID_ProgramData, SHGetKnownFolderPath}};
-    let mut p: *mut u16 = std::ptr::null_mut();
-    if unsafe { SHGetKnownFolderPath(&FOLDERID_ProgramData, 0, std::ptr::null_mut(), &mut p) } != 0 || p.is_null() {
-        return r"C:\ProgramData".into();
-    }
-    let n = unsafe { (0..).take_while(|&i| *p.add(i) != 0).count() };
-    let s = String::from_utf16_lossy(unsafe { std::slice::from_raw_parts(p, n) });
-    unsafe { CoTaskMemFree(p as *mut _) };
-    s
+    known(&windows_sys::Win32::UI::Shell::FOLDERID_ProgramData).map_or_else(|| r"C:\ProgramData".into(), |p| p.to_string_lossy().into_owned())
 }
 
 /// The full path of a Windows tool for a caller that may run elevated: CreateProcess searches the caller's own

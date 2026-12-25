@@ -64,7 +64,16 @@ pub(crate) fn tm_uninstall() -> Result<(), String> {
 /// it goes away only when the other plugin is gone too.
 pub(crate) fn cleaner_release(other_installed: bool) {
     if !other_installed {
-        let _ = fs::remove_file(tm_dir().join("rs-du.exe"));
+        let exe = tm_dir().join("rs-du.exe");
+        // only rs-du can bring back what it put aside, and only with its lists
+        let held = ('A'..='Z').any(|d| fs::read_dir(format!(r"{d}:\.rs-du-quarantine")).is_ok_and(|mut r| r.next().is_some()));
+        if held && exe.is_file() {
+            soft(t!("чистильщик диска", "disk cleaner", ja: "ディスククリーナー", pt: "limpeza de disco", zh: "磁盘清理", es: "limpiador de disco", de: "Datenträgerbereinigung", fr: "nettoyage de disque", tr: "disk temizleyici", tw: "磁碟清理", ko: "디스크 정리", uk: "очищувач диска"), Err(tf!("в его карантине ещё есть ваши файлы, поэтому он оставлен. Вернуть или удалить их: \"{}\" --undo", "its quarantine still holds files of yours, so it was left in place. To restore or delete them: \"{}\" --undo", ja: "隔離にまだファイルがあるため、残してあります。復元または削除するには: \"{}\" --undo", pt: "a quarentena ainda guarda arquivos seus, por isso ele foi mantido. Para restaurar ou excluir: \"{}\" --undo", zh: "其隔离区中仍有你的文件，因此予以保留。要还原或删除它们：\"{}\" --undo", es: "su cuarentena aún guarda archivos suyos, por eso se ha dejado. Para restaurarlos o eliminarlos: \"{}\" --undo", de: "In der Quarantäne liegen noch Dateien von Ihnen, daher blieb es erhalten. Zum Wiederherstellen oder Löschen: \"{}\" --undo", fr: "sa quarantaine contient encore des fichiers à vous, il a donc été conservé. Pour les restaurer ou les supprimer : \"{}\" --undo", tr: "karantinasında hâlâ dosyalarınız var, bu yüzden bırakıldı. Geri yüklemek veya silmek için: \"{}\" --undo", tw: "其隔離區中仍有您的檔案，因此予以保留。要還原或刪除：\"{}\" --undo", ko: "격리 보관소에 아직 파일이 있어 남겨 두었습니다. 복원하거나 삭제하려면: \"{}\" --undo", uk: "у його карантині ще є ваші файли, тому його залишено. Повернути або видалити їх: \"{}\" --undo", exe.display())));
+            return;
+        }
+        let _ = fs::remove_file(exe);
+        let names = ('A'..='Z').map(|d| format!("quarantine-{d}.tsv")).chain(["quarantine-days.txt".into(), "quarantine.lock".into()]);
+        names.for_each(|n| _ = fs::remove_file(tm_dir().join(n)));
     }
     let _ = fs::remove_dir(tm_dir()); // only succeeds when empty
 }

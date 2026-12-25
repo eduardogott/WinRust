@@ -182,6 +182,8 @@ actions! {
     DiskUp, "wiztree.up", WizTree, false, (0, 0x08), ("На уровень вверх", "Up one level", "上の階層へ", "Subir um nível", "返回上级", "移至上一層", "На рівень угору", "Subir un nivel");
     DiskRefresh, "wiztree.refresh", WizTree, false, (0, 0x74), ("Сканировать заново", "Rescan", "再スキャン", "Examinar novamente", "重新扫描", "重新掃描", "Сканувати заново", "Volver a analizar");
     DiskNextDrive, "wiztree.next_drive", WizTree, false, (0, 0x09), ("Следующий диск", "Next drive", "次のドライブ", "Próxima unidade", "下一个驱动器", "下一個磁碟機", "Наступний диск", "Unidad siguiente");
+    DiskDelete, "wiztree.delete", WizTree, false, (0, 0x2E), ("Удалить в корзину", "Delete to the Recycle Bin", "ごみ箱に移動", "Excluir para a Lixeira", "删除到回收站", "刪除並移至資源回收筒", "Видалити до кошика", "Enviar a la Papelera de reciclaje");
+    DiskTypes, "wiztree.types", WizTree, false, (0, 0x54), ("Карта / типы файлов", "Map / file types", "マップ / ファイルの種類", "Mapa / tipos de arquivo", "地图 / 文件类型", "地圖／檔案類型", "Карта / типи файлів", "Mapa / tipos de archivo");
 }
 
 pub type Table = [Shortcut; ALL.len()];
