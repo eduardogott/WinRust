@@ -22,7 +22,7 @@ The client side of the pipe is in `common/src/search.rs`; topbar uses it too.
 | `bin/rs-launcher/long_search.rs` | the card's `text:` and filter searches: partial answers, the footer's progress, size and date of the rows |
 | `watch.rs` | breaks off a pipe client that sends no request or does not read its answer |
 | `common.rs` | NTFS drive list and helpers shared by both programs |
-| `quick.rs` | instant rows above file results: calculator, Windows tools and settings by name |
+| `quick.rs`, `quick/units.rs` | instant rows above file results: calculator, unit conversion (`10 km in miles`), Windows tools and settings by name |
 | `recent.rs` | search history |
 | `run.rs`, `run/suggest.rs` | Run mode (Win+R through topbar), history, and suggestion ranking |
 | `regsweep.rs` | registry traces of a deleted file: scan, back up to a `.reg`, then delete |
