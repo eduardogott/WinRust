@@ -2,7 +2,7 @@
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::*;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(crate) enum KeyAction { Close, Next, Prev, First, Last, Delete, ActualSize, Fit, Rotate(bool), Play, Page(bool) }
+pub(crate) enum KeyAction { Close, Next, Prev, First, Last, Delete, ActualSize, Fit, Rotate(bool), Play, Page(bool), Copy }
 
 /// Space stops and goes on in an animation, unless it was given to something else; otherwise it is the next picture.
 pub(crate) fn key_action(table: &winrust_common::shortcuts::Table, vk: u32, mods: u32, animated: bool) -> Option<KeyAction> {
@@ -34,6 +34,9 @@ pub(crate) fn photo_key_action(table: &winrust_common::shortcuts::Table, vk: u32
     if is(Action::PhotoNextPage) { return Some(KeyAction::Page(true)); }
     if is(Action::PhotoPrevPage) { return Some(KeyAction::Page(false)); }
     let taken = |m: u32, k: u32| ALL.iter().any(|&a| a.tool() == Tool::PhotoView && table[a as usize].matches(m, k));
+    if mods == winrust_common::shortcuts::MOD_CONTROL && (vk == b'C' as u32 || vk == VK_INSERT as u32) && !taken(mods, vk) {
+        return Some(KeyAction::Copy);
+    }
     if mods == 0 {
         return match vk as u16 {
             VK_SPACE | VK_NEXT if !taken(0, vk) => Some(KeyAction::Next),

@@ -62,6 +62,7 @@ fn a_gif_is_put_together_and_loops_as_often_as_it_says() {
     let l = decode::load(&p, 0, crate::BG).unwrap();
     assert_eq!((l.img.w, l.img.h, l.pages, l.img.alpha), (3, 1, 1, true), "the size of the picture, not of its first frame");
     assert_eq!(l.img.bgra, [RED, RED, BACK].concat());
+    assert_eq!(decode::transparent(&p, 0, Some(2)).unwrap().bgra, [GREEN, RED, [0; 4]].concat());
     let (mut film, delay) = l.film.unwrap();
     assert_eq!((film.frames(), delay), (3, 100));
     let ask = || Ask { restart: false, turns: 0, scale: None };

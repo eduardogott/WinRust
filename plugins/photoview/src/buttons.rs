@@ -14,7 +14,7 @@ const TIMER_HIDE: usize = 2;
 const HIDE_MS: u32 = 2000;
 const OPACITY: u8 = 235;
 
-struct Button { does: KeyAction, key: Action, glyph: &'static str, on: bool }
+struct Button { does: KeyAction, key: Option<Action>, glyph: &'static str, on: bool }
 
 /// What the buttons depend on.
 #[derive(Clone, Copy, Default)]
@@ -29,7 +29,7 @@ impl Now {
 /// From left to right; one with nothing to do is greyed out. The glyphs are in Segoe Fluent Icons and Segoe MDL2 Assets.
 /// `all` = false leaves those for a narrow window.
 fn buttons(n: Now, all: bool) -> Vec<Button> {
-    let b = |does, key, glyph, on| Button { does, key, glyph, on };
+    let b = |does, key: Action, glyph, on| Button { does, key: Some(key), glyph, on };
     let mut v = vec![b(KeyAction::Prev, Action::PhotoPrev, "\u{E76B}", n.idx > 0)];
     if all && n.pages > 1 {
         v.push(b(KeyAction::Page(false), Action::PhotoPrevPage, "\u{E70E}", n.page > 0));
@@ -39,6 +39,9 @@ fn buttons(n: Now, all: bool) -> Vec<Button> {
         v.push(b(KeyAction::Play, Action::PhotoPlay, if playing { "\u{E769}" } else { "\u{E768}" }, true));
     }
     v.push(b(KeyAction::Rotate(true), Action::PhotoRotateCw, "\u{E7AD}", n.picture));
+    if all {
+        v.push(Button { does: KeyAction::Copy, key: None, glyph: "\u{E8C8}", on: n.picture });
+    }
     v.push(b(KeyAction::Next, Action::PhotoNext, "\u{E76C}", n.idx + 1 < n.count));
     v
 }
@@ -152,10 +155,15 @@ fn hint(b: &Button) -> String {
         KeyAction::Page(false) => t!("Предыдущая страница", "Previous page", ja: "前のページ", pt: "Página anterior", zh: "上一页", es: "Página anterior", de: "Vorherige Seite", fr: "Page précédente", tr: "Önceki sayfa", tw: "上一頁", ko: "이전 페이지", uk: "Попередня сторінка"),
         KeyAction::Page(true) => t!("Следующая страница", "Next page", ja: "次のページ", pt: "Próxima página", zh: "下一页", es: "Página siguiente", de: "Nächste Seite", fr: "Page suivante", tr: "Sonraki sayfa", tw: "下一頁", ko: "다음 페이지", uk: "Наступна сторінка"),
         KeyAction::Play => t!("Анимация: пауза / дальше", "Pause / play the animation", ja: "アニメーションの一時停止 / 再生", pt: "Pausar / reproduzir a animação", zh: "暂停 / 播放动画", es: "Pausar / reproducir la animación", de: "Animation anhalten / abspielen", fr: "Suspendre / lire l’animation", tr: "Animasyonu duraklat / oynat", tw: "暫停 / 播放動畫", ko: "애니메이션 일시 정지 / 재생", uk: "Анімація: пауза / далі"),
+        KeyAction::Copy => t!("Копировать", "Copy", ja: "コピー", pt: "Copiar", zh: "复制", cs: "Kopírovat", es: "Copiar", de: "Kopieren", fr: "Copier", tr: "Kopyala", tw: "複製", ko: "복사", uk: "Копіювати"),
         _ => t!("Повернуть по часовой", "Rotate clockwise", ja: "右に回転", pt: "Girar no sentido horário", zh: "顺时针旋转", es: "Girar a la derecha", de: "Im Uhrzeigersinn drehen", fr: "Faire pivoter à droite", tr: "Sağa döndür", tw: "順時針旋轉", ko: "시계 방향으로 회전", uk: "Повернути за годинниковою"),
     };
-    let key = shortcuts::get(b.key);
-    if key.is_none() { text.into() } else { format!("{text}  ({})", key.format()) }
+    let key = match b.key.map(shortcuts::get) {
+        None => "Ctrl+C".into(), // the clipboard's keys are not configurable
+        Some(k) if k.is_none() => return text.into(),
+        Some(k) => k.format(),
+    };
+    format!("{text}  ({key})")
 }
 
 fn round(dc: HDC, r: RECT, radius: i32, back: u32, border: u32) {
@@ -171,7 +179,7 @@ fn round(dc: HDC, r: RECT, radius: i32, back: u32, border: u32) {
     }
 }
 
-fn text(dc: HDC, s: &str, mut r: RECT, colour: u32, font: HFONT) {
+pub(crate) fn text(dc: HDC, s: &str, mut r: RECT, colour: u32, font: HFONT) {
     unsafe {
         let old = SelectObject(dc, font as _);
         SetBkMode(dc, TRANSPARENT as _);
@@ -182,7 +190,7 @@ fn text(dc: HDC, s: &str, mut r: RECT, colour: u32, font: HFONT) {
 }
 
 /// A surface in the style's colours that lets the picture through a little; `f` draws on it in client coordinates.
-fn panel(dc: HDC, r: RECT, radius: i32, f: impl FnOnce(HDC)) {
+pub(crate) fn panel(dc: HDC, r: RECT, radius: i32, f: impl FnOnce(HDC)) {
     let (w, h) = (r.right - r.left, r.bottom - r.top);
     unsafe {
         let mem = CreateCompatibleDC(dc);
@@ -268,7 +276,7 @@ mod tests {
 
     #[test]
     fn a_button_with_nothing_to_do_is_greyed_out() {
-        let on = |idx, count, picture| buttons(Now { idx, count, picture, ..Now::default() }, true).iter().map(|b| b.on).collect::<Vec<_>>();
+        let on = |idx, count, picture| buttons(Now { idx, count, picture, ..Now::default() }, false).iter().map(|b| b.on).collect::<Vec<_>>();
         assert_eq!(on(0, 1, true), [false, true, false]); // the only picture of its folder
         assert_eq!(on(0, 3, true), [false, true, true]);
         assert_eq!(on(1, 3, true), [true, true, true]);

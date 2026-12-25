@@ -1,6 +1,6 @@
 use crate::{
     APP, App, BG, FULL_SCALE_MAX_PIXELS, HQ_DELAY_MS, SCALE_GEN, TIMER_HQ, WM_SCALED,
-    buttons, cache, decode, view, wide,
+    buttons, cache, decode, toast, view, wide,
 };
 use std::{
     ptr::null_mut,
@@ -223,6 +223,7 @@ pub(crate) unsafe fn paint(hwnd: HWND) {
             SetTimer(hwnd, TIMER_HQ, HQ_DELAY_MS, None);
         }
         buttons::draw(mem, cw, ch);
+        toast::draw(mem, cw);
         FRAME.with(|f| f.show(dc, &rc));
         EndPaint(hwnd, &ps);
     }

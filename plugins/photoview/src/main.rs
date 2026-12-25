@@ -2,7 +2,7 @@
 // photoview [picture]   Fast picture viewer (WIC decoder, GDI window). The other pictures of the folder are one key away.
 // Left/Right, Space, Backspace, PgUp/PgDn: previous / next    Home/End: first / last    wheel: zoom    drag: pan
 // double click, F: fit <-> 100%    1: 100%    R / Shift+R: turn right / left    Del: to the Recycle Bin    Esc: close
-// Animations: Space or P pauses    Pages of a TIFF: Ctrl+PgUp / Ctrl+PgDn
+// Animations: Space or P pauses    Pages of a TIFF: Ctrl+PgUp / Ctrl+PgDn    Ctrl+C: the picture and its file
 // Moving the mouse shows buttons for previous, rotate and next.
 // Files use Rust Explorer's natural filename key. Only the shown picture is decoded (no neighbour preloading).
 // Shown smaller than it is, the picture is scaled by WIC's high-quality filter, once per picture and size.
@@ -10,11 +10,13 @@ mod album;
 mod anim;
 mod buttons;
 mod cache;
+mod copy;
 mod decode;
 mod frame;
 mod keys;
 mod loading;
 mod render;
+mod toast;
 mod wndproc;
 use std::{
     cell::RefCell,
@@ -31,6 +33,7 @@ use windows_sys::Win32::{
 pub const EXTS: [&str; 11] = winrust_common::assoc::PV_EXTS;
 pub(crate) const WM_IMG: u32 = WM_APP + 1; // lparam = Box<loading::Arrival>
 pub(crate) const WM_SCALED: u32 = WM_APP + 2; // lparam = Box<(u32, cache::ScaleKey, Vec<u8>)>
+pub(crate) const WM_COPIED: u32 = WM_APP + 4; // lparam = Box<Option<copy::Blocks>>
 pub(crate) const TIMER_HQ: usize = 1;
 pub(crate) const HQ_DELAY_MS: u32 = 80;
 pub(crate) const FULL_SCALE_MAX_PIXELS: i64 = 4_000_000; // <= 16 MB caches full downscaled copy for instant panning
@@ -198,6 +201,17 @@ mod tests {
         assert_eq!(key_action(&t, VK_NEXT as u32, winrust_common::shortcuts::MOD_CONTROL, false), Some(KeyAction::Page(true)));
         t[Action::PhotoNext as usize] = Shortcut::new(0, VK_SPACE as u32);
         assert_eq!(key_action(&t, VK_SPACE as u32, 0, true), Some(KeyAction::Next));
+    }
+
+    #[test]
+    fn ctrl_c_copies() {
+        use winrust_common::shortcuts::MOD_CONTROL;
+        let mut t = defaults();
+        assert_eq!(photo_key_action(&t, b'C' as u32, MOD_CONTROL), Some(KeyAction::Copy));
+        assert_eq!(photo_key_action(&t, VK_INSERT as u32, MOD_CONTROL), Some(KeyAction::Copy));
+        assert_eq!(photo_key_action(&t, b'C' as u32, 0), None);
+        t[Action::PhotoFit as usize] = Shortcut::new(MOD_CONTROL, b'C' as u32);
+        assert_eq!(photo_key_action(&t, b'C' as u32, MOD_CONTROL), Some(KeyAction::Fit));
     }
 
     #[test]

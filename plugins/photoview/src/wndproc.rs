@@ -1,6 +1,6 @@
 use crate::{
     APP, SCALE_GEN, TIMER_HQ, WM_IMG, WM_SCALED,
-    anim, buttons, cache, decode, frame, keys::{KeyAction, key_action}, loading::{self, go, load, open}, title, view, wide,
+    WM_COPIED, anim, buttons, cache, copy, decode, frame, keys::{KeyAction, key_action}, loading::{self, go, load, open}, title, toast, view, wide,
 };
 use crate::render::{cancel_hq, paint, spawn_hq_scale, wanted_scale, wheel_zoom_factor, zoomed};
 use std::{
@@ -47,6 +47,7 @@ pub(crate) fn run(hwnd: HWND, act: KeyAction) {
         KeyAction::Last => go(hwnd, |_, n| n.saturating_sub(1)),
         KeyAction::Delete => delete_current(hwnd),
         KeyAction::Play => anim::toggle(hwnd),
+        KeyAction::Copy => copy::picture(hwnd),
         KeyAction::Page(forward) => loading::turn_page(hwnd, forward),
         KeyAction::ActualSize | KeyAction::Fit => {
             let one = act == KeyAction::ActualSize;
@@ -134,6 +135,10 @@ pub(crate) unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: 
                 anim::arrived(hwnd, id, shot);
                 0
             }
+            WM_COPIED => {
+                copy::packed(hwnd, *Box::from_raw(lp as *mut Option<copy::Blocks>));
+                0
+            }
             WM_SCALED => {
                 let (g, key, px) = *Box::from_raw(lp as *mut (u32, cache::ScaleKey, Vec<u8>));
                 if g == SCALE_GEN.load(Relaxed) {
@@ -155,6 +160,8 @@ pub(crate) unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: 
             WM_TIMER => {
                 if wp == anim::TIMER {
                     anim::tick(hwnd);
+                } else if wp == toast::TIMER {
+                    toast::hide(hwnd);
                 } else if wp == TIMER_HQ {
                     KillTimer(hwnd, TIMER_HQ);
                     let (cw, ch) = client();
@@ -235,7 +242,7 @@ pub(crate) unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: 
                 use winrust_common::shortcuts::{current_mods, snapshot};
                 let animated = APP.with_borrow(|a| a.player.is_some());
                 match key_action(&snapshot(), wp as u32, current_mods(), animated) {
-                    Some(KeyAction::Play) if lp & (1 << 30) != 0 => {} // held down
+                    Some(KeyAction::Play | KeyAction::Copy) if lp & (1 << 30) != 0 => {} // held down
                     Some(act) => run(hwnd, act),
                     None if msg == WM_SYSKEYDOWN => return DefWindowProcW(hwnd, msg, wp, lp), // Alt+F4
                     None => {}

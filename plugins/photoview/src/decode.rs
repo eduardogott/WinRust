@@ -3,7 +3,7 @@
 use crate::anim::Film;
 use std::{fs::File, os::windows::io::AsRawHandle, path::Path};
 use windows::{
-    Win32::{Foundation::GENERIC_READ, Graphics::Imaging::*, System::Com::*},
+    Win32::{Foundation::GENERIC_READ, Graphics::Imaging::*, System::Com::{StructuredStorage::CreateStreamOnHGlobal, *}},
     core::*,
 };
 
@@ -52,34 +52,66 @@ fn transform(orientation: u16) -> i32 {
     }
 }
 
+struct Opened { factory: IWICImagingFactory, decoder: IWICBitmapDecoder, format: GUID }
+
+fn open(path: &Path) -> Result<Opened> {
+    unsafe {
+        let factory: IWICImagingFactory = CoCreateInstance(&CLSID_WICImagingFactory, None, CLSCTX_INPROC_SERVER)?;
+        let decoder = factory.CreateDecoderFromFilename(&HSTRING::from(path.as_os_str()), None, GENERIC_READ, WICDecodeMetadataCacheOnDemand)?;
+        let format = decoder.GetContainerFormat()?;
+        Ok(Opened { factory, decoder, format })
+    }
+}
+
+impl Opened {
+    fn can_be_animated(&self) -> bool {
+        self.format == GUID_ContainerFormatGif || self.format == GUID_ContainerFormatWebp
+    }
+
+    fn pages(&self) -> Result<u32> {
+        if self.format == GUID_ContainerFormatTiff { Ok(unsafe { self.decoder.GetFrameCount() }?.max(1)) } else { Ok(1) }
+    }
+
+    fn page(&self, page: u32) -> Result<(i32, i32, Vec<u8>)> {
+        still(&self.factory, &unsafe { self.decoder.GetFrame(page.min(self.pages()? - 1)) }?)
+    }
+}
+
 /// The picture of a file, page `page` of a TIFF.
 pub fn load(path: &Path, page: u32, bg: [u8; 3]) -> Result<Loaded> {
-    unsafe {
-        let f: IWICImagingFactory = CoCreateInstance(&CLSID_WICImagingFactory, None, CLSCTX_INPROC_SERVER)?;
-        let dec = f.CreateDecoderFromFilename(&HSTRING::from(path.as_os_str()), None, GENERIC_READ, WICDecodeMetadataCacheOnDemand)?;
-        let format = dec.GetContainerFormat()?;
-        if format == GUID_ContainerFormatGif || format == GUID_ContainerFormatWebp {
-            if let Some((img, delay, film)) = animated(&f, path) {
+    let o = open(path)?;
+    if o.can_be_animated() {
+        if let Some(mut film) = animated(&o.factory, path) {
+            if let Some((img, delay)) = film.first() {
                 return Ok(Loaded { img, pages: 1, film: Some((film, delay)).filter(|(m, _)| m.frames() > 1) });
             }
         }
-        let pages = if format == GUID_ContainerFormatTiff { dec.GetFrameCount()?.max(1) } else { 1 };
-        let img = still(&f, &dec.GetFrame(page.min(pages - 1))?, bg)?;
-        Ok(Loaded { img, pages, film: None })
     }
+    let (w, h, px) = o.page(page)?;
+    Ok(Loaded { img: Img::over(w, h, px, bg), pages: o.pages()?, film: None })
+}
+
+/// The same picture as premultiplied BGRA with its own transparency; `frame` of an animation.
+pub fn transparent(path: &Path, page: u32, frame: Option<u32>) -> Result<Img> {
+    let o = open(path)?;
+    let film = if o.can_be_animated() { animated(&o.factory, path) } else { None };
+    let (w, h, bgra) = match film.and_then(|f| f.canvas_at(frame.unwrap_or(0))) {
+        Some(c) => c,
+        None => o.page(page)?,
+    };
+    Ok(Img { w, h, bgra, alpha: true })
 }
 
 /// An animation keeps its file open while it is shown. Through a handle of ours, which lets others delete, rename and
 /// replace the file meanwhile; WIC's own does not.
-fn animated(f: &IWICImagingFactory, path: &Path) -> Option<(Img, u32, Film)> {
+fn animated(f: &IWICImagingFactory, path: &Path) -> Option<Film> {
     let file = File::open(path).ok()?;
     let dec = unsafe { f.CreateDecoderFromFileHandle(file.as_raw_handle() as usize, std::ptr::null(), WICDecodeMetadataCacheOnDemand).ok()? };
-    let mut film = Film::open(f, &dec, file)?;
-    let (img, delay) = film.first()?;
-    Some((img, delay, film))
+    Film::open(f, &dec, file)
 }
 
-fn still(f: &IWICImagingFactory, frame: &IWICBitmapFrameDecode, bg: [u8; 3]) -> Result<Img> {
+/// Width, height and the upright picture, premultiplied.
+fn still(f: &IWICImagingFactory, frame: &IWICBitmapFrameDecode) -> Result<(i32, i32, Vec<u8>)> {
     unsafe {
         let orientation = frame
             .GetMetadataQueryReader()
@@ -109,7 +141,7 @@ fn still(f: &IWICImagingFactory, frame: &IWICBitmapFrameDecode, bg: [u8; 3]) -> 
         }
         let mut bgra = vec![0u8; w as usize * h as usize * 4];
         src.CopyPixels(std::ptr::null(), w * 4, &mut bgra)?;
-        Ok(Img::over(w as i32, h as i32, bgra, bg))
+        Ok((w as i32, h as i32, bgra))
     }
 }
 
@@ -168,6 +200,30 @@ pub fn scaled_rect(img: &Img, rx: i32, ry: i32, rw: i32, rh: i32, dw: i32, dh: i
         let mut out = vec![0u8; dw as usize * dh as usize * 4];
         sc.CopyPixels(std::ptr::null(), dw as u32 * 4, &mut out).ok()?;
         Some(out)
+    }
+}
+
+/// A PNG file of BGRA pixels with straight alpha.
+pub fn png(px: &[u8], w: u32, h: u32) -> Result<Vec<u8>> {
+    unsafe {
+        let f: IWICImagingFactory = CoCreateInstance(&CLSID_WICImagingFactory, None, CLSCTX_INPROC_SERVER)?;
+        let stream = CreateStreamOnHGlobal(Default::default(), true)?;
+        let enc = f.CreateEncoder(&GUID_ContainerFormatPng, std::ptr::null())?;
+        enc.Initialize(&stream, WICBitmapEncoderNoCache)?;
+        let mut frame = None;
+        enc.CreateNewFrame(&mut frame, std::ptr::null_mut())?;
+        let frame = frame.ok_or_else(|| Error::from_hresult(windows::Win32::Foundation::E_FAIL))?;
+        frame.Initialize(None)?;
+        frame.SetSize(w, h)?;
+        frame.WriteSource(&f.CreateBitmapFromMemory(w, h, &GUID_WICPixelFormat32bppBGRA, w * 4, px)?, std::ptr::null())?;
+        frame.Commit()?;
+        enc.Commit()?;
+        let mut size = 0;
+        stream.Seek(0, STREAM_SEEK_END, Some(&mut size))?;
+        stream.Seek(0, STREAM_SEEK_SET, None)?;
+        let mut out = vec![0; size as usize];
+        stream.Read(out.as_mut_ptr().cast(), size as u32, None).ok()?;
+        Ok(out)
     }
 }
 
@@ -258,10 +314,16 @@ mod tests {
         std::fs::write(&p, png).unwrap();
         com_init();
         let img = load(&p, 0, [10, 20, 30]).unwrap().img;
+        let own = transparent(&p, 0, None).unwrap();
         let _ = std::fs::remove_file(p);
         assert_eq!((img.w, img.h, img.alpha), (2, 1, true));
         assert_eq!(img.bgra[..4], [0, 0, 255, 255]); // BGRA of opaque red
         assert_eq!(img.bgra[4..8], [10, 20, 30, 255]); // the background, as given (BGR)
+        assert_eq!(own.bgra, [0, 0, 255, 255, 0, 0, 0, 0]); // for the clipboard: still transparent
+        let again = std::env::temp_dir().join("photoview-test-again.png");
+        std::fs::write(&again, super::png(&own.bgra, 2, 1).unwrap()).unwrap();
+        assert_eq!(transparent(&again, 0, None).unwrap().bgra, own.bgra);
+        let _ = std::fs::remove_file(again);
     }
 
     #[test]

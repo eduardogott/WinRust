@@ -162,6 +162,15 @@ impl Film {
         Some((self.picture(), delay))
     }
 
+    /// Width, height and pixels of frame `n`, premultiplied and with its transparency.
+    pub(crate) fn canvas_at(mut self, n: u32) -> Option<(i32, i32, Vec<u8>)> {
+        while self.next <= n.min(self.count - 1) {
+            self.lay(self.next).ok()?;
+            self.next += 1;
+        }
+        Some((self.canvas.w, self.canvas.h, self.canvas.px))
+    }
+
     /// The next frame, turned as the picture is on the screen and already scaled to its size there.
     pub(super) fn shot(&mut self, ask: &Ask) -> Option<Shot> {
         if ask.restart {
