@@ -1,16 +1,11 @@
 # Code signing policy
 
-**Status:** WinRust releases are **not code-signed yet**, so Windows SmartScreen may warn about them. We intend to apply to the SignPath Foundation. If accepted, this applies to signed releases:
+**Status:** the releases of this repository are **not signed with a Windows code-signing certificate**, so Windows SmartScreen may warn about them. They are protected in two other ways:
 
-> Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/)
+- Updates install only when their manifest is signed with this repository's own update key and the file's SHA-256 matches. How the key is made and kept: [docs/releasing.md](docs/releasing.md).
+- Releases are built by the [Release workflow](.github/workflows/release.yml), not on a personal PC, and carry a build attestation: `gh attestation verify WinRust.exe --repo eduardogott/WinRust` shows which commit a file was built from.
 
-## Team
-
-| Role | Who |
-|---|---|
-| Committers (write access) | [Lemxy](https://github.com/Lemxy), [Gh0st2222](https://github.com/Gh0st2222), [theguy000](https://github.com/theguy000), [ValkyrieOS](https://github.com/ValkyrieOS) |
-| Reviewers (changes from non-committers) | the committers above |
-| Approvers (each signing request) | [Lemxy](https://github.com/Lemxy) |
+The original project, [HuhDept/WinRust](https://github.com/HuhDept/WinRust), signs its own releases with its own key; this repository's builds do not accept them as updates.
 
 ## Privacy
 
@@ -19,7 +14,7 @@ WinRust has no telemetry, analytics or accounts. It connects to the network only
 | When | Where | What for |
 |---|---|---|
 | The installer window opens, or you check for updates | GitHub (this repository's releases) | to see whether a newer version exists |
-| At boot and daily, once a component is installed | GitHub (this repository's releases) | automatic updates. Turn off with `WinRust.exe autoupdate off` |
+| At boot and every hour, once a component is installed | GitHub (this repository's releases) | automatic updates, off with `WinRust.exe autoupdate off`. A build made without the update key never asks |
 | Windows reports that there is no internet, while the WinRust bar runs | TCP connection to `1.1.1.1` or `8.8.8.8`, port 443, no data sent | to check the network icon against reality |
 | You open the mod store or install a mod | GitHub (`raw.githubusercontent.com`) | the mod list and mod files |
 | You use the app store | GitHub for the app list and block list; the download address given in the app's manifest | to show and install community apps |

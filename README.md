@@ -356,7 +356,7 @@ Result: `target\release\plugin-launcher.exe`, with every plugin inside. Close a 
 | `user-mode.ps1`, `dev-update.ps1` | developer mode: run topbar, rust-explorer, rs-shell and reshell from `%LOCALAPPDATA%` on top of Explorer, swap them without admin |
 | `check.ps1` | clippy and tests of all three projects; notes for coding agents are in [AGENTS.md](AGENTS.md) |
 | `bench.ps1` | the search and Task Manager benchmark |
-| `publish.ps1`, `release.ps1` | commit and push; GitHub release with `WinRust.exe` |
+| `publish.ps1`, `release.ps1` | commit and push; GitHub release with `WinRust.exe`. The Release workflow does the same on GitHub: [docs/releasing.md](docs/releasing.md) |
 
 ### Command line
 
