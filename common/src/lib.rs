@@ -33,6 +33,7 @@ pub mod mft;
 pub(crate) mod mft_walk;
 pub mod mft_runs;
 pub mod mods;
+pub mod net_bytes;
 pub mod numbers;
 pub mod frames;
 pub mod motion;

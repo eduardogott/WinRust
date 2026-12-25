@@ -9,7 +9,6 @@ mod events;
 mod gpu;
 mod hw;
 mod model;
-mod net;
 mod perf;
 mod res;
 mod restart;
@@ -25,6 +24,7 @@ use app::*;
 use data::*;
 use model::*;
 use native_windows_gui as nwg;
+use winrust_common::net_bytes as net;
 use std::{
     cell::{Cell, RefCell},
     collections::{HashMap, HashSet},
@@ -34,11 +34,14 @@ use std::{
 use ui::*;
 use winapi::um::winuser::*;
 
+/// The name of the ETW session that counts network bytes per process.
+const ETW_SESSION: &str = "RTaskMgrNet";
+
 /// Самопроверка ETW: сессия + трафик через localhost + чтение счётчиков своего процесса. Результат — в файл.
 fn net_selftest(out: &str) {
     use std::io::{Read, Write};
     let report = (|| -> Result<String, String> {
-        let ses = net::start().ok_or(t!("не удалось запустить ETW-сессию (нужны права администратора)", "could not start the ETW session (administrator rights needed)", ja: "ETW セッションを開始できませんでした (管理者権限が必要です)", pt: "não foi possível iniciar a sessão ETW (são necessários direitos de administrador)", zh: "无法启动 ETW 会话（需要管理员权限）", es: "no se pudo iniciar la sesión ETW (se necesitan permisos de administrador)", de: "ETW-Sitzung konnte nicht gestartet werden (Administratorrechte erforderlich)", fr: "impossible de démarrer la session ETW (droits d’administrateur requis)", tr: "ETW oturumu başlatılamadı (yönetici izni gerekiyor)", tw: "無法啟動 ETW 工作階段（需要系統管理員權限）", uk: "не вдалося запустити сеанс ETW (потрібні права адміністратора)"))?;
+        let ses = net::start(ETW_SESSION).ok_or(t!("не удалось запустить ETW-сессию (нужны права администратора)", "could not start the ETW session (administrator rights needed)", ja: "ETW セッションを開始できませんでした (管理者権限が必要です)", pt: "não foi possível iniciar a sessão ETW (são necessários direitos de administrador)", zh: "无法启动 ETW 会话（需要管理员权限）", es: "no se pudo iniciar la sesión ETW (se necesitan permisos de administrador)", de: "ETW-Sitzung konnte nicht gestartet werden (Administratorrechte erforderlich)", fr: "impossible de démarrer la session ETW (droits d’administrateur requis)", tr: "ETW oturumu başlatılamadı (yönetici izni gerekiyor)", tw: "無法啟動 ETW 工作階段（需要系統管理員權限）", uk: "не вдалося запустити сеанс ETW (потрібні права адміністратора)"))?;
         std::thread::sleep(Duration::from_millis(500));
         let l = std::net::TcpListener::bind("127.0.0.1:0").map_err(|e| e.to_string())?;
         let addr = l.local_addr().map_err(|e| e.to_string())?;
