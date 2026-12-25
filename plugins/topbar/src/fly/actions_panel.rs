@@ -34,6 +34,8 @@ pub(super) unsafe fn run_panel_act(a: Act, rect: RECT, x: i32) {
             SELDAY.set((y, m, d));
         }
         Act::RemTime(choice) => quick_time::activate(choice),
+        Act::RemRepeat(row) => quick_repeat::toggle(row),
+        Act::RemEvery(i) => quick_repeat::pick(i),
         Act::RemAdd => {
             REM_PAST.set(false);
             rem_commit();

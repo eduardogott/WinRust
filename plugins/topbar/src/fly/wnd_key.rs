@@ -5,7 +5,7 @@ use super::*;
 pub(super) unsafe fn on_key(hw: HWND, msg: u32, wp: WPARAM, lp: LPARAM, k: Kind) -> LRESULT {
     match msg {
         WM_KEYDOWN if wp as u16 == VK_ESCAPE => {
-            if k == Kind::Cal && quick_time::dismiss() {
+            if k == Kind::Cal && dismiss_popups() {
                 OVER.set(None);
             } else if k == Kind::Cal && REM_TEXT.with_borrow(|t| !t.is_empty()) {
                 REM_TEXT.set(String::new()); // Esc clears the field first, the next one closes
@@ -87,7 +87,7 @@ pub(super) unsafe fn on_key(hw: HWND, msg: u32, wp: WPARAM, lp: LPARAM, k: Kind)
                 return 0; // handled in WM_KEYDOWN(VK_ESCAPE)
             } else if k == Kind::Cal && !CAL_MINI.get() {
                 // typing in the calendar goes to the reminder field (the month alone has none)
-                quick_time::dismiss();
+                dismiss_popups();
                 REM_PAST.set(false);
                 match c {
                     13 => {

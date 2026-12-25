@@ -63,6 +63,7 @@ mod quiet; // "Do not disturb"
 mod sound; // Core Audio's notices
 mod privacy; // which programs use the microphone and the camera, the microphone's mute switch
 mod rem; // reminders of the calendar
+mod civil; // dates as whole days
 mod days; // days off, moved working days and day names of the calendar, from the user's file
 mod lunar; // Chinese lunar dates of the calendar, pure so they can be tested on the host
 mod week; // the week number of a date: pure, testable on the host

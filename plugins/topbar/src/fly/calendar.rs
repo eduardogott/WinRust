@@ -115,7 +115,7 @@ pub(super) fn day_heading(picked: (i32, i32, i32), day: Option<&crate::days::Day
 }
 
 /// The input pill, its Add button, and the delete button of reminder row `i`.
-pub(super) fn rem_input(w: i32) -> RECT { r(16, CAL_H + 38, w - 108, CAL_H + 68) }
+pub(super) fn rem_input(w: i32) -> RECT { r(16, CAL_H + 38, w - 142, CAL_H + 68) }
 
 pub(super) fn rem_add(w: i32) -> RECT { r(w - 66, CAL_H + 38, w - 16, CAL_H + 68) }
 
@@ -125,13 +125,18 @@ pub(super) fn rem_del(w: i32, i: i32) -> RECT { r(w - 44, CAL_H + 74 + 30 * i, w
 pub(super) fn rem_commit() {
     let text = REM_TEXT.take();
     let now = crate::rem::now();
-    match crate::rem::parse(&text, pick_day(), now) {
+    let repeat = quick_repeat::draft();
+    let new = crate::rem::parse(&text, pick_day(), now).map(|r| if repeat == crate::rem::Repeat::Never { r } else { crate::rem::repeated(&r, repeat, now) });
+    match new {
         // a time already gone would fire at once and vanish: refuse it and say so
         Some(r) if r.at <= now => {
             REM_TEXT.set(text);
             REM_PAST.set(true);
         }
-        Some(r) => crate::rem::add(r),
+        Some(r) => {
+            crate::rem::add(r);
+            quick_repeat::reset_draft(); // the next one is another matter
+        }
         None => {
             REM_PAST.set(crate::rem::bad_time(&text));
             REM_TEXT.set(text);
@@ -262,10 +267,18 @@ pub(super) fn refresh_calendar() -> bool {
 
 pub(super) fn calendar_hit(x: i32, y: i32) -> Option<(RECT, Act)> {
     if !CAL_MINI.get() {
+        if quick_repeat::open() { return quick_repeat::hit(x, y); }
         let preset = quick_time::hit(x, y);
         if quick_time::open() || preset.is_some() { return preset; }
+        let repeat = quick_repeat::hit(x, y);
+        if repeat.is_some() { return repeat; }
     }
     HITS.with_borrow(|v| v.iter().rev().copied().find(|(r, _)| x >= r.left && x < r.right && y >= r.top && y < r.bottom))
+}
+
+/// Closes the menu of the clock or the repeat button; false when none was open.
+pub(super) fn dismiss_popups() -> bool {
+    quick_time::dismiss() | quick_repeat::dismiss()
 }
 
 pub(super) unsafe fn hover_calendar(hw: HWND) {

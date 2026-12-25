@@ -51,7 +51,8 @@ fn show_panel(k: Kind, catalog: Option<std::thread::JoinHandle<()>>, activate: b
         }
         SELDAY.set((0, 0, 0)); // each opening starts on today
         REM_TEXT.set(String::new());
-        quick_time::dismiss();
+        dismiss_popups();
+        quick_repeat::reset_draft();
         REM_PAST.set(false);
         match k {
             Kind::Wifi => {

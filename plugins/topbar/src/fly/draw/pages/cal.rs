@@ -121,11 +121,14 @@ pub(in crate::fly::draw) unsafe fn paint_cal(dc: HDC, w: i32, f_txt: HFONT, f_sm
             let top = CAL_H + 74 + 30 * i as i32;
             fill(dc, rem_del(w, i as i32), mix(card, pal().text, 0.08), sc(13)); // the delete button, visible without hover
             text(dc, &format!("{:02}:{:02}", rm.at.3, rm.at.4), r(20, top, 64, top + 26), if crate::rem::missed(rm.at, crate::rem::now()) { WARN } else { pal().accent }, DT_LEFT);
-            text(dc, &rm.text, r(66, top, w - 48, top + 26), pal().text, DT_LEFT);
+            text(dc, &rm.text, r(66, top, w - 78, top + 26), pal().text, DT_LEFT);
             let x = rem_del(w, i as i32);
             g(Act::RemDel(i), x, pal().bg, mix(pal().bg, pal().text, 0.12), sc(13));
+            let again = quick_repeat::row_button(w, i as i32);
+            g(Act::RemRepeat(Some(i)), again, pal().bg, mix(pal().bg, pal().text, 0.12), sc(13));
             SelectObject(dc, f_gs);
             text(dc, "\u{E711}", x, pal().dim, DT_CENTER);
+            text(dc, "\u{E8EE}", again, if rm.repeat != crate::rem::Repeat::Never { pal().accent } else if hot(Act::RemRepeat(Some(i))) { pal().text } else { mix(pal().bg, pal().dim, 0.5) }, DT_CENTER);
             SelectObject(dc, f_small);
         }
         if rems.len() > REM_ROWS {

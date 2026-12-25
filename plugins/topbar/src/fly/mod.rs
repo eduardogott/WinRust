@@ -6,6 +6,7 @@ mod start_pins_ui;
 mod radio;
 mod bt;
 mod calendar;
+mod quick_repeat;
 mod quick_time;
 mod tiles;
 mod mixer_ui;
@@ -116,6 +117,8 @@ enum Act {
     CalDay(i32), // a day of the shown month: the reminders below are for it
     RemAdd,
     RemTime(Option<usize>), // clock button, or one of its presets
+    RemRepeat(Option<usize>), // how often: of the reminder being typed, or of a row
+    RemEvery(usize), // a choice of that menu
     RemDel(usize), // the picked day's reminder, by row
     Note(u32), // dismiss this notification
     NoteOpen(u32), // read it in full (#339)

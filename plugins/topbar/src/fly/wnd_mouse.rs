@@ -61,7 +61,7 @@ pub(super) unsafe fn on_mouse(hw: HWND, msg: u32, wp: WPARAM, lp: LPARAM, k: Kin
         }
         WM_LBUTTONDOWN => {
             let hit = act_at(k, x, y);
-            if k == Kind::Cal && hit.is_none() && quick_time::dismiss() {
+            if k == Kind::Cal && hit.is_none() && dismiss_popups() {
                 InvalidateRect(hw, null(), 0);
                 return 0;
             }

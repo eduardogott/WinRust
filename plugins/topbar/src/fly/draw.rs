@@ -156,7 +156,14 @@ pub(super) unsafe fn paint(hw: HWND, k: Kind) {
             winrust_common::dwrite::begin_text_frame(dc, cr.right, cr.bottom);
             paint_cal(dc, w, f_txt, f_small, f_glyph, f_title, f_semi, f_gs, f_label, f_tiny);
             winrust_common::dwrite::finish_text_frame();
-            quick_time::paint(dc, f_glyph, f_txt);
+            // the open menu last: it lies over the other's button
+            if quick_time::open() {
+                quick_repeat::paint(dc, f_glyph, f_txt);
+                quick_time::paint(dc, f_glyph, f_txt);
+            } else {
+                quick_time::paint(dc, f_glyph, f_txt);
+                quick_repeat::paint(dc, f_glyph, f_txt);
+            }
         }
         Kind::Wifi => paint_wifi(dc, k, w, f_txt, f_small, f_glyph, f_title, f_semi, f_gs),
         Kind::Bt => paint_bt(dc, k, w, f_txt, f_small, f_glyph, f_title, f_semi, f_gs),
