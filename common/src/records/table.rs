@@ -126,6 +126,10 @@ pub const RECORDS: &[Record] = &[
         ],
     },
     copies("regedit-backups", Group::Tools, "wintools", &[at(Local, r"WinRust\regedit-backups", Digits("", ".reg"), Dates::File)]),
+    copies("settings-backup", Group::Tools, "rust-settings", &[
+        at(Local, crate::backup::UNDO_DIR, Like("before ", ".winrust"), Dates::File),
+        at(Local, crate::backup::UNDO_DIR, Like("undone ", ".winrust"), Dates::File),
+    ]),
     Record {
         id: "mods-data", group: Group::Mods, program: "rs-launcher", switch: false, care: true, text: false,
         places: &[at(Roaming, r"WinRust\mods\data", Any, Dates::File)],

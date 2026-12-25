@@ -39,8 +39,22 @@ Use it with `#[macro_use] extern crate winrust_common;` at the crate root.
 | `mods.rs` | `.txt` mods (see `mods/README.md`) |
 | `brightness.rs` | brightness of the built-in panel |
 | `records/` | what the programs write down about the user: the only table of these files (`table.rs`, `texts.rs`), the choices of Settings > "Stored on this PC" (`store.rs`), clearing and forgetting (`files.rs`, `lines.rs`). A program asks `records::remember(id)` before it writes one; a new file of this kind gets a row in the table and in `CODE_SIGNING.md` |
+| `backup/` | all settings in one file, for Settings > "Settings backup": the table of every setting (`table.rs`) and of what never travels and why (`never.rs`), what a value may be (`kinds.rs`), the file and its parser for untrusted input (`format.rs`), what differs (`plan.rs`), all-or-nothing writing (`disk.rs`), the copy for undo (`undo.rs`), the names of the groups (`topics.rs`) |
 | `mem.rs`, `eco.rs`, `audio.rs`, `utf16.rs` | memory lists, efficiency mode, Core Audio (feature `audio`), UTF-16 rules |
 | `dwrite/` | shared DirectWrite + Direct2D text rendering and measurement onto GDI DCs (`mod.rs`, `engine.rs`, `render.rs`, feature `dwrite`), with GDI fallback; `draw_runs` for many texts in one pass |
+
+## A new setting needs a row
+
+Whatever a program keeps on disk or in the registry is in one of two tables:
+
+- `backup/table.rs` (`ROWS`): a setting, or something the user wrote. It gets an id that never changes, a topic, its place and the
+  narrowest `Kind` that fits: the file it comes back from may be anybody's. A value that names a program, a folder or an address goes
+  into a topic of class `Runs`, what the user wrote or marked into `Personal`. A new shared file also goes into `style::SHARED_FILES`.
+- `backup/never.rs` (`NEVER`), with the reason: caches, histories, positions on this PC's displays, install state, keys, and anything
+  that would give code trust on another PC.
+
+A test fails for a `topbar-*.txt` file or a shared file that is in neither. Do not change what an id means: files with it are out there.
+Raise `format::VERSION` only when an older WinRust would misread the file.
 
 ## Rules
 

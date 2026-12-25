@@ -150,6 +150,10 @@ pub(crate) fn dynamic(page: usize, apps: &mut Option<Vec<ext::App>>) -> Option<V
         SHORTCUTS_PAGE => Some(shortcuts_rows()),
         WINRUST_UPDATE_PAGE => Some(winrust_update_rows()),
         STORED_PAGE => Some(stored::rows()),
+        BACKUP_PAGE => {
+            backup::rebuild();
+            Some(backup::rows())
+        }
         _ => None,
     }
 }

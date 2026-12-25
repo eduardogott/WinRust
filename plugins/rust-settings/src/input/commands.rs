@@ -54,6 +54,7 @@ pub(crate) unsafe fn run_cmd(hwnd: HWND, label: &str, cmd: Cmd) {
                 }
             }
             Cmd::Stored(what) => stored::run(hwnd, label, what),
+            Cmd::Backup(what) => backup::run(hwnd, label, what),
             c => {
                 APP.with_borrow_mut(|a| a.armed = None);
                 match c {
@@ -185,7 +186,7 @@ pub(crate) unsafe fn run_cmd(hwnd: HWND, label: &str, cmd: Cmd) {
                         ping();
                     }
                     Cmd::PickUpdate(id) => wu::pick(&id),
-                    Cmd::Uninstall(..) | Cmd::BtDevice(_) | Cmd::Restore(_) | Cmd::RemoveExclusion(_) | Cmd::RemoveVideo(_) | Cmd::Stored(_) => {}
+                    Cmd::Uninstall(..) | Cmd::BtDevice(_) | Cmd::Restore(_) | Cmd::RemoveExclusion(_) | Cmd::RemoveVideo(_) | Cmd::Stored(_) | Cmd::Backup(_) => {}
                 }
             }
         }

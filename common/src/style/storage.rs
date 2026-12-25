@@ -134,10 +134,14 @@ pub(crate) fn write_atomic(dir: &Path, name: &str, text: &str) -> io::Result<()>
 }
 
 pub(super) fn write_file_in(dir: Option<&Path>, name: &str, text: &str) -> io::Result<()> {
-    let dir = dir.ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "ProgramData"))?;
+    write_shared(dir.ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "ProgramData"))?, name, text.as_bytes())
+}
+
+/// Replaces `dir\name` and keeps who may write it.
+pub(crate) fn write_shared(dir: &Path, name: &str, bytes: &[u8]) -> io::Result<()> {
     std::fs::create_dir_all(dir)?;
     let target = dir.join(name);
-    let res = write_tmp(dir, std::ffi::OsStr::new(name), text.as_bytes()).and_then(|tmp| {
+    let res = write_tmp(dir, std::ffi::OsStr::new(name), bytes).and_then(|tmp| {
         #[cfg(windows)]
         {
             // Preserve the target file's existing per-file ACL when replacing a shared file.
@@ -158,7 +162,7 @@ pub(super) fn write_file_in(dir: Option<&Path>, name: &str, text: &str) -> io::R
     match res {
         Ok(()) => Ok(()),
         // Non-elevated settings apps may have ACL write access to an existing shared file without directory-create permission.
-        Err(e) if e.kind() == io::ErrorKind::PermissionDenied => std::fs::write(&target, text),
+        Err(e) if e.kind() == io::ErrorKind::PermissionDenied => std::fs::write(&target, bytes),
         Err(e) => Err(e),
     }
 }

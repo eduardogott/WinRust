@@ -11,7 +11,7 @@ pub(super) fn label(row: &Row) -> Option<&str> {
         Row::Adapter(ad, _) => Some(&ad.name),
         Row::Wifi(n, _) => Some(&n.ssid),
         Row::Menu(e) => Some(&e.name),
-        Row::Optional(_, title, _) => Some(title),
+        Row::Optional(_, title, _) | Row::Check { title, .. } => Some(title),
         Row::Arrange(_) | Row::Styles(_) | Row::Swatches(_) | Row::Preview(_) => None,
     }
 }

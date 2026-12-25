@@ -144,8 +144,13 @@ fn save(t: &Table) -> Result<(), String> {
         write_atomic(&f, &text)?;
     }
     store(t);
-    unsafe { PostMessageW(HWND_BROADCAST, msg(), 0, 0) };
+    broadcast();
     Ok(())
+}
+
+/// Tells every program that shortcuts.txt changed.
+pub(crate) fn broadcast() {
+    unsafe { PostMessageW(HWND_BROADCAST, msg(), 0, 0) };
 }
 
 pub fn set(a: Action, s: Shortcut) -> Result<(), String> {

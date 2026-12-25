@@ -140,13 +140,28 @@ pub fn play(video: Option<&str>) -> Result<(), String> {
     let mut live = Live::load();
     live.set_video(screen().as_deref(), video.unwrap_or_default());
     live.save().map_err(|e| e.to_string())?;
-    let run = if live.active() { format!("\"{}\"", exe.display()) } else { String::new() };
-    sys::set_hkcu_string(RUN, RUN_NAME, &run);
-    if video.is_some() {
-        // a second copy exits at once: the running one follows the file
-        winrust_common::launch::executable_args(&exe, &[]);
+    start(&live, &exe, video.is_some());
+    Ok(())
+}
+
+/// Plays what wallpaper.txt names now, after a restored backup wrote it.
+pub fn follow() -> Result<(), String> {
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?.with_file_name("rs-wallpaper.exe");
+    let live = Live::load();
+    if engine().is_none() && exe.is_file() {
+        start(&live, &exe, live.active());
     }
     Ok(())
+}
+
+/// Keeps the player starting at sign-in while there is something to play, and starts it now.
+fn start(live: &Live, exe: &Path, now: bool) {
+    let run = if live.active() { format!("\"{}\"", exe.display()) } else { String::new() };
+    sys::set_hkcu_string(RUN, RUN_NAME, &run);
+    if now {
+        // a second copy exits at once: the running one follows the file
+        winrust_common::launch::executable_args(exe, &[]);
+    }
 }
 
 fn after(steps: &[u32], now: u32) -> u32 {

@@ -27,6 +27,7 @@ pub use catalog::{
     ALL, Action, TOOLS, Table, Tool, conflict_for, defaults, format_table, parse_table,
     template_text,
 };
+pub(crate) use store::broadcast;
 pub use store::{
     allow_broadcast, cached, cached_table, current_mods, file, get, msg, open_file_in_notepad,
     open_tool, reload, reset_all, reset_tool, set, snapshot, tool_exe,
