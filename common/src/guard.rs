@@ -1,12 +1,13 @@
-//! What this program refuses to delete, by path. It runs elevated, so Windows itself would hardly stop it.
-use winrust_common::{files::is_device_name, t};
+//! What a program of ours refuses to delete, by path. It may run elevated, so Windows itself would hardly stop it.
+//! Used by WinRust Disk (wiztree) and the uninstaller (rust-apps).
+use crate::{files::is_device_name, t};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Refusal { Drive, Name, System, Windows, Programs, Profile, Bin, Quarantine }
+pub enum Refusal { Drive, Name, System, Windows, Programs, Profile, Bin, Quarantine }
 
 /// Folders of this PC that are not where they usually are; a folder that holds one of them is refused too.
 #[derive(Default)]
-pub(crate) struct Places { pub(crate) windows: Vec<String>, pub(crate) programs: Vec<String>, pub(crate) profile: Vec<String> }
+pub struct Places { pub windows: Vec<String>, pub programs: Vec<String>, pub profile: Vec<String> }
 
 const SYSTEM: [&str; 33] = [
     "pagefile.sys", "swapfile.sys", "hiberfil.sys", "bootmgr", "bootnxt", "bootmgr.efi", "bootsect.bak", "dumpstack.log", "dumpstack.log.tmp", "boot",
@@ -16,7 +17,7 @@ const SYSTEM: [&str; 33] = [
 ];
 
 /// Why `path` (as in `X:\a\b`) must stay; None when it may be deleted.
-pub(crate) fn refusal(path: &str, places: &Places) -> Option<Refusal> {
+pub fn refusal(path: &str, places: &Places) -> Option<Refusal> {
     let low = path.to_lowercase();
     let Some((_, rest)) = low.split_once(":\\").filter(|(d, _)| d.len() == 1) else { return Some(Refusal::Name) };
     let parts: Vec<&str> = rest.split('\\').collect();
@@ -46,9 +47,9 @@ pub(crate) fn refusal(path: &str, places: &Places) -> Option<Refusal> {
 }
 
 /// The folders of this PC and user.
-pub(crate) fn places() -> Places {
+pub fn places() -> Places {
     use windows_sys::Win32::UI::Shell::*;
-    let get = |ids: &[&windows_sys::core::GUID]| ids.iter().filter_map(|id| winrust_common::folders::known(id)).map(|p| p.to_string_lossy().into_owned()).collect();
+    let get = |ids: &[&windows_sys::core::GUID]| ids.iter().filter_map(|id| crate::folders::known(id)).map(|p| p.to_string_lossy().into_owned()).collect();
     Places {
         windows: get(&[&FOLDERID_Windows]),
         programs: get(&[&FOLDERID_ProgramFiles, &FOLDERID_ProgramFilesX86, &FOLDERID_ProgramData]),
@@ -57,7 +58,7 @@ pub(crate) fn places() -> Places {
 }
 
 impl Refusal {
-    pub(crate) fn text(self) -> &'static str {
+    pub fn text(self) -> &'static str {
         match self {
             Refusal::Drive => t!("Весь диск удалить нельзя.", "A whole drive cannot be deleted.", ja: "ドライブ全体は削除できません。", pt: "Não é possível excluir uma unidade inteira.", zh: "不能删除整个驱动器。", es: "No se puede eliminar una unidad entera.", de: "Ein ganzes Laufwerk kann nicht gelöscht werden.", fr: "Impossible de supprimer un lecteur entier.", tr: "Bütün bir sürücü silinemez.", tw: "無法刪除整個磁碟機。", uk: "Не можна видалити весь диск."),
             Refusal::Name => t!("У этого файла или папки необычное имя, и Windows может удалить что-то другое. Удалите его в файловом менеджере.", "This file or folder has an unusual name and Windows could delete something else. Delete it in the file manager.", ja: "特殊な名前のため、Windows が別のものを削除するおそれがあります。ファイル マネージャーで削除してください。", pt: "Este item tem um nome incomum e o Windows poderia excluir outra coisa. Exclua-o no gerenciador de arquivos.", zh: "此项目名称特殊，Windows 可能会误删其他内容。请在文件管理器中删除。", es: "Este elemento tiene un nombre poco común y Windows podría eliminar otra cosa. Elimínalo en el administrador de archivos.", de: "Dieses Element hat einen ungewöhnlichen Namen, Windows könnte etwas anderes löschen. Löschen Sie es im Dateimanager.", fr: "Cet élément porte un nom inhabituel et Windows pourrait supprimer autre chose. Supprimez-le dans le gestionnaire de fichiers.", tr: "Bu ögenin adı sıra dışı, Windows başka bir şeyi silebilir. Dosya yöneticisinde silin.", tw: "此項目的名稱特殊，Windows 可能會誤刪其他內容。請在檔案管理員中刪除。", uk: "Цей елемент має незвичне ім’я, і Windows може видалити щось інше. Видаліть його у файловому менеджері."),

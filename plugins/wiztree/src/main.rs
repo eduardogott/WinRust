@@ -14,7 +14,6 @@ mod list;
 mod menu;
 mod mouse;
 mod paint;
-mod protect;
 mod texts;
 mod trash;
 mod types;
