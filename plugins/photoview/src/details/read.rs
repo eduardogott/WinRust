@@ -1,6 +1,6 @@
 //! Reads what a file says about its picture. For worker threads: the disk may be slow.
 use super::{Row, format};
-use crate::decode;
+use crate::{colour, decode};
 use std::path::Path;
 use winrust_common::{t, tf};
 use windows::{
@@ -105,31 +105,14 @@ fn place(m: &Meta) -> Option<String> {
 
 /// The name of the embedded colour profile, else the colour space EXIF names.
 fn profile(f: &IWICImagingFactory, frame: &IWICBitmapFrameDecode) -> Option<String> {
-    unsafe {
-        // asked for the counts as documented, with null: an empty slice is not a null pointer
-        let mut n = 0;
-        (frame.vtable().GetColorContexts)(frame.as_raw(), 0, std::ptr::null_mut(), &mut n).ok().ok()?;
-        let mut list: Vec<Option<IWICColorContext>> = (0..n.min(8)).map(|_| f.CreateColorContext().ok()).collect();
-        if list.is_empty() || list.contains(&None) {
-            return None;
-        }
-        frame.GetColorContexts(&mut list, &mut n).ok()?;
-        let list: Vec<_> = list.into_iter().flatten().collect();
-        let embedded = list.iter().filter(|c| c.GetType().is_ok_and(|t| t == WICColorContextProfile)).find_map(|c| {
-            let mut len = 0;
-            let _ = (c.vtable().GetProfileBytes)(c.as_raw(), 0, std::ptr::null_mut(), &mut len);
-            let mut b = vec![0; len.min(16 << 20) as usize];
-            c.GetProfileBytes(&mut b, &mut len).ok()?;
-            format::icc_name(&b)
-        });
-        embedded.or_else(|| {
-            list.iter().filter(|c| c.GetType().is_ok_and(|t| t == WICColorContextExifColorSpace)).find_map(|c| match c.GetExifColorSpace() {
-                Ok(1) => Some("sRGB".to_string()),
-                Ok(2) => Some("Adobe RGB".to_string()),
-                _ => None,
-            })
+    let list = colour::contexts(f, frame);
+    list.iter().filter_map(colour::profile).find_map(|p| format::icc_name(&p)).or_else(|| {
+        list.iter().filter(|c| unsafe { c.GetType() }.is_ok_and(|t| t == WICColorContextExifColorSpace)).find_map(|c| match unsafe { c.GetExifColorSpace() } {
+            Ok(1) => Some("sRGB".to_string()),
+            Ok(2) => Some("Adobe RGB".to_string()),
+            _ => None,
         })
-    }
+    })
 }
 
 /// Everything known about the file, in the order it is shown; what is missing has no row.

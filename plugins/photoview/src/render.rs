@@ -1,6 +1,6 @@
 use crate::{
     APP, App, BG, FULL_SCALE_MAX_PIXELS, HQ_DELAY_MS, SCALE_GEN, TIMER_HQ, WM_SCALED,
-    buttons, cache, decode, details, stage, toast, view, wide,
+    buttons, cache, decode, details, edit, stage, toast, view, wide,
 };
 use std::{
     ptr::null_mut,
@@ -163,7 +163,8 @@ pub(crate) unsafe fn paint(hwnd: HWND) {
         let b = CreateSolidBrush(BG[2] as u32 | (BG[1] as u32) << 8 | (BG[0] as u32) << 16);
         FillRect(mem, &rc, b);
         DeleteObject(b as _);
-        let cw = APP.with_borrow(|a| stage(hwnd, a)).0; // the details panel has the rest
+        let high = ch;
+        let (cw, ch) = APP.with_borrow(|a| stage(hwnd, a)); // the details panel and the crop bar have the rest
         let mut start_hq: Option<(Arc<decode::Img>, cache::ScaleKey)> = None;
         let mut arm_timer = false;
         APP.with_borrow_mut(|a| {
@@ -223,7 +224,8 @@ pub(crate) unsafe fn paint(hwnd: HWND) {
         } else if arm_timer {
             SetTimer(hwnd, TIMER_HQ, HQ_DELAY_MS, None);
         }
-        details::draw(mem, full, ch);
+        edit::draw(hwnd, mem, cw, high);
+        details::draw(mem, full, high);
         buttons::draw(mem, cw, ch);
         toast::draw(mem, cw);
         FRAME.with(|f| f.show(dc, &rc));

@@ -1,7 +1,7 @@
 //! Ctrl+C: the picture as it is on the screen (turned, this page, this frame) and its file, so that it pastes into editors
 //! and into folders. The bytes are made on a thread; the window only hands them over.
 mod pack;
-use crate::{APP, WM_COPIED, decode::{self, Img}, toast, wide};
+use crate::{APP, WM_COPIED, decode::{self, Img}, edit::{self, Step}, toast, wide};
 use std::{
     os::windows::ffi::OsStrExt,
     path::PathBuf,
@@ -90,6 +90,7 @@ struct Job {
     page: u32,
     frame: Option<u32>, // of an animation
     turns: u8,
+    steps: Vec<Step>, // what was changed and is not in the file
 }
 
 impl Job {
@@ -100,7 +101,8 @@ impl Job {
         if !shown.alpha {
             return Some(shown);
         }
-        let own = decode::transparent(&self.path, self.page, self.frame).ok().map(|i| Arc::new(decode::turned_by(i, self.turns)));
+        let own = decode::transparent(&self.path, self.page, self.frame).ok().map(|i| decode::turned_by(i, self.turns));
+        let own = if self.steps.is_empty() { own } else { own.and_then(|i| edit::applied(&i, &self.steps)) }.map(Arc::new);
         Some(own.unwrap_or(shown))
     }
 
@@ -125,6 +127,9 @@ impl Job {
                 return None;
             }
         }
+        if !self.steps.is_empty() {
+            return Some(b); // the file does not hold what is on the screen
+        }
         // a relative path means something else in another program
         let file = std::path::absolute(&self.path).unwrap_or_else(|_| self.path.clone());
         b.bytes(CF_HDROP, &pack::hdrop(&file.as_os_str().encode_wide().collect::<Vec<_>>()));
@@ -137,7 +142,7 @@ impl Job {
 pub(crate) fn picture(hwnd: HWND) {
     let job = APP.with_borrow(|a| {
         let path = a.files.get(a.idx).filter(|_| !a.loading())?.clone();
-        Some(Job { path, img: a.img.clone(), page: a.page, frame: a.player.as_ref().map(|p| p.at), turns: a.turns })
+        Some(Job { path, img: a.img.clone(), page: a.page, frame: a.player.as_ref().map(|p| p.at), turns: a.turns, steps: edit::steps() })
     });
     let Some(job) = job else { return };
     if BUSY.swap(true, Relaxed) {
@@ -187,7 +192,7 @@ mod tests {
         std::fs::write(&path, decode::png(&[0, 0, 255, 255, 0, 0, 0, 0], 2, 1).unwrap()).unwrap();
         let img = decode::load(&path, 0, crate::BG).unwrap().img;
         let formats = |img: Option<Img>, turns| {
-            let b = Job { path: path.clone(), img: img.map(Arc::new), page: 0, frame: None, turns }.pack().unwrap();
+            let b = Job { path: path.clone(), img: img.map(Arc::new), page: 0, frame: None, turns, steps: Vec::new() }.pack().unwrap();
             let all: Vec<u32> = b.0.iter().map(|b| b.0).collect();
             let v5 = b.0.iter().find(|b| b.0 == CF_DIBV5).map(|b| unsafe {
                 let p = GlobalLock(b.1 as HGLOBAL) as *const u8;

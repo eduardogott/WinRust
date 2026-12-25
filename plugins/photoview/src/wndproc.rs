@@ -1,6 +1,6 @@
 use crate::{
     APP, SCALE_GEN, TIMER_HQ, WM_IMG, WM_SCALED,
-    WM_COPIED, WM_DETAILS, anim, buttons, cache, copy, decode, details, frame, keys::{KeyAction, key_action}, loading::{self, go, load, open}, stage, title, toast, view, wide,
+    WM_COPIED, WM_DETAILS, WM_EDITED, WM_STORED, anim, buttons, cache, copy, decode, details, edit, frame, keys::{KeyAction, key_action}, loading::{self, go, load, open}, menu, stage, title, toast, view, wide,
 };
 use crate::render::{cancel_hq, paint, spawn_hq_scale, wanted_scale, wheel_zoom_factor, zoomed};
 use std::{
@@ -40,7 +40,7 @@ fn delete_current(hwnd: HWND) {
 /// Does what a key or an on-screen button asks for.
 pub(crate) fn run(hwnd: HWND, act: KeyAction) {
     match act {
-        KeyAction::Close => unsafe { DestroyWindow(hwnd); },
+        KeyAction::Close => unsafe { SendMessageW(hwnd, WM_CLOSE, 0, 0); },
         KeyAction::Next => go(hwnd, |i, n| (i + 1).min(n.saturating_sub(1))),
         KeyAction::Prev => go(hwnd, |i, _| i.saturating_sub(1)),
         KeyAction::First => go(hwnd, |_, _| 0),
@@ -49,6 +49,11 @@ pub(crate) fn run(hwnd: HWND, act: KeyAction) {
         KeyAction::Play => anim::toggle(hwnd),
         KeyAction::Copy => copy::picture(hwnd),
         KeyAction::Details => details::toggle(hwnd),
+        KeyAction::Crop => edit::crop(hwnd),
+        KeyAction::Resize => edit::resize(hwnd),
+        KeyAction::Save => edit::save(hwnd),
+        KeyAction::Undo => edit::undo(hwnd),
+        KeyAction::Menu => menu::show(hwnd, false),
         KeyAction::Page(forward) => loading::turn_page(hwnd, forward),
         KeyAction::ActualSize | KeyAction::Fit => {
             let one = act == KeyAction::ActualSize;
@@ -60,6 +65,7 @@ pub(crate) fn run(hwnd: HWND, act: KeyAction) {
             unsafe { InvalidateRect(hwnd, null(), 0) };
             title(hwnd);
         }
+        KeyAction::Rotate(cw) if edit::changed() => edit::turn(hwnd, cw),
         KeyAction::Rotate(cw) => {
             // R: a quarter turn right (Shift: left); the view fits again
             cancel_hq(hwnd);
@@ -87,7 +93,7 @@ pub(crate) unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: 
             winrust_common::icons::apply(hwnd, 1);
             return 0;
         }
-        if let Some(r) = details::message(hwnd, msg, wp, lp).or_else(|| buttons::message(hwnd, msg, wp, lp)) {
+        if let Some(r) = details::message(hwnd, msg, wp, lp).or_else(|| edit::message(hwnd, msg, wp, lp)).or_else(|| buttons::message(hwnd, msg, wp, lp)) {
             return r;
         }
         let client = || {
@@ -124,7 +130,9 @@ pub(crate) unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: 
                 let mut buf = [0u16; 1024];
                 let n = DragQueryFileW(d, 0, buf.as_mut_ptr(), buf.len() as u32) as usize;
                 DragFinish(d);
-                open(hwnd, Path::new(&String::from_utf16_lossy(&buf[..n])));
+                if edit::leave(hwnd) {
+                    open(hwnd, Path::new(&String::from_utf16_lossy(&buf[..n])));
+                }
                 0
             }
             WM_IMG => {
@@ -142,6 +150,24 @@ pub(crate) unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: 
             }
             WM_DETAILS => {
                 details::found(hwnd, *Box::from_raw(lp as *mut details::Found));
+                0
+            }
+            WM_EDITED => {
+                edit::arrived(hwnd, *Box::from_raw(lp as *mut edit::Edited));
+                0
+            }
+            WM_STORED => {
+                edit::finished(hwnd, *Box::from_raw(lp as *mut edit::Finished));
+                0
+            }
+            WM_CONTEXTMENU => {
+                menu::show(hwnd, lp == -1);
+                0
+            }
+            WM_CLOSE => {
+                if edit::may_close(hwnd) {
+                    DestroyWindow(hwnd);
+                }
                 0
             }
             WM_SCALED => {
@@ -248,7 +274,7 @@ pub(crate) unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: 
                 let animated = APP.with_borrow(|a| a.player.is_some());
                 let mods = current_mods();
                 match key_action(&snapshot(), wp as u32, mods, animated) {
-                    Some(KeyAction::Play | KeyAction::Copy | KeyAction::Details) if lp & (1 << 30) != 0 => {} // held down
+                    Some(KeyAction::Play | KeyAction::Copy | KeyAction::Details | KeyAction::Crop | KeyAction::Resize | KeyAction::Save | KeyAction::Menu) if lp & (1 << 30) != 0 => {} // held down
                     Some(act) => run(hwnd, act),
                     None if details::key(hwnd, wp as u32, mods) => {}
                     None if msg == WM_SYSKEYDOWN && wp == VK_F4 as usize => return DefWindowProcW(hwnd, msg, wp, lp), // closes the window
