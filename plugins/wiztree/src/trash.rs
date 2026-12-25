@@ -24,9 +24,14 @@ impl Drop for File {
 
 impl File {
     /// The file or folder itself: a link is not followed, and `\\?\` keeps Windows from rewriting the name.
-    fn open(path: &str) -> Option<File> {
+    fn open(path: &str) -> Option<File> { File::with(path, FILE_FLAG_OPEN_REPARSE_POINT) }
+
+    /// What the path leads to: a junction at its end is followed, so that `path()` tells it from a real folder.
+    fn behind(path: &str) -> Option<File> { File::with(path, 0) }
+
+    fn with(path: &str, link: u32) -> Option<File> {
         let p = wide(&format!(r"\\?\{path}"));
-        let h = unsafe { CreateFileW(p.as_ptr(), FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, null(), OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, null_mut()) };
+        let h = unsafe { CreateFileW(p.as_ptr(), FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, null(), OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS | link, null_mut()) };
         (h != INVALID_HANDLE_VALUE).then_some(File(h))
     }
 
@@ -62,7 +67,7 @@ fn same_path(a: &str, b: &str) -> bool { a.trim_end_matches('\\').to_lowercase()
 fn still_there(path: &str, id: u32, ntfs: bool) -> Option<(u64, u32)> {
     let parent = path.rsplit_once('\\')?.0;
     let parent = if parent.ends_with(':') { format!("{parent}\\") } else { parent.to_string() };
-    if !same_path(&File::open(&parent)?.path()?, &parent) { return None; }
+    if !same_path(&File::behind(&parent)?.path()?, &parent) { return None; }
     let (index, links) = File::open(path)?.info()?;
     (!ntfs || index & MASK == u64::from(id)).then_some((index, links))
 }

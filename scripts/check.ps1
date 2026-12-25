@@ -16,7 +16,7 @@ foreach ($r in $runs) {
     Push-Location $r[0]
     $sel = $r[1]
     cargo clippy --locked @sel --all-targets -- -D warnings; $c = $LASTEXITCODE
-    if (-not $c) { cargo test --locked @sel; $c = $LASTEXITCODE }
+    if (-not $c) { cargo test --locked --no-fail-fast @sel; $c = $LASTEXITCODE }
     Pop-Location
     if ($c) { Write-Host "check: FAILED in $($r[0])" -ForegroundColor Red; exit 1 }
 }

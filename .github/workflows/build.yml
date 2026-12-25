@@ -1,8 +1,8 @@
-# Builds and tests pushes to main and pull requests. Only pushes to main retain the installer artifact.
+# Builds and tests pushes to main and to claude/* work branches, and pull requests. Only pushes to main retain the installer artifact.
 name: build
 on:
   push:
-    branches: [main]
+    branches: [main, 'claude/**']
   pull_request:
 
 permissions:
@@ -41,7 +41,7 @@ jobs:
       - name: Clippy and tests
         run: powershell -ExecutionPolicy Bypass -File scripts\check.ps1
       - uses: actions/upload-artifact@v4
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         with:
           name: ${{ matrix.artifact }}
           path: target/release/plugin-launcher.exe

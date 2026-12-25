@@ -174,7 +174,7 @@ fn damage_is_an_error_and_leaves_no_file() {
     h[124..136].copy_from_slice(b"\x80\0\0\0\x7f\xff\xff\xff\xff\xff\xff\xff");
     seal(&mut h);
     lie[..512].copy_from_slice(&h);
-    fs::write(&a, tar(&[lie])).unwrap();
+    fs::write(&a, tar(&[lie, entry("two", b'0', "", b"2")])).unwrap(); // another size: the clock may not have moved since the write above
     assert!(list_dir(&a, "").is_err());
     assert!(!d.join("o").exists());
     let _ = fs::remove_dir_all(&d);
