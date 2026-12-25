@@ -15,6 +15,7 @@ pub(crate) fn stop() {
 /// The bar is closing: end the recording and give the file a moment to be written.
 pub(crate) fn finish() {
     stop();
+    gif::finish();
     for _ in 0..80 {
         if !running() {
             return;

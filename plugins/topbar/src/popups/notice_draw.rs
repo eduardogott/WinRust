@@ -22,10 +22,11 @@ pub(super) unsafe fn notice_geo(dc: HDC) -> NoticeGeo {
     let (bar_h, thumb_w, thumb_h) = (sc(60), sc(72), sc(44));
     let (btn_h, icon_w, xbtn) = (sc(30), sc(30), sc(26));
     let (ar_w, ar_h) = (sc(20), sc(34));
-    let copy_w = sc(14) + sc(5) + text_w(dc, &notice_label(shot::NoticeBtn::Copy)) + sc(20);
     let edit_w = sc(14) + sc(5) + text_w(dc, &notice_label(shot::NoticeBtn::Edit)) + sc(20);
-    let video = shot::notice_video(); // a recording: nothing to copy, so no Copy button
-    let actions = if video { 0 } else { copy_w + sc(6) } + edit_w + sc(6) + icon_w + sc(6) + xbtn;
+    // a recording has nothing to copy: GIF stands there instead, and nothing on the GIF's own card
+    let first = if !shot::notice_video() { Some(shot::NoticeBtn::Copy) } else { shot::notice_gif().then_some(shot::NoticeBtn::Gif) };
+    let first_w = first.map_or(0, |b| sc(14) + sc(5) + text_w(dc, &notice_label(b)) + sc(20));
+    let actions = if first.is_some() { first_w + sc(6) } else { 0 } + edit_w + sc(6) + icon_w + sc(6) + xbtn;
     let arrows_w = if n > 1 { ar_w * 2 + sc(10) } else { 0 };
     let fixed = pad + arrows_w + thumb_w + gap + actions + pad;
     // the count ("2/2") rides the title's row after its word; both rows keep their insets (the dot's 14 on
@@ -60,9 +61,8 @@ pub(super) unsafe fn notice_geo(dc: HDC) -> NoticeGeo {
     rx -= icon_w + sc(6);
     let edit = RECT { left: rx - edit_w, top: (h - btn_h) / 2, right: rx, bottom: (h + btn_h) / 2 };
     rx -= edit_w + sc(6);
-    if !video {
-        let copy = RECT { left: rx - copy_w, top: (h - btn_h) / 2, right: rx, bottom: (h + btn_h) / 2 };
-        btns.push((copy, shot::NoticeBtn::Copy));
+    if let Some(b) = first {
+        btns.push((RECT { left: rx - first_w, top: (h - btn_h) / 2, right: rx, bottom: (h + btn_h) / 2 }, b));
     }
     btns.push((edit, shot::NoticeBtn::Edit));
     btns.push((folder, shot::NoticeBtn::Folder));
@@ -116,11 +116,11 @@ pub(super) unsafe fn paint_notice_bar(dc: HDC, r: RECT) {
                 notice_pill(dc, *rc, hot == Some(*b));
                 notice_icon(dc, NoticeIcon::ChevR, sq(*rc, sc(14)), pal().text);
             }
-            shot::NoticeBtn::Edit => {
+            shot::NoticeBtn::Edit | shot::NoticeBtn::Gif => {
                 notice_pill(dc, *rc, hot == Some(*b));
                 let lbl = notice_label(*b);
                 let x0 = rc.left + (rc.right - rc.left - sc(19) - text_w(dc, &lbl)) / 2; // icon + gap + word, centred
-                notice_icon(dc, NoticeIcon::Edit, RECT { left: x0, top: rc.top, right: x0 + sc(14), bottom: rc.bottom }, pal().text);
+                notice_icon(dc, if *b == shot::NoticeBtn::Gif { NoticeIcon::Film } else { NoticeIcon::Edit }, RECT { left: x0, top: rc.top, right: x0 + sc(14), bottom: rc.bottom }, pal().text);
                 text(dc, &lbl, RECT { left: x0 + sc(19), top: rc.top, right: rc.right - sc(6), bottom: rc.bottom }, pal().text, DT_LEFT);
             }
             shot::NoticeBtn::Folder => {
@@ -154,3 +154,23 @@ pub(super) unsafe fn paint_notice_bar(dc: HDC, r: RECT) {
     DeleteObject(f);
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use shot::NoticeBtn::*;
+
+    #[test]
+    fn only_a_recording_offers_to_become_a_gif() {
+        unsafe {
+            let dc = CreateCompatibleDC(null_mut());
+            for (path, video, want) in [("a.png", false, vec![Copy, Edit, Folder, Close]), ("a.mp4", true, vec![Gif, Edit, Folder, Close]), ("a.gif", true, vec![Edit, Folder, Close])] {
+                shot::notice_put(path, video);
+                let geo = notice_geo(dc);
+                assert!(geo.btns.iter().map(|b| b.1).eq(want), "{path}");
+                assert!(geo.btns.windows(2).all(|b| b[0].0.right < b[1].0.left) && geo.title.right <= geo.btns[0].0.left, "{path}: nothing overlaps");
+            }
+            shot::forget_notice();
+            DeleteDC(dc);
+        }
+    }
+}

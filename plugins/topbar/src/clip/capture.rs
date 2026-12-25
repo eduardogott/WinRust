@@ -24,7 +24,7 @@ unsafe fn collect_windows(vx: i32, vy: i32, bounds: Rect) -> (Vec<Rect>, Vec<isi
         let mut class = [0u16; 32];
         let n = GetClassNameW(w, class.as_mut_ptr(), 32).max(0) as usize;
         let cls = String::from_utf16_lossy(&class[..n]);
-        if matches!(cls.as_str(), "Progman" | "WorkerW" | "WinRustClip" | "Shell_TrayWnd" | "WinRustRec" | "WinRustRecFrame") {
+        if matches!(cls.as_str(), "Progman" | "WorkerW" | "WinRustClip" | "Shell_TrayWnd" | "WinRustRec" | "WinRustRecFrame" | "WinRustGif") {
             return 1;
         }
         let mut r: RECT = zeroed();

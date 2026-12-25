@@ -19,6 +19,7 @@ pub(super) struct Mf {
     writer: unsafe extern "system" fn(PCWSTR, *mut c_void, *mut c_void, *mut *mut c_void) -> HRESULT,
     manager: unsafe extern "system" fn(*mut u32, *mut *mut c_void) -> HRESULT,
     surface: unsafe extern "system" fn(*const GUID, *mut c_void, u32, i32, *mut *mut c_void) -> HRESULT,
+    reader: unsafe extern "system" fn(PCWSTR, *mut c_void, *mut *mut c_void) -> HRESULT,
     shutdown: unsafe extern "system" fn() -> HRESULT,
 }
 
@@ -46,6 +47,7 @@ impl Mf {
             writer: std::mem::transmute(GetProcAddress(rw, c"MFCreateSinkWriterFromURL".as_ptr().cast())?),
             manager: std::mem::transmute(GetProcAddress(plat, c"MFCreateDXGIDeviceManager".as_ptr().cast())?),
             surface: std::mem::transmute(GetProcAddress(plat, c"MFCreateDXGISurfaceBuffer".as_ptr().cast())?),
+            reader: std::mem::transmute(GetProcAddress(rw, c"MFCreateSourceReaderFromURL".as_ptr().cast())?),
             shutdown: std::mem::transmute(GetProcAddress(plat, c"MFShutdown".as_ptr().cast())?),
         };
         if startup(MF_VERSION, MFSTARTUP_NOSOCKET).is_err() {
@@ -63,7 +65,15 @@ impl Mf {
         Ok(m)
     }
 
-    unsafe fn kind(&self, major: &GUID, sub: &GUID) -> Result<IMFMediaType> {
+    /// Opens a film for reading, with its pictures turned into RGB on the way.
+    pub(super) unsafe fn open(&self, path: &Path) -> Result<IMFSourceReader> {
+        let a: IMFAttributes = made(|p| (self.attributes)(p, 1))?;
+        a.SetUINT32(&MF_SOURCE_READER_ENABLE_VIDEO_PROCESSING, 1)?;
+        let url = crate::wide(&path.to_string_lossy());
+        made(|p| (self.reader)(PCWSTR(url.as_ptr()), a.as_raw(), p))
+    }
+
+    pub(super) unsafe fn kind(&self, major: &GUID, sub: &GUID) -> Result<IMFMediaType> {
         let t: IMFMediaType = made(|p| (self.media_type)(p))?;
         t.SetGUID(&MF_MT_MAJOR_TYPE, major)?;
         t.SetGUID(&MF_MT_SUBTYPE, sub)?;
@@ -199,12 +209,7 @@ pub(super) struct Played {
 pub(super) unsafe fn play(mf: &Mf, path: &Path, at: i64) -> Result<Played> {
     const VIDEO: u32 = MF_SOURCE_READER_FIRST_VIDEO_STREAM.0 as u32;
     const AUDIO: u32 = MF_SOURCE_READER_FIRST_AUDIO_STREAM.0 as u32;
-    let rw = LoadLibraryExW(crate::wide("mfreadwrite.dll").as_ptr(), null_mut(), 0x800);
-    let open: unsafe extern "system" fn(PCWSTR, *mut c_void, *mut *mut c_void) -> HRESULT = std::mem::transmute(GetProcAddress(rw, c"MFCreateSourceReaderFromURL".as_ptr().cast()).unwrap());
-    let a: IMFAttributes = made(|p| (mf.attributes)(p, 1))?;
-    a.SetUINT32(&MF_SOURCE_READER_ENABLE_VIDEO_PROCESSING, 1)?;
-    let url = crate::wide(&path.to_string_lossy());
-    let r: IMFSourceReader = made(|p| open(PCWSTR(url.as_ptr()), a.as_raw(), p))?;
+    let r = mf.open(path)?;
     r.SetCurrentMediaType(VIDEO, None, &mf.kind(&MFMediaType_Video, &MFVideoFormat_RGB32)?)?;
     let t = r.GetCurrentMediaType(VIDEO)?;
     let wh = t.GetUINT64(&MF_MT_FRAME_SIZE)?;

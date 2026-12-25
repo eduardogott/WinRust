@@ -110,9 +110,21 @@ pub(crate) unsafe fn rec_notice(bar: HWND) {
     }
 }
 
-/// A video only plays; a picture can be edited.
+/// The GIF of a recording is made, or could not be (it is left in `rec::gif::DONE`).
+pub(crate) unsafe fn gif_notice(bar: HWND) {
+    let Some(result) = rec::gif::DONE.lock().ok().and_then(|mut d| d.take()) else { return };
+    match result {
+        Ok(path) => {
+            let n = std::path::Path::new(&path).file_name().unwrap_or_default().to_string_lossy().into_owned();
+            notice_as(bar, &path, tf!("GIF сохранён: {n}", "GIF saved: {n}", ja: "GIF を保存しました: {n}", pt: "GIF salvo: {n}", zh: "GIF 已保存：{n}", cs: "GIF uložen: {n}", es: "GIF guardado: {n}", de: "GIF gespeichert: {n}", fr: "GIF enregistré : {n}", tr: "GIF kaydedildi: {n}", tw: "GIF 已儲存：{n}", ko: "GIF 저장됨: {n}", uk: "GIF збережено: {n}"), true);
+        }
+        Err(e) => say(bar, tf!("Не удалось создать GIF:\n{e}", "Could not make the GIF:\n{e}", ja: "GIF を作成できませんでした:\n{e}", pt: "Não foi possível criar o GIF:\n{e}", zh: "无法生成 GIF：\n{e}", cs: "GIF se nepodařilo vytvořit:\n{e}", es: "No se pudo crear el GIF:\n{e}", de: "Das GIF konnte nicht erstellt werden:\n{e}", fr: "Impossible de créer le GIF :\n{e}", tr: "GIF oluşturulamadı:\n{e}", tw: "無法建立 GIF：\n{e}", ko: "GIF를 만들 수 없습니다:\n{e}", uk: "Не вдалося створити GIF:\n{e}")),
+    }
+}
+
+/// A video, or a GIF made of one, only plays; a picture can be edited.
 pub(super) fn is_video(file: &std::path::Path) -> bool {
-    file.extension().is_some_and(|e| e.eq_ignore_ascii_case("mp4"))
+    file.extension().is_some_and(|e| e.eq_ignore_ascii_case("mp4") || e.eq_ignore_ascii_case("gif"))
 }
 
 /// PrtSc pressed (`window`: with Alt): take the screenshot, then say so above the bar for a moment.
