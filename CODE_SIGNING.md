@@ -31,6 +31,36 @@ As with any web request, the servers above see your IP address. Their own privac
 
 Community `.txt` mods run arbitrary commands and can use the network in any way. Read a mod before you install it.
 
+### What stays on your PC
+
+WinRust programs write down some of what you do, to put frequent things first, reopen what was open or undo a change. These files stay on the PC. **Settings > Stored on this PC** (`rust-settings.exe stored`) shows each of them with its size and age. There you can look at a file, clear it, switch most of them off, or have them forgotten after 1, 7, 30 or 90 days.
+
+| What | Written by | File |
+|---|---|---|
+| App launch counts | topbar, rs-launcher | `%APPDATA%\topbar-usage.txt` |
+| Recently used apps and when | topbar | `%APPDATA%\topbar-recent.txt` |
+| Apps seen on the dock | topbar | `%ProgramData%\WinRust\dock-seen.txt` |
+| Screenshots opened in the editor, when saving to a file is off | topbar | `%TEMP%\Screenshot *.png` |
+| The last 30 files opened from search | rs-launcher | `%LOCALAPPDATA%\WinRust\search-history.tsv` |
+| Win+R commands | rs-launcher | `%LOCALAPPDATA%\WinRust\run-history.txt` |
+| Paths of the files a `text:` search read and a fingerprint of their letters (not the text) | rs-launcher, rs | `%LOCALAPPDATA%\rs-search\content.bin` |
+| Registry entries that the full delete in search removed, to restore them | rs-launcher | `%LOCALAPPDATA%\rs-search\registry-backups\*.reg` |
+| Visited folders, their view and sort order | rust-explorer | `%APPDATA%\rust-explorer\folders.txt` |
+| Files opened from archives | rust-explorer | `%TEMP%\WinRust-zip` |
+| Automatic copies of the desktop's icon layout, with the names of the icons | rust-explorer | `%LOCALAPPDATA%\WinRust\IconLayouts` (not the layouts you saved) |
+| System load and the busiest program once a minute, for 7 days | rtaskmgr | `%APPDATA%\rtaskmgr\history.csv` |
+| The last 1000 notifications of WinRust programs | wintools | `%LOCALAPPDATA%\WinRust\notifications.tsv` |
+| Notepad's open tabs, with text that was never saved | wintools | `%LOCALAPPDATA%\WinRust\notepad-session` |
+| Registry keys as they were before a delete in the registry editor | wintools | `%LOCALAPPDATA%\WinRust\regedit-backups` |
+| What mods save, and their logs | rs-launcher | `%APPDATA%\WinRust\mods\data`, `%APPDATA%\WinRust\mods\logs` |
+| Crash reports | all programs | `%LOCALAPPDATA%\WinRust\*-crash.log`, `%APPDATA%\rtaskmgr\crash.log` |
+| Logs of the shell and of the bar's pinned programs | rs-shell, reshell, topbar | `%LOCALAPPDATA%\rs-shell\log.txt`, `%LOCALAPPDATA%\reshell\log.txt`, `%APPDATA%\topbar-taskband\pins.log` |
+| What the last disk cleanup deleted | rs-du | `%LOCALAPPDATA%\rs-du\clean-log.txt`, `clean-log.1.txt` |
+
+"Clear everything" leaves Notepad's tabs and the data of mods alone, because they may be the only copy: each has its own button, with a warning. Settings, pins, reminders and layouts you saved are not on this page.
+
+The search service (`rs`) also keeps an index of the names of all files on your drives (names and folders, not contents) in the profile of the Windows system account (`%SystemRoot%\System32\config\systemprofile\AppData\Local\rs-search\index-*.bin`). It follows the disk, and only administrators can read it. Uninstalling search stops the service but leaves the last index there; an administrator can delete it.
+
 ## System changes and removal
 
 What each component changes in Windows is listed in the [README](README.md#what-gets-installed). Components can be removed in the installer or with `WinRust.exe uninstall <name>`. The exception is **purge**, which removes bundled Windows apps and cannot be undone.

@@ -37,6 +37,7 @@ Use it with `#[macro_use] extern crate winrust_common;` at the crate root.
 | `vulkan.rs` | `crashed()`: a Vulkan driver crashed one of our programs before, so rust-glass draws without Vulkan (#1727); notes such a crash in `%LOCALAPPDATA%\WinRust\vulkan-crash.txt` |
 | `mods.rs` | `.txt` mods (see `mods/README.md`) |
 | `brightness.rs` | brightness of the built-in panel |
+| `records/` | what the programs write down about the user: the only table of these files (`table.rs`, `texts.rs`), the choices of Settings > "Stored on this PC" (`store.rs`), clearing and forgetting (`files.rs`, `lines.rs`). A program asks `records::remember(id)` before it writes one; a new file of this kind gets a row in the table and in `CODE_SIGNING.md` |
 | `mem.rs`, `eco.rs`, `audio.rs`, `utf16.rs` | memory lists, efficiency mode, Core Audio (feature `audio`), UTF-16 rules |
 | `dwrite/` | shared DirectWrite + Direct2D text rendering and measurement onto GDI DCs (`mod.rs`, `engine.rs`, `render.rs`, feature `dwrite`), with GDI fallback; `draw_runs` for many texts in one pass |
 

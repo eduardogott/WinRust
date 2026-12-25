@@ -5,7 +5,7 @@ use crate::*;
 
 /// Rows whose value is picked from a list (the others act on a click). Screen modes need a second screen.
 pub(crate) fn listed(op: Op) -> bool {
-    matches!(op, Op::Res | Op::Hz | Op::Orient | Op::Scale | Op::Monitor | Op::Plan | Op::PowerMode | Op::Screen | Op::Sleep | Op::Lid { .. } | Op::SaverAt | Op::OutDev | Op::InDev | Op::Night | Op::UiLang | Op::Look(_) | Op::LiveScreen)
+    matches!(op, Op::Res | Op::Hz | Op::Orient | Op::Scale | Op::Monitor | Op::Plan | Op::PowerMode | Op::Screen | Op::Sleep | Op::Lid { .. } | Op::SaverAt | Op::OutDev | Op::InDev | Op::Night | Op::UiLang | Op::Look(_) | Op::LiveScreen | Op::Stored(stored::Ask::Days | stored::Ask::Older))
         || (matches!(op, Op::Topology) && display::connected() > 1)
 }
 
@@ -15,6 +15,7 @@ pub(crate) fn choices(op: Op) -> Option<(Vec<String>, Option<usize>)> {
         Op::UiLang => (LANGS.iter().map(|l| l.name().to_string()).collect(), LANGS.iter().position(|l| *l == lang!())),
         Op::Look(id) => look::choices(id),
         Op::LiveScreen => live::screen_choices(),
+        Op::Stored(ask) => stored::choices(ask)?,
         Op::Res => {
             let (modes, c) = (display::modes(), display::current()?);
             let r = display::resolutions(&modes);
@@ -87,6 +88,7 @@ pub(crate) unsafe fn choose(hwnd: HWND, op: Op, i: usize) {
         },
         (Op::Look(id), _) => look::choose(id, i),
         (Op::LiveScreen, _) => live::pick_screen(i),
+        (Op::Stored(ask), _) => unsafe { stored::choose(hwnd, ask, i) },
         (Op::UiLang, _) => {
             if let Some(&l) = LANGS.get(i) {
                 if l != lang!() {

@@ -44,6 +44,7 @@ pub mod proc;
 pub mod quiet;
 #[cfg(feature = "radios")]
 pub mod radios;
+pub mod records;
 pub mod reg;
 pub mod content;
 pub mod extract;
