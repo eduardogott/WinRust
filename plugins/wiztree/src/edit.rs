@@ -1,5 +1,5 @@
 //! Changes the scanned tree after a deletion, so that the map and the totals are right without reading the disk again.
-use crate::layout::{App, Tree};
+use crate::{layout::{App, Tree}, types};
 use std::cmp::Reverse;
 use winrust_common::mft::{MAX_CHAIN, ROOT, Rec};
 
@@ -57,11 +57,13 @@ impl Tree {
     /// `id` and all below it are gone from the disk.
     pub(crate) fn remove(&mut self, id: u32) {
         self.detach(id);
+        let mut files = vec![];
         for i in self.subtree(id) {
-            self.recs.remove(&i);
-            self.tot.remove(&i);
+            let size = self.tot.remove(&i).unwrap_or(0);
+            if let Some(r) = self.recs.remove(&i).filter(|r| !r.dir) { files.push((i, r.name, size)); }
             self.kids.remove(&i);
         }
+        types::forget(&mut self.types, &files);
     }
 
     /// `id` was renamed to `name` in the folder at the end of `chain`: (id, name) from the drive's root down. Folders that
@@ -122,11 +124,11 @@ mod tests {
 
     /// The edited tree must be the one a new scan would build.
     fn same_as_rebuilt(t: Tree) {
-        let (tot, mut kids) = (t.tot.clone(), t.kids.clone());
+        let (tot, mut kids, types) = (t.tot.clone(), t.kids.clone(), t.types);
         let fresh = build(t.recs);
         let mut want = fresh.kids;
         for k in [&mut kids, &mut want] { k.retain(|_, v| !v.is_empty()); }
-        assert_eq!((tot, kids), (fresh.tot, want));
+        assert_eq!((tot, kids, types), (fresh.tot, want, fresh.types));
     }
 
     #[test]

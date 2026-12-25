@@ -1,5 +1,5 @@
 //! What can be done with the highlighted file or folder: by click, key and context menu.
-use crate::{layout::{APP, App, OTHER}, trash, ui::up, wide};
+use crate::{layout::{APP, App, OTHER, View}, mouse::client, trash, ui::up, wide};
 use std::ptr::{null, null_mut};
 use windows_sys::Win32::{
     Foundation::*,
@@ -13,9 +13,14 @@ fn target_path() -> Option<String> {
     APP.with_borrow(|a| Some(path_of(&a.tree.as_ref()?.recs, a.target()?, a.drive).0))
 }
 
-/// A click or Enter: goes into a folder, shows a file in its folder. With Ctrl a folder is shown in its folder too.
+/// A click or Enter: goes into a folder or a file type, shows a file in its folder. With Ctrl a folder is shown in its folder too.
 pub(crate) fn activate(hwnd: HWND, ctrl: bool) {
     let act = APP.with_borrow_mut(|a| {
+        if a.view == View::Types {
+            a.show(View::Files);
+            return None;
+        }
+        if let (View::Files, Some(id)) = (a.view, a.target()) { return Some(path_of(&a.tree.as_ref()?.recs, id, a.drive).0); }
         let id = a.cells.get(a.hot?)?.1;
         if id != OTHER {
             let t = a.tree.as_ref()?;
@@ -67,7 +72,11 @@ pub(crate) fn theme() {
 fn place(a: &App, hwnd: HWND, lp: LPARAM) -> POINT {
     let mut p = POINT { x: (lp & 0xFFFF) as i16 as i32, y: (lp >> 16) as i16 as i32 };
     if lp == -1 {
-        p = a.hot.and_then(|n| a.cells.get(n)).map_or(POINT { x: 20, y: a.bars().0 }, |(r, _)| POINT { x: (r.left + r.right) / 2, y: (r.top + r.bottom) / 2 });
+        let (first, row, _) = a.grid(client(hwnd).bottom);
+        p = match a.hot.and_then(|n| a.cells.get(n)) {
+            Some((r, _)) => POINT { x: (r.left + r.right) / 2, y: (r.top + r.bottom) / 2 },
+            None => POINT { x: row * 2, y: first + row * a.row.saturating_sub(a.top) as i32 + row / 2 },
+        };
         unsafe { ClientToScreen(hwnd, &mut p) };
     }
     p
@@ -80,7 +89,9 @@ pub(crate) fn context(hwnd: HWND, lp: LPARAM) {
         if lp != -1 {
             let mut p = at;
             unsafe { ScreenToClient(hwnd, &mut p) };
-            a.hot = a.hit((p.y as LPARAM) << 16 | (p.x as LPARAM & 0xFFFF));
+            if a.view == View::Map { a.hot = a.hit((p.y as LPARAM) << 16 | (p.x as LPARAM & 0xFFFF)); }
+            else if let Some(n) = a.row_at(p.y, client(hwnd).bottom) { a.row = n; }
+            else { return (at, None); }
         }
         (at, a.target())
     });

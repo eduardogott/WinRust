@@ -1,3 +1,4 @@
+use crate::types::{self, Type, ext_of};
 use std::{cell::RefCell, collections::HashMap};
 use windows_sys::Win32::Foundation::{LPARAM, RECT};
 use winrust_common::mft::*;
@@ -13,6 +14,7 @@ pub(crate) struct Tree {
     pub(crate) recs: HashMap<u32, Rec>,
     pub(crate) tot: HashMap<u32, u64>,
     pub(crate) kids: HashMap<u32, Vec<u32>>, // biggest first; the ones without a size (empty, or kept in the MFT itself) come last
+    pub(crate) types: Vec<Type>,
 }
 
 impl Tree {
@@ -44,7 +46,8 @@ pub(crate) fn build(recs: HashMap<u32, Rec>) -> Tree {
             *slot = id;
         }
     }
-    Tree { recs, tot, kids }
+    let types = types::group(&recs, &tot);
+    Tree { recs, tot, kids, types }
 }
 
 // ROOT never occurs in kids, so it can represent the remaining siblings within a layout.
@@ -75,6 +78,9 @@ pub(crate) fn other(count: usize) -> String {
     format!("{label} ({count})")
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub(crate) enum View { #[default] Map, Types, Files }
+
 #[derive(Default)]
 pub(crate) struct App {
     pub(crate) tree: Option<Tree>,
@@ -91,6 +97,12 @@ pub(crate) struct App {
     pub(crate) scan: usize, // the newest scan: an older one that finishes later is dropped
     pub(crate) mouse: LPARAM, // where the last mouse move was: Windows repeats it, and that must not undo a choice made with the keys
     pub(crate) deleting: bool,
+    pub(crate) view: View,
+    pub(crate) ext: String, // the type whose files `View::Files` lists
+    pub(crate) row: usize, // the lists' chosen row and first row on screen
+    pub(crate) top: usize,
+    pub(crate) back_to: (usize, usize), // the same of the types while one type's files are shown
+    pub(crate) drag: bool, // the lists' scroll bar is held
 }
 impl App {
     pub(crate) fn navigate(&mut self, dir: u32, offset: usize) {
@@ -105,6 +117,11 @@ impl App {
     }
 
     pub(crate) fn back(&mut self) {
+        match self.view {
+            View::Files => return self.show(View::Types),
+            View::Types => return self.show(View::Map),
+            View::Map => {}
+        }
         if let Some((dir, offset)) = self.history.pop() {
             self.navigate(dir, offset);
         }
@@ -112,6 +129,7 @@ impl App {
 
     /// The highlighted file or folder; not the cell of the smaller ones.
     pub(crate) fn target(&self) -> Option<u32> {
+        if self.view != View::Map { return self.chosen().filter(|_| self.view == View::Files)?.files.get(self.row).copied(); }
         self.cells.get(self.hot?).map(|c| c.1).filter(|&id| id != OTHER)
     }
 
@@ -122,6 +140,8 @@ impl App {
         self.history.retain(fits);
         let (dir, offset) = if fits(&(self.cur, self.offset)) { (self.cur, self.offset) } else { self.history.pop().unwrap_or((ROOT, 0)) };
         self.navigate(dir, offset);
+        if self.view == View::Files && self.rows() == 0 { self.show(View::Types); }
+        self.row = self.row.min(self.rows().saturating_sub(1));
     }
 
     pub(crate) fn hit(&self, lp: LPARAM) -> Option<usize> {
@@ -200,7 +220,7 @@ pub(crate) fn squarify(items: &[(u32, u64)], (mut x, mut y, mut w, mut h): (f64,
 
 /// Stable colour per extension / folder name (folders darker than files).
 pub(crate) fn color(name: &str, dir: bool) -> u32 {
-    let key = if dir { name } else { name.rsplit_once('.').map_or("", |e| e.1) };
+    let key = if dir { name } else { ext_of(name) };
     let hue = (key.bytes().fold(7u32, |a, b| a.wrapping_mul(31).wrapping_add(b.to_ascii_lowercase() as u32)) % 360) as f64;
     let (s, v) = if dir { (0.28, 0.36) } else { (0.42, 0.66) }; // muted: the map reads calm, the labels stay legible
     let f = |n: f64| {

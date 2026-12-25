@@ -306,9 +306,10 @@ mod tests {
         a.installed = [true; TOOLS.len()];
         a.nav = Some(Tool::WizTree);
         let items = visible_items(&a);
-        assert_eq!(items.len(), 3);
+        let n = sc::ALL.iter().filter(|a| a.tool() == Tool::WizTree).count();
+        assert_eq!(items.len(), n);
         assert_eq!(scroll_bounds(&items, 640).1, 0);
-        assert_eq!(scroll_bounds(&items, HEAD_H + FOOT_H + 16 + ROW_H), (ROW_H, 2 * ROW_H));
+        assert_eq!(scroll_bounds(&items, HEAD_H + FOOT_H + 16 + ROW_H), (ROW_H, (n as i32 - 1) * ROW_H));
         assert!(matches!(hit_test(&a, 960, 640, SIDE_W + 40, HEAD_H + 20), Some(Hit::Row(Action::DiskUp))));
         assert!(matches!(hit_test(&a, 960, 640, 40, 24), Some(Hit::Search)));
 

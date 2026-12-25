@@ -1,7 +1,7 @@
 #![windows_subsystem = "windows"]
 // wiztree [X:]  Disk usage treemap: NTFS MFT, or a directory walk on ReFS and other file systems (the same reader as rs-du, from winrust-common).
 // Click a folder: go in. Click a file: show it in Explorer. Right click: menu. Backspace: up. Del: to the Recycle Bin.
-// Arrows, Enter: the same without a mouse. Tab: next drive. F5: rescan. Esc: quit.
+// Arrows, Enter: the same without a mouse. T: the space by file type and back. Tab: next drive. F5: rescan. Esc: quit.
 // Needs admin for the NTFS MFT (raw volume); starts itself elevated (UAC) when it is not.
 // shortcuts: one level of the tree at a time, expand Other to see smaller entries; a folder's own index size is not counted (see common/src/mft.rs).
 // limitations: on the directory-walk path hard links count per entry, ReFS block clones can push allocated totals above physical usage,
@@ -10,10 +10,14 @@
 mod edit;
 mod keys;
 mod layout;
+mod list;
 mod menu;
+mod mouse;
+mod paint;
 mod protect;
 mod texts;
 mod trash;
+mod types;
 mod ui;
 
 use std::ptr::{null, null_mut};
@@ -209,11 +213,11 @@ mod tests {
     #[test]
     fn footer_hint_follows_configured_shortcuts() {
         use winrust_common::shortcuts::{Action, NONE, Shortcut};
-        let def = footer_hint(Action::DiskUp.default(), Action::DiskNextDrive.default(), Action::DiskRefresh.default(), Action::DiskDelete.default());
+        let def = footer_hint(Action::DiskUp.default(), Action::DiskNextDrive.default(), Action::DiskRefresh.default(), Action::DiskDelete.default(), Action::DiskTypes.default());
         assert!(def.contains("Backspace") && def.contains("Tab") && def.contains("F5") && def.contains("Delete"), "{def}");
-        let custom = footer_hint(Shortcut::new(0, b'U' as u32), NONE, Shortcut::new(winrust_common::shortcuts::MOD_CONTROL, b'R' as u32), NONE);
+        let custom = footer_hint(Shortcut::new(0, b'U' as u32), NONE, Shortcut::new(winrust_common::shortcuts::MOD_CONTROL, b'R' as u32), NONE, NONE);
         assert!(custom.contains("U") && !custom.contains("Tab") && !custom.contains("none") && custom.contains("Ctrl+R"), "{custom}");
-        let all_off = footer_hint(NONE, NONE, NONE, NONE);
+        let all_off = footer_hint(NONE, NONE, NONE, NONE, NONE);
         assert!(!all_off.contains("Backspace") && !all_off.contains("Tab") && !all_off.contains("F5") && !all_off.contains("none"), "{all_off}");
     }
 }

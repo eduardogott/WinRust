@@ -1,5 +1,5 @@
 //! The keyboard: moves the highlight over the map and does what the mouse does.
-use crate::{layout::{APP, App}, menu, trash, ui::{fixed_drives, rescan, up}};
+use crate::{layout::{APP, App, View}, menu, mouse::client, trash, ui::{fixed_drives, rescan, up}};
 use windows_sys::Win32::{Foundation::*, Graphics::Gdi::InvalidateRect, UI::{Input::KeyboardAndMouse::*, WindowsAndMessaging::*}};
 use winrust_common::shortcuts::{Action, MOD_CONTROL, current_mods, get};
 
@@ -25,6 +25,12 @@ impl App {
     }
 }
 
+/// How many rows of a list a key goes.
+fn rows(vk: u32, hwnd: HWND) -> Option<i64> {
+    let page = || APP.with_borrow(|a| a.grid(client(hwnd).bottom).2) as i64 - 1;
+    Some(match vk as u16 { VK_UP => -1, VK_DOWN => 1, VK_PRIOR => -page(), VK_NEXT => page(), VK_HOME => i64::MIN, VK_END => i64::MAX, _ => return None })
+}
+
 /// False: not one of ours, Windows gets it (Alt+F4, Shift+F10).
 pub(crate) unsafe fn down(hwnd: HWND, vk: u32) -> bool {
     let mods = current_mods();
@@ -48,6 +54,13 @@ pub(crate) unsafe fn down(hwnd: HWND, vk: u32) -> bool {
         menu::activate(hwnd, mods == MOD_CONTROL);
     } else if vk == b'C' as u32 && mods == MOD_CONTROL {
         menu::copy_path(hwnd);
+    } else if is(Action::DiskTypes) {
+        APP.with_borrow_mut(|a| a.show(if a.view == View::Map { View::Types } else { View::Map }));
+        unsafe { InvalidateRect(hwnd, std::ptr::null(), 0) };
+    } else if let Some(by) = rows(vk, hwnd).filter(|_| mods == 0 && APP.with_borrow(|a| a.view != View::Map)) {
+        let h = client(hwnd).bottom;
+        APP.with_borrow_mut(|a| a.go(by, h));
+        unsafe { InvalidateRect(hwnd, std::ptr::null(), 0) };
     } else if let Some(to) = arrow.filter(|_| mods == 0) {
         if APP.with_borrow_mut(|a| a.step(to)) { unsafe { InvalidateRect(hwnd, std::ptr::null(), 0) }; }
     } else {
