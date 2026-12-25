@@ -7,6 +7,7 @@ The file manager, Recycle Bin and desktop. `main.rs` wires modules, re-exports s
 | `actions/` | open, new, rename, paste, properties and ZIP handling (`mod.rs`, submodules). |
 | `appchooser/` | the "Choose an app" window of "Open with…" (#667): search field, handlers + Start menu programs, "Browse…" last. |
 | `ask_delete.rs` | the question before files go to the Recycle Bin, switched by Windows' own setting (#1931). |
+| `batch/` | "Rename several…" (F2 with several rows selected): `plan.rs` makes the names (pure, tested), `run.rs` gives them (all or none, swaps through temporary names), `dialog.rs` asks. Its job is `jobs/rename.rs`. |
 | `checksum.rs` | "SHA-256 checksum" of one file: progress, result and the comparison with the checksum on the clipboard, in one task dialog on its own thread. |
 | `clipcue.rs` | the cue on files waiting on the clipboard (#681): cut = dimmed icon, copy = outline. |
 | `desk/` | desktop icon layout, drag-and-drop and Wallpaper Engine host. |
@@ -19,9 +20,10 @@ The file manager, Recycle Bin and desktop. `main.rs` wires modules, re-exports s
 | `exact.rs` | std::fs for files whose name an ordinary path cannot say (`foo.`, `nul`): file jobs use it as `fs`; a row's file is `row_path`, never `dir.join(name)`. |
 | `explorer_pins.rs` | Windows Explorer's pinned Quick access folders, read from its `.automaticDestinations-ms` Jump List (`DestList` stream) so a first run can import them (#1109). |
 | `finding/` | search, folder sizes, network drives and the pane's "Recent files" (`mod.rs`, `gone.rs`, `net.rs`, `recent.rs`, `scope.rs`, `local.rs`, `sizes.rs`). |
+| `form.rs` | the host of our small modal dialogs with real controls (Tab, Space, Enter, Esc): implement `Page` for a new one. |
 | `folders.rs` | what is remembered about each folder: its sort order and how often it is opened (`folders.txt`). |
 | `handlers/` | the big arms of the window procedure. |
-| `jobs/` | Background file jobs (`mod.rs`, `walk.rs`, `volume.rs`, `copy.rs`, `delete.rs`, `archive.rs`). |
+| `jobs/` | Background file jobs (`mod.rs`, `walk.rs`, `volume.rs`, `copy.rs`, `delete.rs`, `rename.rs`, `archive.rs`). |
 | `layouts/` | desktop icon history, manual checkpoints and undo restore. |
 | `listing/` | reading a folder into rows, sorting and grouping them; `reader.rs` reads away from the UI thread (`go` = browse to a folder, the 1.5 s poll), `load` reads at once. |
 | `main.rs` | module declarations, re-exports and `fn main()`. |

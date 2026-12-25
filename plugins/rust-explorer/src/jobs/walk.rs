@@ -168,7 +168,7 @@ pub(super) fn path_inside(path: &Path, base: &Path) -> bool {
 
 /// `paths` without those that lie inside another one of them: deleting the folder takes them along. A selection in search
 /// results can hold both. The order stays; case is ignored, as in `path_inside`.
-pub(super) fn outermost(paths: &[PathBuf]) -> Vec<PathBuf> {
+pub(crate) fn outermost(paths: &[PathBuf]) -> Vec<PathBuf> {
     let key = |p: &PathBuf| PathBuf::from(p.to_string_lossy().to_lowercase());
     let all: std::collections::HashSet<PathBuf> = paths.iter().map(key).collect();
     paths.iter().filter(|p| !key(p).ancestors().skip(1).any(|a| all.contains(a))).cloned().collect()

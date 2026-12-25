@@ -238,6 +238,7 @@ pub fn toggle_pause() -> bool {
 mod archive;
 mod copy;
 mod delete;
+mod rename;
 mod under;
 mod volume;
 mod walk;
@@ -247,6 +248,7 @@ use archive::{extract_one, zip_name, zip_now};
 #[cfg(test)]
 use copy::{Copied, changed_since_copy, copy_now, finish_move_with};
 pub use delete::{delete, recycle_delete};
+pub use rename::rename_batch;
 pub(crate) use delete::{recycle_modal};
 #[cfg(test)]
 use delete::{recycle_with};
@@ -257,9 +259,9 @@ pub(crate) use volume::{clear_seek_cache, seek_penalty, long_path};
 #[cfg(test)]
 use volume::{BIG, SEEK_CACHE, copy_file, drive_slot};
 pub use walk::{free_name, can_fast_copy, clashes, writable, same_volume};
-pub(crate) use walk::{JobDone, is_itself};
+pub(crate) use walk::{JobDone, is_itself, outermost};
 #[cfg(test)]
-use walk::{outermost, path_inside, walk};
+use walk::{path_inside, walk};
 
 #[cfg(test)]
 mod tests {

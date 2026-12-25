@@ -193,7 +193,7 @@ fn try_create_kind(dir: &PathBuf, kind: &Kind) -> Result<String, String> {
 }
 
 
-mod dialog;
+pub(crate) mod dialog;
 mod registry;
 mod shortcut; // "Shortcut…": the dialog for a new .lnk (#1888)
 pub(super) use dialog::add_type_dialog;
