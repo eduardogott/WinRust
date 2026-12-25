@@ -1,7 +1,9 @@
 // Decodes any picture Windows has a codec for into top-down opaque BGRA, rotated by its EXIF orientation,
 // transparent pixels composited over `bg` (BGR).
+use crate::anim::Film;
+use std::{fs::File, os::windows::io::AsRawHandle, path::Path};
 use windows::{
-    Win32::{Foundation::GENERIC_READ, Graphics::Imaging::*, System::Com::*},
+    Win32::{Foundation::GENERIC_READ, Graphics::Imaging::*, System::Com::{StructuredStorage::CreateStreamOnHGlobal, *}},
     core::*,
 };
 
@@ -9,6 +11,22 @@ pub struct Img {
     pub w: i32,
     pub h: i32,
     pub bgra: Vec<u8>,
+    pub alpha: bool, // parts of the file's picture are transparent; here they are blended with the background
+}
+
+impl Img {
+    /// Premultiplied BGRA over `bg`.
+    pub fn over(w: i32, h: i32, mut bgra: Vec<u8>, bg: [u8; 3]) -> Img {
+        let alpha = composite_over(&mut bgra, bg) > 0;
+        Img { w, h, bgra, alpha }
+    }
+}
+
+/// What a file has to show.
+pub struct Loaded {
+    pub img: Img,
+    pub pages: u32,                // of a TIFF, 1 for anything else
+    pub film: Option<(Film, u32)>, // the rest of an animation, and how long its first frame stays (ms)
 }
 
 const MAX_PIXELS: u64 = 250_000_000; // 1 GB of pixels, past any camera; also keeps w * 4 and i32 sizes from overflowing
@@ -34,11 +52,67 @@ fn transform(orientation: u16) -> i32 {
     }
 }
 
-pub fn decode(path: &str, bg: [u8; 3]) -> Result<Img> {
+struct Opened { factory: IWICImagingFactory, decoder: IWICBitmapDecoder, format: GUID }
+
+fn open(path: &Path) -> Result<Opened> {
     unsafe {
-        let f: IWICImagingFactory = CoCreateInstance(&CLSID_WICImagingFactory, None, CLSCTX_INPROC_SERVER)?;
-        let dec = f.CreateDecoderFromFilename(&HSTRING::from(path), None, GENERIC_READ, WICDecodeMetadataCacheOnDemand)?;
-        let frame = dec.GetFrame(0)?;
+        let factory: IWICImagingFactory = CoCreateInstance(&CLSID_WICImagingFactory, None, CLSCTX_INPROC_SERVER)?;
+        let decoder = factory.CreateDecoderFromFilename(&HSTRING::from(path.as_os_str()), None, GENERIC_READ, WICDecodeMetadataCacheOnDemand)?;
+        let format = decoder.GetContainerFormat()?;
+        Ok(Opened { factory, decoder, format })
+    }
+}
+
+impl Opened {
+    fn can_be_animated(&self) -> bool {
+        self.format == GUID_ContainerFormatGif || self.format == GUID_ContainerFormatWebp
+    }
+
+    fn pages(&self) -> Result<u32> {
+        if self.format == GUID_ContainerFormatTiff { Ok(unsafe { self.decoder.GetFrameCount() }?.max(1)) } else { Ok(1) }
+    }
+
+    fn page(&self, page: u32) -> Result<(i32, i32, Vec<u8>)> {
+        still(&self.factory, &unsafe { self.decoder.GetFrame(page.min(self.pages()? - 1)) }?)
+    }
+}
+
+/// The picture of a file, page `page` of a TIFF.
+pub fn load(path: &Path, page: u32, bg: [u8; 3]) -> Result<Loaded> {
+    let o = open(path)?;
+    if o.can_be_animated() {
+        if let Some(mut film) = animated(&o.factory, path) {
+            if let Some((img, delay)) = film.first() {
+                return Ok(Loaded { img, pages: 1, film: Some((film, delay)).filter(|(m, _)| m.frames() > 1) });
+            }
+        }
+    }
+    let (w, h, px) = o.page(page)?;
+    Ok(Loaded { img: Img::over(w, h, px, bg), pages: o.pages()?, film: None })
+}
+
+/// The same picture as premultiplied BGRA with its own transparency; `frame` of an animation.
+pub fn transparent(path: &Path, page: u32, frame: Option<u32>) -> Result<Img> {
+    let o = open(path)?;
+    let film = if o.can_be_animated() { animated(&o.factory, path) } else { None };
+    let (w, h, bgra) = match film.and_then(|f| f.canvas_at(frame.unwrap_or(0))) {
+        Some(c) => c,
+        None => o.page(page)?,
+    };
+    Ok(Img { w, h, bgra, alpha: true })
+}
+
+/// An animation keeps its file open while it is shown. Through a handle of ours, which lets others delete, rename and
+/// replace the file meanwhile; WIC's own does not.
+fn animated(f: &IWICImagingFactory, path: &Path) -> Option<Film> {
+    let file = File::open(path).ok()?;
+    let dec = unsafe { f.CreateDecoderFromFileHandle(file.as_raw_handle() as usize, std::ptr::null(), WICDecodeMetadataCacheOnDemand).ok()? };
+    Film::open(f, &dec, file)
+}
+
+/// Width, height and the upright picture, premultiplied.
+fn still(f: &IWICImagingFactory, frame: &IWICBitmapFrameDecode) -> Result<(i32, i32, Vec<u8>)> {
+    unsafe {
         let orientation = frame
             .GetMetadataQueryReader()
             .and_then(|q| {
@@ -48,7 +122,7 @@ pub fn decode(path: &str, bg: [u8; 3]) -> Result<Img> {
             })
             .unwrap_or(1);
         let conv = f.CreateFormatConverter()?;
-        conv.Initialize(&frame, &GUID_WICPixelFormat32bppPBGRA, WICBitmapDitherTypeNone, None, 0.0, WICBitmapPaletteTypeCustom)?;
+        conv.Initialize(frame, &GUID_WICPixelFormat32bppPBGRA, WICBitmapDitherTypeNone, None, 0.0, WICBitmapPaletteTypeCustom)?;
         let mut src: IWICBitmapSource = conv.cast()?;
         let (mut w, mut h) = (0u32, 0u32);
         src.GetSize(&mut w, &mut h)?;
@@ -67,8 +141,7 @@ pub fn decode(path: &str, bg: [u8; 3]) -> Result<Img> {
         }
         let mut bgra = vec![0u8; w as usize * h as usize * 4];
         src.CopyPixels(std::ptr::null(), w * 4, &mut bgra)?;
-        composite_over(&mut bgra, bg);
-        Ok(Img { w: w as i32, h: h as i32, bgra })
+        Ok((w as i32, h as i32, bgra))
     }
 }
 
@@ -130,6 +203,30 @@ pub fn scaled_rect(img: &Img, rx: i32, ry: i32, rw: i32, rh: i32, dw: i32, dh: i
     }
 }
 
+/// A PNG file of BGRA pixels with straight alpha.
+pub fn png(px: &[u8], w: u32, h: u32) -> Result<Vec<u8>> {
+    unsafe {
+        let f: IWICImagingFactory = CoCreateInstance(&CLSID_WICImagingFactory, None, CLSCTX_INPROC_SERVER)?;
+        let stream = CreateStreamOnHGlobal(Default::default(), true)?;
+        let enc = f.CreateEncoder(&GUID_ContainerFormatPng, std::ptr::null())?;
+        enc.Initialize(&stream, WICBitmapEncoderNoCache)?;
+        let mut frame = None;
+        enc.CreateNewFrame(&mut frame, std::ptr::null_mut())?;
+        let frame = frame.ok_or_else(|| Error::from_hresult(windows::Win32::Foundation::E_FAIL))?;
+        frame.Initialize(None)?;
+        frame.SetSize(w, h)?;
+        frame.WriteSource(&f.CreateBitmapFromMemory(w, h, &GUID_WICPixelFormat32bppBGRA, w * 4, px)?, std::ptr::null())?;
+        frame.Commit()?;
+        enc.Commit()?;
+        let mut size = 0;
+        stream.Seek(0, STREAM_SEEK_END, Some(&mut size))?;
+        stream.Seek(0, STREAM_SEEK_SET, None)?;
+        let mut out = vec![0; size as usize];
+        stream.Read(out.as_mut_ptr().cast(), size as u32, None).ok()?;
+        Ok(out)
+    }
+}
+
 /// `img` scaled to `w` x `h` with WIC's high-quality cubic filter (Fant on a Windows without it): a big photo shown
 /// small stays sharp and smooth, where GDI's halftone left it soft and jagged.
 #[cfg(test)]
@@ -162,7 +259,17 @@ pub fn turned(img: &Img, cw: bool) -> Img {
             dst[ny * h + nx] = src[y * w + x];
         }
     }
-    Img { w: img.h, h: img.w, bgra: out }
+    Img { w: img.h, h: img.w, bgra: out, alpha: img.alpha }
+}
+
+/// `img` after `turns` quarter turns clockwise.
+pub fn turned_by(img: Img, turns: u8) -> Img {
+    match turns & 3 {
+        0 => img,
+        1 => turned(&img, true),
+        2 => turned(&turned(&img, true), true),
+        _ => turned(&img, false),
+    }
 }
 
 #[cfg(test)]
@@ -206,11 +313,17 @@ mod tests {
         let p = std::env::temp_dir().join("photoview-test.png");
         std::fs::write(&p, png).unwrap();
         com_init();
-        let img = decode(p.to_str().unwrap(), [10, 20, 30]).unwrap();
+        let img = load(&p, 0, [10, 20, 30]).unwrap().img;
+        let own = transparent(&p, 0, None).unwrap();
         let _ = std::fs::remove_file(p);
-        assert_eq!((img.w, img.h), (2, 1));
+        assert_eq!((img.w, img.h, img.alpha), (2, 1, true));
         assert_eq!(img.bgra[..4], [0, 0, 255, 255]); // BGRA of opaque red
         assert_eq!(img.bgra[4..8], [10, 20, 30, 255]); // the background, as given (BGR)
+        assert_eq!(own.bgra, [0, 0, 255, 255, 0, 0, 0, 0]); // for the clipboard: still transparent
+        let again = std::env::temp_dir().join("photoview-test-again.png");
+        std::fs::write(&again, super::png(&own.bgra, 2, 1).unwrap()).unwrap();
+        assert_eq!(transparent(&again, 0, None).unwrap().bgra, own.bgra);
+        let _ = std::fs::remove_file(again);
     }
 
     #[test]
@@ -235,7 +348,7 @@ mod tests {
     #[test]
     fn shrinking_keeps_the_colour_and_the_size() {
         let _ = unsafe { windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_MULTITHREADED) };
-        let img = Img { w: 64, h: 48, bgra: [40u8, 120, 200, 255].repeat(64 * 48) };
+        let img = Img { w: 64, h: 48, bgra: [40u8, 120, 200, 255].repeat(64 * 48), alpha: false };
         let out = scaled(&img, 16, 12).expect("WIC scaler");
         assert_eq!(out.len(), 16 * 12 * 4);
         assert!(out.as_chunks::<4>().0.iter().all(|p| p.iter().zip([40u8, 120, 200, 255]).all(|(&a, b)| a.abs_diff(b) <= 1)), "a flat colour stays flat");
@@ -253,7 +366,7 @@ mod tests {
                 bgra[o..o + 4].copy_from_slice(&c);
             }
         }
-        let img = Img { w: w as i32, h: h as i32, bgra };
+        let img = Img { w: w as i32, h: h as i32, bgra, alpha: false };
         let right = scaled_rect(&img, 32, 0, 32, 32, 16, 16).expect("WIC crop scaler");
         assert_eq!(right.len(), 16 * 16 * 4);
         assert!(right.as_chunks::<4>().0.iter().all(|p| p.iter().zip([255u8, 0, 0, 255]).all(|(&a, b)| a.abs_diff(b) <= 1)), "cropped right half stays blue");
@@ -264,7 +377,7 @@ mod tests {
     fn quarter_turns_preserve_every_pixel_across_partial_bands() {
         let (w, h) = (67, 35);
         let bgra = (0..w * h).flat_map(|i| [i as u8, (i >> 8) as u8, 42, 255]).collect();
-        let img = Img { w, h, bgra };
+        let img = Img { w, h, bgra, alpha: false };
         for cw in [true, false] {
             let rotated = turned(&img, cw);
             assert_eq!((rotated.w, rotated.h), (h, w));
@@ -279,7 +392,7 @@ mod tests {
     #[test]
     fn a_quarter_turn_moves_the_corners() {
         let px = |v: u8| [v, v, v, 255];
-        let img = Img { w: 2, h: 1, bgra: [px(1), px(2)].concat() }; // one row: 1 2
+        let img = Img { w: 2, h: 1, bgra: [px(1), px(2)].concat(), alpha: false }; // one row: 1 2
         let cw = turned(&img, true);
         assert_eq!((cw.w, cw.h), (1, 2));
         assert_eq!(cw.bgra, [px(1), px(2)].concat()); // turned right, the row stands up: 1 on top

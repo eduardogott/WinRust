@@ -1,6 +1,6 @@
-//! The on-screen buttons (#1743): previous, rotate, next. They come up over the bottom of the picture when the mouse moves
+//! The on-screen buttons (#1743): previous, rotate, next and what the picture has besides. They come up over the bottom of the picture when the mouse moves
 //! and go again once it rests elsewhere. Each does what its key does.
-use crate::{APP, wide, wndproc::{KeyAction, run}};
+use crate::{APP, App, keys::KeyAction, stage, wide, wndproc::run};
 use std::{cell::Cell, ptr::{null, null_mut}};
 use windows_sys::Win32::{
     Foundation::*,
@@ -14,45 +14,76 @@ const TIMER_HIDE: usize = 2;
 const HIDE_MS: u32 = 2000;
 const OPACITY: u8 = 235;
 
-/// From left to right. The glyphs are in Segoe Fluent Icons and Segoe MDL2 Assets.
-const BUTTONS: [(KeyAction, Action, &str); 3] = [
-    (KeyAction::Prev, Action::PhotoPrev, "\u{E76B}"),
-    (KeyAction::Rotate(true), Action::PhotoRotateCw, "\u{E7AD}"),
-    (KeyAction::Next, Action::PhotoNext, "\u{E76C}"),
-];
+struct Button { does: KeyAction, key: Option<Action>, glyph: &'static str, on: bool }
+
+/// What the buttons depend on.
+#[derive(Clone, Copy, Default)]
+struct Now { idx: usize, count: usize, picture: bool, page: u32, pages: u32, playing: Option<bool> }
+
+impl Now {
+    fn of(a: &App) -> Now {
+        Now { idx: a.idx, count: a.files.len(), picture: a.img.is_some(), page: a.page, pages: a.pages, playing: a.player.as_ref().map(|p| p.playing()) }
+    }
+}
+
+/// From left to right; one with nothing to do is greyed out. The glyphs are in Segoe Fluent Icons and Segoe MDL2 Assets.
+/// `all` = false leaves those for a narrow window.
+fn buttons(n: Now, all: bool) -> Vec<Button> {
+    let b = |does, key: Action, glyph, on| Button { does, key: Some(key), glyph, on };
+    let mut v = vec![b(KeyAction::Prev, Action::PhotoPrev, "\u{E76B}", n.idx > 0)];
+    if all && n.pages > 1 {
+        v.push(b(KeyAction::Page(false), Action::PhotoPrevPage, "\u{E70E}", n.page > 0));
+        v.push(b(KeyAction::Page(true), Action::PhotoNextPage, "\u{E70D}", n.page + 1 < n.pages));
+    }
+    if let Some(playing) = n.playing.filter(|_| all) {
+        v.push(b(KeyAction::Play, Action::PhotoPlay, if playing { "\u{E769}" } else { "\u{E768}" }, true));
+    }
+    v.push(b(KeyAction::Rotate(true), Action::PhotoRotateCw, "\u{E7AD}", n.picture));
+    if all {
+        v.push(Button { does: KeyAction::Copy, key: None, glyph: "\u{E8C8}", on: n.picture });
+        v.push(b(KeyAction::Details, Action::PhotoDetails, "\u{E946}", n.count > 0));
+    }
+    v.push(b(KeyAction::Next, Action::PhotoNext, "\u{E76C}", n.idx + 1 < n.count));
+    v
+}
 
 #[derive(Clone, Copy, Default)]
 struct Bar {
     shown: bool,
-    hot: Option<usize>,
-    pressed: Option<usize>,
+    hot: Option<KeyAction>,
+    pressed: Option<KeyAction>,
     at: (i32, i32), // where the mouse was last: Windows also sends WM_MOUSEMOVE for a mouse that did not move
 }
 thread_local! { static BAR: Cell<Bar> = const { Cell::new(Bar { shown: false, hot: None, pressed: None, at: (-1, -1) }) } }
 
-/// The buttons side by side at the bottom centre; None when the window is too small for them.
-fn layout(cw: i32, ch: i32, dpi: i32) -> Option<[RECT; 3]> {
-    let (side, margin) = (44 * dpi / 96, 16 * dpi / 96);
-    let (left, top) = ((cw - side * 3) / 2, ch - margin - side);
+/// `n` buttons side by side at the bottom centre; None when the window is too small for them.
+fn layout(cw: i32, ch: i32, dpi: i32, n: usize) -> Option<Vec<RECT>> {
+    let (side, margin, n) = (44 * dpi / 96, 16 * dpi / 96, n as i32);
+    let (left, top) = ((cw - side * n) / 2, ch - margin - side);
     // the hint needs its room above them
-    (left >= margin && top >= side + margin).then(|| [0, 1, 2].map(|i| RECT { left: left + side * i, top, right: left + side * (i + 1), bottom: top + side }))
+    (left >= margin && top >= side + margin).then(|| (0..n).map(|i| RECT { left: left + side * i, top, right: left + side * (i + 1), bottom: top + side }).collect())
 }
 
-fn hit(rects: &[RECT; 3], (x, y): (i32, i32)) -> Option<usize> {
+/// The buttons that fit, and where they are.
+fn placed(n: Now, cw: i32, ch: i32, dpi: i32) -> Option<(Vec<Button>, Vec<RECT>)> {
+    [true, false].into_iter().find_map(|all| {
+        let v = buttons(n, all);
+        let r = layout(cw, ch, dpi, v.len())?;
+        Some((v, r))
+    })
+}
+
+fn hit(rects: &[RECT], (x, y): (i32, i32)) -> Option<usize> {
     rects.iter().position(|r| x >= r.left && x < r.right && y >= r.top && y < r.bottom)
 }
 
-/// Which buttons do something for picture `idx` of `count`; the others are greyed out.
-fn enabled(idx: usize, count: usize, picture: bool) -> [bool; 3] {
-    [idx > 0, picture, idx + 1 < count]
-}
-
 /// The button at a client point; none in an empty window, which shows no buttons.
-fn at(hwnd: HWND, p: (i32, i32)) -> Option<usize> {
-    let mut rc: RECT = unsafe { std::mem::zeroed() };
-    unsafe { GetClientRect(hwnd, &mut rc) };
-    let dpi = APP.with_borrow(|a| (!a.files.is_empty()).then_some(a.dpi))?;
-    hit(&layout(rc.right, rc.bottom, dpi)?, p)
+fn at(hwnd: HWND, p: (i32, i32)) -> Option<KeyAction> {
+    let (v, rects) = APP.with_borrow(|a| {
+        let (cw, ch) = stage(hwnd, a);
+        (!a.files.is_empty()).then(|| placed(Now::of(a), cw, ch, a.dpi))
+    })??;
+    Some(v[hit(&rects, p)?].does)
 }
 
 fn set(hwnd: HWND, b: Bar) {
@@ -105,7 +136,7 @@ pub(crate) fn message(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> Option<LR
             set(hwnd, Bar { pressed: None, ..b });
             unsafe { ReleaseCapture() };
             if at(hwnd, p) == Some(i) {
-                run(hwnd, BUTTONS[i].0);
+                run(hwnd, i);
             }
             Some(0)
         }
@@ -118,18 +149,26 @@ pub(crate) fn message(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> Option<LR
 }
 
 /// What the button does and its key.
-fn hint(i: usize) -> String {
-    let (does, action, _) = BUTTONS[i];
-    let text = match does {
+fn hint(b: &Button) -> String {
+    let text = match b.does {
         KeyAction::Prev => t!("Предыдущее фото", "Previous picture", ja: "前の画像", pt: "Foto anterior", zh: "上一张", es: "Imagen anterior", de: "Vorheriges Bild", fr: "Image précédente", tr: "Önceki resim", tw: "上一張相片", ko: "이전 사진", uk: "Попереднє фото"),
         KeyAction::Next => t!("Следующее фото", "Next picture", ja: "次の画像", pt: "Próxima foto", zh: "下一张", es: "Imagen siguiente", de: "Nächstes Bild", fr: "Image suivante", tr: "Sonraki resim", tw: "下一張相片", ko: "다음 사진", uk: "Наступне фото"),
+        KeyAction::Page(false) => t!("Предыдущая страница", "Previous page", ja: "前のページ", pt: "Página anterior", zh: "上一页", es: "Página anterior", de: "Vorherige Seite", fr: "Page précédente", tr: "Önceki sayfa", tw: "上一頁", ko: "이전 페이지", uk: "Попередня сторінка"),
+        KeyAction::Page(true) => t!("Следующая страница", "Next page", ja: "次のページ", pt: "Próxima página", zh: "下一页", es: "Página siguiente", de: "Nächste Seite", fr: "Page suivante", tr: "Sonraki sayfa", tw: "下一頁", ko: "다음 페이지", uk: "Наступна сторінка"),
+        KeyAction::Play => t!("Анимация: пауза / дальше", "Pause / play the animation", ja: "アニメーションの一時停止 / 再生", pt: "Pausar / reproduzir a animação", zh: "暂停 / 播放动画", es: "Pausar / reproducir la animación", de: "Animation anhalten / abspielen", fr: "Suspendre / lire l’animation", tr: "Animasyonu duraklat / oynat", tw: "暫停 / 播放動畫", ko: "애니메이션 일시 정지 / 재생", uk: "Анімація: пауза / далі"),
+        KeyAction::Copy => t!("Копировать", "Copy", ja: "コピー", pt: "Copiar", zh: "复制", cs: "Kopírovat", es: "Copiar", de: "Kopieren", fr: "Copier", tr: "Kopyala", tw: "複製", ko: "복사", uk: "Копіювати"),
+        KeyAction::Details => t!("Сведения", "Details", ja: "詳細", pt: "Detalhes", zh: "详细信息", cs: "Podrobnosti", es: "Detalles", de: "Details", fr: "Détails", tr: "Ayrıntılar", tw: "詳細資料", ko: "자세히", uk: "Відомості"),
         _ => t!("Повернуть по часовой", "Rotate clockwise", ja: "右に回転", pt: "Girar no sentido horário", zh: "顺时针旋转", es: "Girar a la derecha", de: "Im Uhrzeigersinn drehen", fr: "Faire pivoter à droite", tr: "Sağa döndür", tw: "順時針旋轉", ko: "시계 방향으로 회전", uk: "Повернути за годинниковою"),
     };
-    let key = shortcuts::get(action);
-    if key.is_none() { text.into() } else { format!("{text}  ({})", key.format()) }
+    let key = match b.key.map(shortcuts::get) {
+        None => "Ctrl+C".into(), // the clipboard's keys are not configurable
+        Some(k) if k.is_none() => return text.into(),
+        Some(k) => k.format(),
+    };
+    format!("{text}  ({key})")
 }
 
-fn round(dc: HDC, r: RECT, radius: i32, back: u32, border: u32) {
+pub(crate) fn round(dc: HDC, r: RECT, radius: i32, back: u32, border: u32) {
     let radius = if style().square() { 0 } else { radius };
     unsafe {
         let (pen, brush) = (CreatePen(PS_SOLID, 1, border), CreateSolidBrush(back));
@@ -142,7 +181,7 @@ fn round(dc: HDC, r: RECT, radius: i32, back: u32, border: u32) {
     }
 }
 
-fn text(dc: HDC, s: &str, mut r: RECT, colour: u32, font: HFONT) {
+pub(crate) fn text(dc: HDC, s: &str, mut r: RECT, colour: u32, font: HFONT) {
     unsafe {
         let old = SelectObject(dc, font as _);
         SetBkMode(dc, TRANSPARENT as _);
@@ -153,7 +192,7 @@ fn text(dc: HDC, s: &str, mut r: RECT, colour: u32, font: HFONT) {
 }
 
 /// A surface in the style's colours that lets the picture through a little; `f` draws on it in client coordinates.
-fn panel(dc: HDC, r: RECT, radius: i32, f: impl FnOnce(HDC)) {
+pub(crate) fn panel(dc: HDC, r: RECT, radius: i32, f: impl FnOnce(HDC)) {
     let (w, h) = (r.right - r.left, r.bottom - r.top);
     unsafe {
         let mem = CreateCompatibleDC(dc);
@@ -174,23 +213,23 @@ fn panel(dc: HDC, r: RECT, radius: i32, f: impl FnOnce(HDC)) {
 /// Draws the buttons over the painted picture, and the hint of the one under the mouse.
 pub(crate) fn draw(dc: HDC, cw: i32, ch: i32) {
     let b = BAR.get();
-    let Some((on, dpi, font)) = APP.with_borrow(|a| (b.shown && !a.files.is_empty()).then(|| (enabled(a.idx, a.files.len(), a.img.is_some()), a.dpi, a.font as HFONT))) else { return };
-    let Some(rects) = layout(cw, ch, dpi) else { return };
+    let Some((now, dpi, font)) = APP.with_borrow(|a| (b.shown && !a.files.is_empty()).then(|| (Now::of(a), a.dpi, a.font as HFONT))) else { return };
+    let Some((v, rects)) = placed(now, cw, ch, dpi) else { return };
     let (p, px) = (pal(), |v: i32| v * dpi / 96);
-    let bar = RECT { right: rects[2].right, ..rects[0] };
+    let bar = RECT { right: rects[rects.len() - 1].right, ..rects[0] };
     let icons = unsafe { CreateFontW(-px(18), 0, 0, 0, 400, 0, 0, 0, 1, 0, 0, 5, 0, wide(icon_face()).as_ptr()) };
     panel(dc, bar, px(16), |dc| {
-        for (i, r) in rects.into_iter().enumerate() {
-            if on[i] && b.hot == Some(i) {
-                let back = if b.pressed == Some(i) { p.active } else { p.hover };
+        for (it, &r) in v.iter().zip(&rects) {
+            if it.on && b.hot == Some(it.does) {
+                let back = if b.pressed == b.hot { p.active } else { p.hover };
                 round(dc, RECT { left: r.left + px(4), top: r.top + px(4), right: r.right - px(4), bottom: r.bottom - px(4) }, px(10), back, back);
             }
-            text(dc, BUTTONS[i].2, r, if on[i] { p.text } else { mix(p.bg, p.text, 0.3) }, icons);
+            text(dc, it.glyph, r, if it.on { p.text } else { mix(p.bg, p.text, 0.3) }, icons);
         }
     });
     unsafe { DeleteObject(icons as _) };
-    if let Some(i) = b.hot.filter(|&i| on[i]) {
-        let s = hint(i);
+    if let Some(i) = v.iter().position(|it| it.on && b.hot == Some(it.does)) {
+        let s = hint(&v[i]);
         let mut m = RECT::default();
         unsafe {
             let old = SelectObject(dc, font as _);
@@ -211,7 +250,7 @@ mod tests {
     #[test]
     fn the_buttons_sit_centred_at_the_bottom_and_grow_with_the_dpi() {
         for (dpi, side, margin) in [(96, 44, 16), (144, 66, 24), (192, 88, 32)] {
-            let r = layout(1280, 800, dpi).expect("room for the buttons");
+            let r = layout(1280, 800, dpi, 3).expect("room for the buttons");
             assert_eq!((r[0].left, r[2].right), ((1280 - side * 3) / 2, (1280 + side * 3) / 2));
             assert!(r.iter().all(|r| (r.right - r.left, r.bottom - r.top, r.bottom) == (side, side, 800 - margin)));
         }
@@ -219,14 +258,14 @@ mod tests {
 
     #[test]
     fn a_window_too_small_for_them_has_no_buttons() {
-        assert!(layout(120, 800, 96).is_none());
-        assert!(layout(1280, 80, 96).is_none());
-        assert!(layout(0, 0, 96).is_none()); // minimised
+        assert!(layout(120, 800, 96, 3).is_none());
+        assert!(layout(1280, 80, 96, 3).is_none());
+        assert!(layout(0, 0, 96, 3).is_none()); // minimised
     }
 
     #[test]
     fn a_click_finds_its_button_and_nothing_beside_them() {
-        let r = layout(1280, 800, 96).unwrap();
+        let r = layout(1280, 800, 96, 3).unwrap();
         for (i, b) in r.iter().enumerate() {
             assert_eq!(hit(&r, (b.left, b.top)), Some(i));
             assert_eq!(hit(&r, (b.right - 1, b.bottom - 1)), Some(i));
@@ -239,10 +278,22 @@ mod tests {
 
     #[test]
     fn a_button_with_nothing_to_do_is_greyed_out() {
-        assert_eq!(enabled(0, 1, true), [false, true, false]); // the only picture of its folder
-        assert_eq!(enabled(0, 3, true), [false, true, true]);
-        assert_eq!(enabled(1, 3, true), [true, true, true]);
-        assert_eq!(enabled(2, 3, true), [true, true, false]);
-        assert_eq!(enabled(1, 3, false), [true, false, true]); // a file that cannot be shown
+        let on = |idx, count, picture| buttons(Now { idx, count, picture, ..Now::default() }, false).iter().map(|b| b.on).collect::<Vec<_>>();
+        assert_eq!(on(0, 1, true), [false, true, false]); // the only picture of its folder
+        assert_eq!(on(0, 3, true), [false, true, true]);
+        assert_eq!(on(1, 3, true), [true, true, true]);
+        assert_eq!(on(2, 3, true), [true, true, false]);
+        assert_eq!(on(1, 3, false), [true, false, true]); // a file that cannot be shown
+    }
+
+    #[test]
+    fn pages_and_animations_bring_their_buttons_when_there_is_room() {
+        let n = Now { count: 1, picture: true, pages: 3, page: 2, playing: Some(true), ..Now::default() };
+        let (v, r) = placed(n, 1280, 800, 96).unwrap();
+        assert_eq!(v.len(), r.len());
+        assert!(v.iter().any(|b| b.does == KeyAction::Page(false) && b.on) && v.iter().any(|b| b.does == KeyAction::Page(true) && !b.on));
+        assert!(v.iter().any(|b| b.does == KeyAction::Play));
+        let (v, _) = placed(n, 170, 800, 96).unwrap();
+        assert_eq!(v.iter().map(|b| b.does).collect::<Vec<_>>(), [KeyAction::Prev, KeyAction::Rotate(true), KeyAction::Next]);
     }
 }
