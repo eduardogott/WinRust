@@ -1,6 +1,6 @@
 use crate::{
-    APP, DECODING, GEN, SCALE_GEN, TIMER_HQ, WM_IMG, WM_SCALED, start_decode,
-    buttons, cache, decode, frame, go, load, open, title, view, wide,
+    APP, SCALE_GEN, TIMER_HQ, WM_IMG, WM_SCALED,
+    anim, buttons, cache, decode, frame, keys::{KeyAction, key_action}, loading::{self, go, load, open}, title, view, wide,
 };
 use crate::render::{cancel_hq, paint, spawn_hq_scale, wanted_scale, wheel_zoom_factor, zoomed};
 use std::{
@@ -22,7 +22,7 @@ use windows_sys::Win32::{
 /// Moves the current file to the Recycle Bin (Explorer asks first) and shows the next picture.
 fn delete_current(hwnd: HWND) {
     // the previous picture stays on screen while the next one decodes: never delete what was not shown yet
-    let Some(p) = APP.with_borrow(|a| a.files.get(a.idx).filter(|_| a.note != "...").cloned()) else { return };
+    let Some(p) = APP.with_borrow(|a| a.files.get(a.idx).filter(|_| !a.loading()).cloned()) else { return };
     let mut from = wide(&p.to_string_lossy());
     from.push(0); // the list ends with a double NUL
     let mut op: SHFILEOPSTRUCTW = unsafe { std::mem::zeroed() };
@@ -46,6 +46,8 @@ pub(crate) fn run(hwnd: HWND, act: KeyAction) {
         KeyAction::First => go(hwnd, |_, _| 0),
         KeyAction::Last => go(hwnd, |_, n| n.saturating_sub(1)),
         KeyAction::Delete => delete_current(hwnd),
+        KeyAction::Play => anim::toggle(hwnd),
+        KeyAction::Page(forward) => loading::turn_page(hwnd, forward),
         KeyAction::ActualSize | KeyAction::Fit => {
             let one = act == KeyAction::ActualSize;
             cancel_hq(hwnd);
@@ -60,7 +62,9 @@ pub(crate) fn run(hwnd: HWND, act: KeyAction) {
             // R: a quarter turn right (Shift: left); the view fits again
             cancel_hq(hwnd);
             APP.with_borrow_mut(|a| {
-                if let Some(i) = a.img.as_ref() {
+                // while the next picture loads, the one before is still on the screen: nothing to turn yet
+                if let Some(i) = a.img.as_ref().filter(|_| !a.loading()) {
+                    a.turns = (a.turns + if cw { 1 } else { 3 }) & 3;
                     a.img = Some(Arc::new(decode::turned(i, cw)));
                     a.img_gen = a.img_gen.wrapping_add(1);
                     (a.zoom, a.off) = (None, (0.0, 0.0));
@@ -108,6 +112,7 @@ pub(crate) unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: 
             }
             WM_ERASEBKGND => 1,
             WM_SIZE => {
+                anim::set_hidden(hwnd, wp == SIZE_MINIMIZED as usize);
                 InvalidateRect(hwnd, null(), 0);
                 title(hwnd); // a fitted picture changes its zoom with the window
                 0
@@ -121,24 +126,12 @@ pub(crate) unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: 
                 0
             }
             WM_IMG => {
-                let (g, r) = *Box::from_raw(lp as *mut (u32, Result<decode::Img, String>));
-                DECODING.fetch_sub(1, Relaxed);
-                if g != GEN.load(Relaxed) {
-                    start_decode(hwnd); // skipped while the decoders were busy
-                } else {
-                    cancel_hq(hwnd);
-                    APP.with_borrow_mut(|a| match r {
-                        Ok(i) => {
-                            a.img_gen = a.img_gen.wrapping_add(1); // new pixels: the scaled copy is stale even at the same size (#510)
-                            a.small.clear();
-                            a.immediate_hq = true;
-                            (a.img, a.note) = (Some(Arc::new(i)), String::new())
-                        }
-                        Err(e) => (a.img, a.note) = (None, winrust_common::tf!("Не удалось открыть это изображение: {}", "Cannot open this picture: {}", ja: "この画像を開けません: {}", pt: "Não foi possível abrir esta imagem: {}", zh: "无法打开这张图片：{}", es: "No se puede abrir esta imagen: {}", de: "Dieses Bild kann nicht geöffnet werden: {}", fr: "Impossible d’ouvrir cette image : {}", tr: "Bu resim açılamadı: {}", tw: "無法開啟此圖片：{}", uk: "Не вдалося відкрити це зображення: {}", e)),
-                    });
-                    InvalidateRect(hwnd, null(), 0);
-                    title(hwnd);
-                }
+                loading::arrived(hwnd, *Box::from_raw(lp as *mut loading::Arrival));
+                0
+            }
+            anim::WM_SHOT => {
+                let (id, shot) = *Box::from_raw(lp as *mut (u32, Option<anim::Shot>));
+                anim::arrived(hwnd, id, shot);
                 0
             }
             WM_SCALED => {
@@ -160,7 +153,9 @@ pub(crate) unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: 
                 0
             }
             WM_TIMER => {
-                if wp == TIMER_HQ {
+                if wp == anim::TIMER {
+                    anim::tick(hwnd);
+                } else if wp == TIMER_HQ {
                     KillTimer(hwnd, TIMER_HQ);
                     let (cw, ch) = client();
                     let job = APP.with_borrow_mut(|a| {
@@ -238,8 +233,12 @@ pub(crate) unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: 
             }
             WM_KEYDOWN | WM_SYSKEYDOWN => {
                 use winrust_common::shortcuts::{current_mods, snapshot};
-                if let Some(act) = photo_key_action(&snapshot(), wp as u32, current_mods()) {
-                    run(hwnd, act);
+                let animated = APP.with_borrow(|a| a.player.is_some());
+                match key_action(&snapshot(), wp as u32, current_mods(), animated) {
+                    Some(KeyAction::Play) if lp & (1 << 30) != 0 => {} // held down
+                    Some(act) => run(hwnd, act),
+                    None if msg == WM_SYSKEYDOWN => return DefWindowProcW(hwnd, msg, wp, lp), // Alt+F4
+                    None => {}
                 }
                 0
             }
@@ -252,36 +251,3 @@ pub(crate) unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: 
         }
     }
 }
-
-
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(crate) enum KeyAction { Close, Next, Prev, First, Last, Delete, ActualSize, Fit, Rotate(bool) }
-
-/// Maps a key press in PhotoView to its action, keeping navigation alternatives free from other tools' shortcuts.
-pub(crate) fn photo_key_action(table: &winrust_common::shortcuts::Table, vk: u32, mods: u32) -> Option<KeyAction> {
-    use winrust_common::shortcuts::{ALL, Action, Tool};
-    let is = |a: Action| table[a as usize].matches(mods, vk);
-    if vk == VK_ESCAPE as u32 && mods == 0 {
-        return Some(KeyAction::Close);
-    }
-    if is(Action::PhotoNext) { return Some(KeyAction::Next); }
-    if is(Action::PhotoPrev) { return Some(KeyAction::Prev); }
-    if is(Action::PhotoFirst) { return Some(KeyAction::First); }
-    if is(Action::PhotoLast) { return Some(KeyAction::Last); }
-    if is(Action::PhotoDelete) { return Some(KeyAction::Delete); }
-    if is(Action::PhotoActualSize) { return Some(KeyAction::ActualSize); }
-    if is(Action::PhotoFit) { return Some(KeyAction::Fit); }
-    if is(Action::PhotoRotateCw) { return Some(KeyAction::Rotate(true)); }
-    if is(Action::PhotoRotateCcw) { return Some(KeyAction::Rotate(false)); }
-    let taken = |m: u32, k: u32| ALL.iter().any(|&a| a.tool() == Tool::PhotoView && table[a as usize].matches(m, k));
-    if mods == 0 {
-        return match vk as u16 {
-            VK_SPACE | VK_NEXT if !taken(0, vk) => Some(KeyAction::Next),
-            VK_BACK | VK_PRIOR if !taken(0, vk) => Some(KeyAction::Prev),
-            k if k == b'0' as u16 && !taken(0, vk) => Some(KeyAction::Fit),
-            _ => None,
-        };
-    }
-    None
-}
-

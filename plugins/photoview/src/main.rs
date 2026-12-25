@@ -1,32 +1,35 @@
 #![windows_subsystem = "windows"]
 // photoview [picture]   Fast picture viewer (WIC decoder, GDI window). The other pictures of the folder are one key away.
-// Left/Right, Space, Backspace, PgUp/PgDn: previous / next    Home/End: first / last    wheel: zoom    pub(crate) drag: pan
+// Left/Right, Space, Backspace, PgUp/PgDn: previous / next    Home/End: first / last    wheel: zoom    drag: pan
 // double click, F: fit <-> 100%    1: 100%    R / Shift+R: turn right / left    Del: to the Recycle Bin    Esc: close
+// Animations: Space or P pauses    Pages of a TIFF: Ctrl+PgUp / Ctrl+PgDn
 // Moving the mouse shows buttons for previous, rotate and next.
 // Files use Rust Explorer's natural filename key. Only the shown picture is decoded (no neighbour preloading).
 // Shown smaller than it is, the picture is scaled by WIC's high-quality filter, once per picture and size.
 mod album;
+mod anim;
 mod buttons;
 mod cache;
 mod decode;
 mod frame;
+mod keys;
+mod loading;
 mod render;
 mod wndproc;
 use std::{
     cell::RefCell,
     path::{Path, PathBuf},
     ptr::{null, null_mut},
-    sync::{Arc, atomic::{AtomicU32, Ordering::Relaxed}},
+    sync::{Arc, atomic::AtomicU32},
 };
 use windows_sys::Win32::{
     Foundation::*,
-    Graphics::Gdi::InvalidateRect,
     System::LibraryLoader::GetModuleHandleW,
     UI::WindowsAndMessaging::*,
 };
 
 pub const EXTS: [&str; 11] = winrust_common::assoc::PV_EXTS;
-pub(crate) const WM_IMG: u32 = WM_APP + 1; // lparam = Box<(u32, Result<Img, String>)>
+pub(crate) const WM_IMG: u32 = WM_APP + 1; // lparam = Box<loading::Arrival>
 pub(crate) const WM_SCALED: u32 = WM_APP + 2; // lparam = Box<(u32, cache::ScaleKey, Vec<u8>)>
 pub(crate) const TIMER_HQ: usize = 1;
 pub(crate) const HQ_DELAY_MS: u32 = 80;
@@ -54,6 +57,10 @@ pub(crate) struct App {
     pub(crate) immediate_hq: bool, // refine right away on open/fit/rotate instead of waiting for zoom/pan settle
     pub(crate) scratch: Vec<u8>,   // reused buffer for cropped DIB blits and fast downsampled previews
     pub(crate) last_title: String,
+    pub(crate) turns: u8, // quarter turns clockwise the user gave the picture
+    pub(crate) page: u32, // of a TIFF
+    pub(crate) pages: u32,
+    pub(crate) player: Option<anim::Player>,
 }
 thread_local! { pub(crate) static APP: RefCell<App> = RefCell::new(App::default()) }
 
@@ -61,63 +68,11 @@ pub(crate) fn wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain([0]).collect()
 }
 
-pub(crate) fn is_pic(p: &Path) -> bool {
-    p.extension().and_then(|e| e.to_str()).is_some_and(|e| EXTS.contains(&e.to_ascii_lowercase().as_str()))
-}
-
-pub(crate) fn open(hwnd: HWND, path: &Path) {
-    let Some(dir) = path.parent() else { return };
-    let mut files = album::sorted(std::fs::read_dir(dir).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| is_pic(p)));
-    let idx = album::index_of(&files, path.as_os_str()).unwrap_or_else(|| {
-        files.insert(0, path.to_path_buf());
-        0
-    });
-    APP.with_borrow_mut(|a| (a.files, a.idx) = (files, idx));
-    load(hwnd);
-}
-
-pub(crate) fn load(hwnd: HWND) {
-    render::cancel_hq(hwnd);
-    let found = APP.with_borrow_mut(|a| {
-        (a.zoom, a.off) = (None, (0.0, 0.0));
-        a.small.clear();
-        a.immediate_hq = true;
-        a.note = "...".into();
-        a.files.get(a.idx).is_some()
-    });
-    GEN.fetch_add(1, Relaxed); // also drops a decode still running for a picture that is gone
-    if found {
-        start_decode(hwnd);
-    }
-    // also with no picture left (the last one was deleted): the window and its title must not keep showing it
-    unsafe { InvalidateRect(hwnd, null(), 0) };
-    title(hwnd);
-}
-
-/// Decodes the current picture. At most two at once, so holding an arrow key cannot pile up gigabytes.
-pub(crate) fn start_decode(hwnd: HWND) {
-    if DECODING.load(Relaxed) >= 2 {
-        return; // the one that finishes next starts the newest
-    }
-    let Some(path) = APP.with_borrow(|a| a.files.get(a.idx).cloned()) else { return };
-    DECODING.fetch_add(1, Relaxed);
-    let g = GEN.load(Relaxed);
-    let h = hwnd as isize;
-    std::thread::spawn(move || {
-        decode::com_init();
-        let r = decode::decode(&path.to_string_lossy(), BG).map_err(|e| e.message());
-        unsafe { PostMessageW(h as HWND, WM_IMG, 0, Box::into_raw(Box::new((g, r))) as isize) };
-    });
-}
-
-pub(crate) fn go(hwnd: HWND, to: impl FnOnce(usize, usize) -> usize) {
-    let moved = APP.with_borrow_mut(|a| {
-        let n = to(a.idx, a.files.len());
-        (!a.files.is_empty() && n != a.idx).then(|| a.idx = n).is_some()
-    });
-    if moved {
-        load(hwnd);
-    }
+/// The part of the window the picture is fitted into.
+pub(crate) fn stage(hwnd: HWND, _a: &App) -> (i32, i32) {
+    let mut rc: RECT = unsafe { std::mem::zeroed() };
+    unsafe { GetClientRect(hwnd, &mut rc) };
+    (rc.right, rc.bottom)
 }
 
 /// (scale, x, y) of the picture inside a client area of cw x ch.
@@ -129,15 +84,15 @@ pub(crate) fn view(a: &App, cw: f64, ch: f64) -> Option<(f64, f64, f64)> {
 
 /// File, place in the folder, size and the zoom it is shown at.
 pub(crate) fn title(hwnd: HWND) {
-    let mut rc: RECT = unsafe { std::mem::zeroed() };
-    unsafe { GetClientRect(hwnd, &mut rc) };
     let update = APP.with_borrow_mut(|a| {
+        let (cw, ch) = stage(hwnd, a);
         let t = match (a.files.get(a.idx), &a.img) {
             (Some(p), img) => {
                 let name = p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
                 let size = img.as_ref().map_or(String::new(), |i| format!("  {}x{}", i.w, i.h));
-                let zoom = view(a, rc.right as f64, rc.bottom as f64).map_or(String::new(), |(z, _, _)| format!("  {} %", (z * 100.0).round()));
-                format!("{name}  ({}/{}){size}{zoom}  - {}", a.idx + 1, a.files.len(), winrust_common::t!("Просмотр фото", "Photo viewer", ja: "フォト ビューアー", pt: "Visualizador de fotos", zh: "图片查看器", es: "Visor de fotos", de: "Fotoanzeige", fr: "Visionneuse de photos", tr: "Fotoğraf görüntüleyici", tw: "相片檢視器", uk: "Перегляд фото"))
+                let zoom = view(a, cw as f64, ch as f64).map_or(String::new(), |(z, _, _)| format!("  {} %", (z * 100.0).round()));
+                let page = if a.pages > 1 { format!("  {}", winrust_common::tf!("страница {} из {}", "page {} of {}", ja: "{} / {} ページ", pt: "página {} de {}", zh: "第 {} 页，共 {} 页", es: "página {} de {}", de: "Seite {} von {}", fr: "page {} sur {}", tr: "sayfa {} / {}", tw: "第 {} 頁，共 {} 頁", ko: "{} / {} 페이지", uk: "сторінка {} із {}", a.page + 1, a.pages)) } else { String::new() };
+                format!("{name}  ({}/{}){page}{size}{zoom}  - {}", a.idx + 1, a.files.len(), winrust_common::t!("Просмотр фото", "Photo viewer", ja: "フォト ビューアー", pt: "Visualizador de fotos", zh: "图片查看器", es: "Visor de fotos", de: "Fotoanzeige", fr: "Visionneuse de photos", tr: "Fotoğraf görüntüleyici", tw: "相片檢視器", uk: "Перегляд фото"))
             }
             _ => winrust_common::t!("Просмотр фото", "Photo viewer", ja: "フォト ビューアー", pt: "Visualizador de fotos", zh: "图片查看器", es: "Visor de fotos", de: "Fotoanzeige", fr: "Visionneuse de photos", tr: "Fotoğraf görüntüleyici", tw: "相片檢視器", uk: "Перегляд фото").into(),
         };
@@ -168,7 +123,7 @@ fn main() {
         frame::apply(hwnd);
         ShowWindow(hwnd, SW_SHOW);
         if let Some(p) = std::env::args_os().nth(1) {
-            open(hwnd, Path::new(&p));
+            loading::open(hwnd, Path::new(&p));
         }
         let mut m: MSG = std::mem::zeroed();
         while winrust_common::msg::next(&mut m) {
@@ -181,7 +136,7 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
-    use crate::{render::*, wndproc::*};
+    use crate::{keys::*, render::*};
     use std::ptr::null_mut;
     use windows_sys::Win32::{Graphics::Gdi::*, UI::Input::KeyboardAndMouse::*};
     use winrust_common::shortcuts::{defaults, Action, Shortcut};
@@ -197,7 +152,7 @@ mod tests {
         // as delete_current leaves it after the last file has gone
         crate::APP.with_borrow_mut(|a| a.last_title = old.into());
         let running = crate::GEN.load(Relaxed);
-        crate::load(hwnd);
+        crate::loading::load(hwnd);
         let mut text = [0u16; 128];
         let n = unsafe { GetWindowTextW(hwnd, text.as_mut_ptr(), text.len() as i32) } as usize;
         unsafe { DestroyWindow(hwnd) };
@@ -232,6 +187,17 @@ mod tests {
         t[Action::PhotoDelete as usize] = Shortcut::new(0, VK_BACK as u32);
         assert_eq!(photo_key_action(&t, VK_SPACE as u32, 0), Some(KeyAction::Fit));
         assert_eq!(photo_key_action(&t, VK_BACK as u32, 0), Some(KeyAction::Delete));
+    }
+
+    #[test]
+    fn space_pauses_an_animation_unless_it_has_another_job() {
+        let mut t = defaults();
+        assert_eq!(key_action(&t, VK_SPACE as u32, 0, true), Some(KeyAction::Play));
+        assert_eq!(key_action(&t, VK_SPACE as u32, 0, false), Some(KeyAction::Next));
+        assert_eq!(key_action(&t, b'P' as u32, 0, true), Some(KeyAction::Play));
+        assert_eq!(key_action(&t, VK_NEXT as u32, winrust_common::shortcuts::MOD_CONTROL, false), Some(KeyAction::Page(true)));
+        t[Action::PhotoNext as usize] = Shortcut::new(0, VK_SPACE as u32);
+        assert_eq!(key_action(&t, VK_SPACE as u32, 0, true), Some(KeyAction::Next));
     }
 
     #[test]
