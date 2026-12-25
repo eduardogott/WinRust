@@ -148,7 +148,10 @@ pub(crate) fn done(hwnd: HWND, job: usize, m: Msg) {
         match m {
             Msg::Found { sets, skipped, stopped } if job == a.dups.job => {
                 (a.dups.sets, a.dups.phase, a.dups.said) = (sets, Phase::Found, draw::skipped(&skipped, stopped));
-                a.dups.relist();
+                // what was deleted on the map since is gone, or has another path in the Recycle Bin
+                let old = |c: &Copy| a.tree.as_ref().is_none_or(|t| path_of(&t.recs, c.id, a.drive).0 != c.path);
+                let gone: HashSet<u32> = a.dups.sets.iter().flat_map(|s| &s.group.copies).filter(|c| old(c)).map(|c| c.id).collect();
+                a.dups.forget(&gone);
                 (a.row, a.top) = if a.view == View::Dups { (0, 0) } else { (a.row, a.top) };
                 None
             }

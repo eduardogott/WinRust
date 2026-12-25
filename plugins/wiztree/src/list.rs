@@ -5,7 +5,7 @@ use windows_sys::Win32::{Foundation::RECT, Graphics::Gdi::*};
 use winrust_common::{mft::{ROOT, human, path_of}, shortcuts::{Action, Shortcut, get}, style::pal, t, tf};
 
 /// The views with a tab.
-pub(crate) const TABS: [View; 3] = [View::Map, View::Types, View::Dups];
+pub(crate) const TABS: [View; 4] = [View::Map, View::Types, View::Dups, View::Grew];
 
 impl App {
     /// The tab of the view on screen.
@@ -30,6 +30,7 @@ impl App {
             View::Types => self.tree.as_ref().map_or(0, |t| t.types.len()),
             View::Files => self.chosen().map_or(0, |t| t.files.len()),
             View::Dups => if dups::busy(self) { 0 } else { self.dups.lines.len() }, // only the progress is on screen
+            View::Grew => self.grew.rows.len(),
         }
     }
 
@@ -37,7 +38,7 @@ impl App {
     /// buttons of a view another one.
     pub(crate) fn grid(&self, h: i32) -> (i32, i32, usize) {
         let (row, (top, bot)) = ((26.0 * self.k()) as i32, self.bars());
-        let first = top + if self.view == View::Dups { 2 * row } else { row };
+        let first = top + if matches!(self.view, View::Dups | View::Grew) { 2 * row } else { row };
         (first, row, ((h - first - bot) / row.max(1)).max(1) as usize)
     }
 
@@ -66,6 +67,7 @@ impl App {
             let Some(ext) = self.tree.as_ref().and_then(|t| t.types.get(self.row)).map(|t| t.ext.clone()) else { return };
             (self.ext, self.back_to) = (ext, (self.row, self.top));
         }
+        if let (View::Grew, Some(t)) = (view, &self.tree) { self.grew.renew(t); }
         let back = view == View::Types && self.view == View::Files;
         (self.row, self.top) = if back { self.back_to } else { (0, 0) };
         (self.view, self.hot) = (view, None);

@@ -190,6 +190,7 @@ actions! {
     DiskDelete, "wiztree.delete", WizTree, false, (0, 0x2E), ("Удалить в корзину", "Delete to the Recycle Bin", "ごみ箱に移動", "Excluir para a Lixeira", "删除到回收站", "刪除並移至資源回收筒", "Видалити до кошика", "Enviar a la Papelera de reciclaje");
     DiskTypes, "wiztree.types", WizTree, false, (0, 0x54), ("Карта / типы файлов", "Map / file types", "マップ / ファイルの種類", "Mapa / tipos de arquivo", "地图 / 文件类型", "地圖／檔案類型", "Карта / типи файлів", "Mapa / tipos de archivo");
     DiskDups, "wiztree.duplicates", WizTree, false, (0, 0x44), ("Карта / дубликаты", "Map / duplicates", "マップ / 重複ファイル", "Mapa / duplicados", "地图 / 重复文件", "地圖／重複檔案", "Карта / дублікати", "Mapa / duplicados");
+    DiskGrew, "wiztree.growth", WizTree, false, (0, 0x47), ("Карта / что выросло", "Map / what grew", "マップ / 増えたフォルダー", "Mapa / o que cresceu", "地图 / 增长", "地圖／變大的資料夾", "Карта / що виросло", "Mapa / qué creció");
 }
 
 pub type Table = [Shortcut; ALL.len()];

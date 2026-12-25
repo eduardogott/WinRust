@@ -67,6 +67,8 @@ pub(crate) unsafe fn down(hwnd: HWND, vk: u32) -> bool {
         flip(hwnd, View::Types);
     } else if is(Action::DiskDups) {
         flip(hwnd, View::Dups);
+    } else if is(Action::DiskGrew) {
+        flip(hwnd, View::Grew);
     } else if view == View::Dups && mods == 0 && matches!(vk as u16, VK_SPACE | VK_LEFT | VK_RIGHT) {
         let h = client(hwnd).bottom;
         APP.with_borrow_mut(|a| if vk == VK_SPACE as u32 { dups::tick(a) } else { dups::fold(a, vk == VK_RIGHT as u32, h) });

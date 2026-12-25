@@ -1,4 +1,4 @@
-use crate::{dups, toolbar::Cmd, types::{self, Type, ext_of}};
+use crate::{dups, grew, toolbar::Cmd, types::{self, Type, ext_of}};
 use std::{cell::RefCell, collections::HashMap};
 use windows_sys::Win32::Foundation::{LPARAM, RECT};
 use winrust_common::mft::*;
@@ -79,7 +79,7 @@ pub(crate) fn other(count: usize) -> String {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
-pub(crate) enum View { #[default] Map, Types, Files, Dups }
+pub(crate) enum View { #[default] Map, Types, Files, Dups, Grew }
 
 #[derive(Default)]
 pub(crate) struct App {
@@ -106,6 +106,7 @@ pub(crate) struct App {
     pub(crate) buttons: Vec<(RECT, Cmd)>, // of the view, where they were painted
     pub(crate) over: Option<usize>, // the button under the pointer
     pub(crate) dups: dups::State,
+    pub(crate) grew: grew::State,
 }
 impl App {
     pub(crate) fn navigate(&mut self, dir: u32, offset: usize) {
@@ -122,7 +123,7 @@ impl App {
     pub(crate) fn back(&mut self) {
         match self.view {
             View::Files => return self.show(View::Types),
-            View::Types | View::Dups => return self.show(View::Map),
+            View::Types | View::Dups | View::Grew => return self.show(View::Map),
             View::Map => {}
         }
         if let Some((dir, offset)) = self.history.pop() {
@@ -137,6 +138,7 @@ impl App {
             View::Types => None,
             View::Files => self.chosen()?.files.get(self.row).copied(),
             View::Dups => self.dups.copy(self.row).map(|c| c.id),
+            View::Grew => self.grew.rows.get(self.row)?.id.filter(|&id| id != ROOT),
         }
     }
 
@@ -145,6 +147,8 @@ impl App {
         let Some(t) = &self.tree else { return };
         let fits = |&(dir, offset): &(u32, usize)| (dir == ROOT || t.recs.contains_key(&dir)) && (offset == 0 || offset < t.shown(dir).len());
         self.history.retain(fits);
+        self.grew.stale = true;
+        if self.view == View::Grew { self.grew.renew(t); }
         let (dir, offset) = if fits(&(self.cur, self.offset)) { (self.cur, self.offset) } else { self.history.pop().unwrap_or((ROOT, 0)) };
         self.navigate(dir, offset);
         if self.view == View::Files && self.rows() == 0 { self.show(View::Types); }

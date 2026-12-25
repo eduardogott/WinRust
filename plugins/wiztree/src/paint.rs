@@ -1,5 +1,5 @@
-//! Draws the window: the path and the two tabs above, the map or a list, the hint line below.
-use crate::{dups, layout::{APP, App, OTHER, View, color, other, page, rgb, squarify}, list::{self, TABS}, texts::{footer_hint, footer_text}, wide};
+//! Draws the window: the path and the tabs above, the map or a list, the hint line below.
+use crate::{dups, grew, layout::{APP, App, OTHER, View, color, other, page, rgb, squarify}, list::{self, TABS}, texts::{footer_hint, footer_text}, wide};
 use windows_sys::Win32::{Foundation::*, Graphics::Gdi::*, UI::WindowsAndMessaging::GetClientRect};
 use winrust_common::{backbuf::BackBuffer, mft::{human, path_of}, shortcuts::{Action, get}, style::pal, t};
 
@@ -91,12 +91,14 @@ pub(crate) unsafe fn draw(a: &mut App, mem: HDC, screen: HDC, rc: RECT) {
         (None, _) => (format!("{}:", a.drive), a.status.clone()),
         (_, View::Map) => map(a, &c),
         (_, View::Dups) => dups::draw::draw(a, &c),
+        (_, View::Grew) => grew::draw::draw(a, &c),
         _ => list::draw(a, &c),
     };
     let tabs = a.tabs(c.w);
     c.text(&head, RECT { left: (12.0 * k) as i32, top: 0, right: tabs[0].left - (8.0 * k) as i32, bottom: top }, pal().accent, ONE);
     for (n, (r, name)) in tabs.iter().zip([t!("Карта", "Map", ja: "マップ", pt: "Mapa", zh: "地图", es: "Mapa", de: "Karte", fr: "Carte", tr: "Harita", tw: "地圖", ko: "지도", uk: "Карта"),
-        t!("Типы файлов", "File types", ja: "ファイルの種類", pt: "Tipos de arquivo", zh: "文件类型", es: "Tipos de archivo", de: "Dateitypen", fr: "Types de fichiers", tr: "Dosya türleri", tw: "檔案類型", ko: "파일 형식", uk: "Типи файлів"), t!("Дубликаты", "Duplicates", ja: "重複", pt: "Duplicados", zh: "重复文件", es: "Duplicados", de: "Duplikate", fr: "Doublons", tr: "Yinelenenler", tw: "重複檔案", uk: "Дублікати")]).enumerate() {
+        t!("Типы файлов", "File types", ja: "ファイルの種類", pt: "Tipos de arquivo", zh: "文件类型", es: "Tipos de archivo", de: "Dateitypen", fr: "Types de fichiers", tr: "Dosya türleri", tw: "檔案類型", ko: "파일 형식", uk: "Типи файлів"), t!("Дубликаты", "Duplicates", ja: "重複", pt: "Duplicados", zh: "重复文件", es: "Duplicados", de: "Duplikate", fr: "Doublons", tr: "Yinelenenler", tw: "重複檔案", uk: "Дублікати"),
+        t!("Рост", "Growth", ja: "増加", pt: "Crescimento", zh: "增长", es: "Crecimiento", de: "Wachstum", fr: "Évolution", tr: "Büyüme", tw: "變化", uk: "Зростання")]).enumerate() {
         let on = TABS[n] == a.tab();
         if on { c.fill(r, pal().active); }
         c.text(name, *r, if on { pal().text } else { pal().dim }, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
@@ -142,7 +144,7 @@ fn map(a: &mut App, c: &Canvas) -> (String, String) {
         else { format!("{}    {}", path_of(&t.recs, *id, a.drive).0, human(t.tot[id])) }
     });
     let foot = footer_text(&a.status, hover, || {
-        footer_hint(get(Action::DiskUp), get(Action::DiskNextDrive), get(Action::DiskRefresh), get(Action::DiskDelete), get(Action::DiskTypes), get(Action::DiskDups))
+        footer_hint(get(Action::DiskUp), get(Action::DiskNextDrive), get(Action::DiskRefresh), get(Action::DiskDelete), get(Action::DiskTypes), get(Action::DiskDups), get(Action::DiskGrew))
     });
     (head, foot)
 }

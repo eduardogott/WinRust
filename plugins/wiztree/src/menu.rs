@@ -7,13 +7,13 @@ use windows_sys::Win32::{
     System::{DataExchange::*, LibraryLoader::{GetProcAddress, LoadLibraryW}, Memory::*},
     UI::WindowsAndMessaging::*,
 };
-use winrust_common::{launch, mft::path_of, shortcuts::{Action, get}, t};
+use winrust_common::{launch, mft::{ROOT, path_of}, shortcuts::{Action, get}, t};
 
 fn target_path() -> Option<String> {
     APP.with_borrow(|a| Some(path_of(&a.tree.as_ref()?.recs, a.target()?, a.drive).0))
 }
 
-/// A click or Enter: goes into a folder or a file type, shows a file in its folder. With Ctrl a folder is shown in its folder too.
+/// A click or Enter: goes into a folder (of the growth list: on the map) or a file type, shows a file in its folder. With Ctrl a folder is shown in its folder too.
 pub(crate) fn activate(hwnd: HWND, ctrl: bool) {
     if APP.with_borrow(|a| a.view == View::Dups) {
         if let Some(p) = dups::activate(hwnd) { winrust_common::reveal(&p); }
@@ -23,6 +23,14 @@ pub(crate) fn activate(hwnd: HWND, ctrl: bool) {
     let act = APP.with_borrow_mut(|a| {
         if a.view == View::Types {
             a.show(View::Files);
+            return None;
+        }
+        if a.view == View::Grew {
+            let id = a.grew.rows.get(a.row)?.id?; // what is gone is nowhere to go to
+            if ctrl && id != ROOT { return Some(path_of(&a.tree.as_ref()?.recs, id, a.drive).0); }
+            a.show(View::Map);
+            a.history.push((a.cur, a.offset));
+            a.navigate(id, 0);
             return None;
         }
         if let (View::Files, Some(id)) = (a.view, a.target()) { return Some(path_of(&a.tree.as_ref()?.recs, id, a.drive).0); }

@@ -46,6 +46,7 @@ WinRust programs write down some of what you do, to put frequent things first, r
 | System load and the busiest program once a minute, for 7 days | rtaskmgr | `%APPDATA%\rtaskmgr\history.csv` |
 | The last 1000 notifications of WinRust programs | wintools | `%LOCALAPPDATA%\WinRust\notifications.tsv` |
 | Notepad's open tabs, with text that was never saved | wintools | `%LOCALAPPDATA%\WinRust\notepad-session` |
+| Names and sizes of the folders of 10 MB and more, once a day when you scan a drive, for 5 weeks | wiztree | `%LOCALAPPDATA%\WinRust\disk\sizes-*.tsv` |
 | Registry keys as they were before a delete in the registry editor | wintools | `%LOCALAPPDATA%\WinRust\regedit-backups` |
 | What mods save (encrypted for mods that may read the clipboard or searches) and their logs. Removing a mod deletes both | rs-launcher | `%APPDATA%\WinRust\mods\data`, `%APPDATA%\WinRust\mods\logs` |
 | Crash reports | all programs | `%LOCALAPPDATA%\WinRust\*-crash.log`, `%APPDATA%\rtaskmgr\crash.log` |

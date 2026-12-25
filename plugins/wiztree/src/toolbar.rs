@@ -1,10 +1,10 @@
 //! What a view can do besides its rows: as buttons above the list, and the same commands in its context menu.
-use crate::{dups, layout::{APP, App, View}, mouse::client, paint::Canvas, wide};
+use crate::{dups, grew, layout::{APP, App, View}, mouse::client, paint::Canvas, wide};
 use windows_sys::Win32::{Foundation::*, Graphics::Gdi::{ClientToScreen, DT_CENTER, DT_NOPREFIX, DT_SINGLELINE, DT_VCENTER}, UI::WindowsAndMessaging::*};
 use winrust_common::style::pal;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(crate) enum Cmd { Find, Stop, LeastMenu, Least(u64), KeepNewest, KeepOldest, KeepHere, Clear, Delete, OpenAll, CloseAll, Again }
+pub(crate) enum Cmd { Find, Stop, LeastMenu, Least(u64), KeepNewest, KeepOldest, KeepHere, Clear, Delete, OpenAll, CloseAll, Again, BaseMenu, Base(u64), Forget }
 
 /// A line of a context menu. `on`: with a check mark.
 pub(crate) struct Item { pub(crate) cmd: Cmd, pub(crate) text: String, pub(crate) key: String, pub(crate) on: bool }
@@ -68,12 +68,14 @@ fn choose(hwnd: HWND, cmd: Cmd, items: Vec<Item>) {
 
 /// What the context menu of the view has besides the lines for one file.
 pub(crate) fn menu(a: &App) -> Vec<Item> {
-    match a.view { View::Dups => dups::menu(a), _ => vec![] }
+    match a.view { View::Dups => dups::menu(a), View::Grew => grew::menu(a), _ => vec![] }
 }
 
 pub(crate) fn run(hwnd: HWND, cmd: Cmd) {
     match cmd {
         Cmd::LeastMenu => choose(hwnd, cmd, dups::sizes(&APP.with_borrow(|a| a.dups.least))),
+        Cmd::BaseMenu => choose(hwnd, cmd, APP.with_borrow(grew::bases)),
+        Cmd::Base(_) | Cmd::Forget => grew::run(hwnd, cmd),
         _ => dups::run(hwnd, cmd),
     }
     unsafe { windows_sys::Win32::Graphics::Gdi::InvalidateRect(hwnd, &client(hwnd), 0) };
