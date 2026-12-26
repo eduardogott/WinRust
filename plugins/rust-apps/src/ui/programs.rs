@@ -54,9 +54,9 @@ pub fn status(h: HWND) {
     }
     let shown = send(item(h, LIST), LVM_GETITEMCOUNT, 0, 0);
     let s = if LOADING.get() {
-        t!("Читаем список программ…", "Reading the list of programs…", pt: "Lendo a lista de programas…", es: "Leyendo la lista de programas…", de: "Programmliste wird gelesen…", fr: "Lecture de la liste des programmes…", tw: "正在讀取程式清單…", uk: "Читаємо список програм…").to_string()
+        t!("Читаем список программ…", "Reading the list of programs…", ja: "プログラムの一覧を読み込んでいます…", pt: "Lendo a lista de programas…", zh: "正在读取程序列表…", es: "Leyendo la lista de programas…", de: "Programmliste wird gelesen…", fr: "Lecture de la liste des programmes…", tr: "Program listesi okunuyor…", tw: "正在讀取程式清單…", ko: "프로그램 목록을 읽는 중…", uk: "Читаємо список програм…").to_string()
     } else {
-        tf!("Программ: {shown}", "Programs: {shown}", pt: "Programas: {shown}", es: "Programas: {shown}", de: "Programme: {shown}", fr: "Programmes : {shown}", tw: "程式數：{shown}", uk: "Програм: {shown}")
+        tf!("Программ: {shown}", "Programs: {shown}", ja: "プログラム: {shown}", pt: "Programas: {shown}", zh: "程序：{shown}", es: "Programas: {shown}", de: "Programme: {shown}", fr: "Programmes : {shown}", tr: "Programlar: {shown}", tw: "程式數：{shown}", ko: "프로그램: {shown}", uk: "Програм: {shown}")
     };
     set_text(item(h, STATUS), &s);
 }

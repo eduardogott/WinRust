@@ -2,7 +2,9 @@
 //! says in numbers what that is and asks.
 #![allow(unsafe_op_in_unsafe_fn)]
 
-use super::{plan::{self, Act, Item, Preset, State}, scan, texts};
+mod columns;
+
+use super::{order::Order, plan::{self, Act, Item, Preset, State}, scan, texts};
 use crate::*;
 use crate::form::{self, Form, Look, Page};
 use crate::jobs::{Sync, has_bin};
@@ -33,6 +35,7 @@ struct View {
     right: PathBuf,
     items: RefCell<Vec<Item>>,
     shown: RefCell<Vec<usize>>,
+    order: Cell<Order>,
     shared: RefCell<Shared>,
     round: Cell<u64>,
     busy: Cell<bool>,
@@ -74,7 +77,12 @@ impl View {
     }
 
     fn show(&self) {
-        *self.shown.borrow_mut() = self.items.borrow().iter().enumerate().filter(|(_, i)| self.same.get() || i.state != State::Same).map(|(n, _)| n).collect();
+        {
+            let items = self.items.borrow();
+            let mut shown: Vec<usize> = items.iter().enumerate().filter(|(_, i)| self.same.get() || i.state != State::Same).map(|(n, _)| n).collect();
+            self.order.get().sort(&mut shown, &items);
+            *self.shown.borrow_mut() = shown;
+        }
         let n = self.shown.borrow().len();
         let list = self.control(LIST);
         unsafe {
@@ -144,26 +152,6 @@ impl View {
         true
     }
 
-    fn cell(&self, it: &mut LVITEMW) {
-        if it.mask & LVIF_TEXT == 0 || it.cchTextMax < 1 { return; }
-        let items = self.items.borrow();
-        let Some(i) = self.shown.borrow().get(it.iItem as usize).and_then(|&n| items.get(n)) else { return };
-        let of = |m: Option<plan::Meta>| match m {
-            Some(m) if m.dir => "📁".to_string(),
-            Some(m) => format!("{}  {}", size_text(m.size), date_text(m.time)),
-            None => "—".into(),
-        };
-        let text = match it.iSubItem {
-            0 => i.rel.to_string_lossy().into_owned(),
-            1 => of(i.left),
-            2 => texts::act(i.act).into(),
-            3 => of(i.right),
-            _ => texts::state(i.state).into(),
-        };
-        let wide: Vec<u16> = text.encode_utf16().take(it.cchTextMax as usize - 1).chain([0]).collect();
-        unsafe { ptr::copy_nonoverlapping(wide.as_ptr(), it.pszText, wide.len()) };
-    }
-
     fn key(&self, vk: u16) -> bool {
         let ctrl = unsafe { GetKeyState(0x11) } < 0;
         match vk {
@@ -207,12 +195,9 @@ impl Page for View {
         row(sc(54), &texts::presets().map(|(k, t)| ([MIRROR_R, MIRROR_L, BOTH, NONE][k], t)), pad, w - pad);
         let list = RECT { left: pad, top: sc(92), right: w - pad, bottom: h - sc(128) };
         let inner = list.right - list.left - unsafe { GetSystemMetrics(SM_CXVSCROLL) } - sc(4);
-        let (side, act, state) = (inner * 19 / 100, inner * 9 / 100, inner * 16 / 100);
-        let c = f.list(list, LIST, &[inner - side * 2 - act - state, side, act, side, state]);
-        unsafe {
-            let style = GetWindowLongW(c, GWL_STYLE) as u32;
-            SetWindowLongW(c, GWL_STYLE, (style & !LVS_SINGLESEL) as i32);
-        }
+        let (side, act, state) = (inner * 19 / 100, inner * 11 / 100, inner * 16 / 100);
+        let c = f.table(list, LIST, &[inner - side * 2 - act - state, side, act, side, state]);
+        unsafe { columns::setup(self, c) };
         f.label(line(h - sc(122), sc(20), pad, w - pad), "", STATUS);
         row(h - sc(96), &texts::actions().map(|(k, t)| ([TO_R, TO_L, DEL, SKIP][k], t)), pad, w - pad);
         row(h - sc(46), &texts::bottom().map(|(k, t)| ([SAME, BYTES, form::OK, form::CANCEL][k], t)), pad, w - pad);
@@ -231,7 +216,7 @@ impl Page for View {
             TO_L => self.choose(|_| Act::CopyLeft),
             DEL => self.choose(plan::delete),
             SKIP => self.choose(|_| Act::Nothing),
-            SAME => { self.same.set(!self.same.get()); self.show(); }
+            SAME => { self.same.set(!self.same.get()); self.reorder(); }
             BYTES => { self.bytes.set(!self.bytes.get()); self.scan(); }
             form::OK => if self.confirm() { f.close(form::OK) },
             _ => return,
@@ -275,6 +260,7 @@ impl Page for View {
                 if n.idFrom != LIST { return None; }
                 match n.code {
                     LVN_GETDISPINFOW => { self.cell(&mut (*(lp as *mut NMLVDISPINFOW)).item); Some(0) }
+                    LVN_COLUMNCLICK => { self.sort_by((*(lp as *const NMLISTVIEW)).iSubItem as usize); Some(0) }
                     LVN_KEYDOWN => self.key((*(lp as *const NMLVKEYDOWN)).wVKey).then_some(1),
                     _ => None,
                 }
@@ -288,7 +274,7 @@ impl Page for View {
 pub(super) fn run(h: HWND, left: PathBuf, right: PathBuf) -> Option<Sync> {
     let shared = Shared { stop: Arc::default(), seen: Arc::default(), found: Arc::default() };
     let view = View {
-        left, right, items: RefCell::default(), shown: RefCell::default(), shared: RefCell::new(shared), round: Cell::new(0), busy: Cell::new(false),
+        left, right, items: RefCell::default(), shown: RefCell::default(), order: Cell::default(), shared: RefCell::new(shared), round: Cell::new(0), busy: Cell::new(false),
         same: Cell::new(false), bytes: Cell::new(false), win: Cell::new(ptr::null_mut()), agreed: RefCell::default(),
     };
     let closed = form::run(h, texts::label().trim_end_matches('…'), 900, 600, &view);

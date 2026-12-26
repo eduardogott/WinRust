@@ -46,8 +46,8 @@ impl Item {
     pub fn text(&self) -> String {
         let s = match self.kind {
             Kind::Value => format!("{} → {}", self.path, self.value),
-            Kind::Service => tf!("Служба: {}", "Service: {}", pt: "Serviço: {}", es: "Servicio: {}", de: "Dienst: {}", fr: "Service : {}", tw: "服務：{}", uk: "Служба: {}", self.path.rsplit('\\').next().unwrap_or("")),
-            Kind::Task => tf!("Задание планировщика: {}", "Scheduled task: {}", pt: "Tarefa agendada: {}", es: "Tarea programada: {}", de: "Geplante Aufgabe: {}", fr: "Tâche planifiée : {}", tw: "排定的工作：{}", uk: "Завдання планувальника: {}", self.path),
+            Kind::Service => tf!("Служба: {}", "Service: {}", ja: "サービス: {}", pt: "Serviço: {}", zh: "服务：{}", es: "Servicio: {}", de: "Dienst: {}", fr: "Service : {}", tr: "Hizmet: {}", tw: "服務：{}", ko: "서비스: {}", uk: "Служба: {}", self.path.rsplit('\\').next().unwrap_or("")),
+            Kind::Task => tf!("Задание планировщика: {}", "Scheduled task: {}", ja: "スケジュールされたタスク: {}", pt: "Tarefa agendada: {}", zh: "计划任务：{}", es: "Tarea programada: {}", de: "Geplante Aufgabe: {}", fr: "Tâche planifiée : {}", tr: "Zamanlanmış görev: {}", tw: "排定的工作：{}", ko: "예약된 작업: {}", uk: "Завдання планувальника: {}", self.path),
             _ => self.path.clone(),
         };
         s.chars().map(|c| if c.is_control() || matches!(c, '\u{200B}'..='\u{200F}' | '\u{2028}'..='\u{202E}' | '\u{2066}'..='\u{2069}') { ' ' } else { c }).collect()
@@ -61,12 +61,12 @@ pub enum Why { Installed, Named, Company, Points, Entry, StoreData }
 impl Why {
     pub fn text(self) -> &'static str {
         match self {
-            Why::Installed => t!("Папка установки программы", "The program's install folder", pt: "Pasta de instalação do programa", es: "Carpeta de instalación del programa", de: "Installationsordner des Programms", fr: "Dossier d’installation du programme", tw: "程式的安裝資料夾", uk: "Папка встановлення програми"),
-            Why::Named => t!("Называется так же, как программа", "Has the program's name", pt: "Tem o nome do programa", es: "Tiene el nombre del programa", de: "Trägt den Namen des Programms", fr: "Porte le nom du programme", tw: "名稱與程式相同", uk: "Має назву програми"),
-            Why::Company => t!("Имя издателя и программы", "The publisher's and the program's name", pt: "Nome do fornecedor e do programa", es: "Nombre del editor y del programa", de: "Name von Herausgeber und Programm", fr: "Nom de l’éditeur et du programme", tw: "發行者與程式的名稱", uk: "Назва видавця та програми"),
-            Why::Points => t!("Запускает файл этой программы", "Starts a file of this program", pt: "Inicia um arquivo deste programa", es: "Inicia un archivo de este programa", de: "Startet eine Datei dieses Programms", fr: "Lance un fichier de ce programme", tw: "會啟動此程式的檔案", uk: "Запускає файл цієї програми"),
-            Why::Entry => t!("Запись в списке программ", "Its entry in the list of programs", pt: "Entrada na lista de programas", es: "Su entrada en la lista de programas", de: "Eintrag in der Programmliste", fr: "Son entrée dans la liste des programmes", tw: "程式清單中的項目", uk: "Запис у списку програм"),
-            Why::StoreData => t!("Данные приложения из Магазина", "Data of the Store app", pt: "Dados do app da Store", es: "Datos de la aplicación de la Store", de: "Daten der Store-App", fr: "Données de l’application du Store", tw: "市集應用程式的資料", uk: "Дані програми з Магазину"),
+            Why::Installed => t!("Папка установки программы", "The program's install folder", ja: "プログラムのインストール フォルダー", pt: "Pasta de instalação do programa", zh: "程序的安装文件夹", es: "Carpeta de instalación del programa", de: "Installationsordner des Programms", fr: "Dossier d’installation du programme", tr: "Programın yükleme klasörü", tw: "程式的安裝資料夾", ko: "프로그램의 설치 폴더", uk: "Папка встановлення програми"),
+            Why::Named => t!("Называется так же, как программа", "Has the program's name", ja: "プログラム名が付いている", pt: "Tem o nome do programa", zh: "带有程序名称", es: "Tiene el nombre del programa", de: "Trägt den Namen des Programms", fr: "Porte le nom du programme", tr: "Programın adını taşıyor", tw: "名稱與程式相同", ko: "프로그램 이름이 붙어 있음", uk: "Має назву програми"),
+            Why::Company => t!("Имя издателя и программы", "The publisher's and the program's name", ja: "発行元とプログラムの名前", pt: "Nome do fornecedor e do programa", zh: "发布者和程序的名称", es: "Nombre del editor y del programa", de: "Name von Herausgeber und Programm", fr: "Nom de l’éditeur et du programme", tr: "Yayımcının ve programın adı", tw: "發行者與程式的名稱", ko: "게시자와 프로그램의 이름", uk: "Назва видавця та програми"),
+            Why::Points => t!("Запускает файл этой программы", "Starts a file of this program", ja: "このプログラムのファイルを起動する", pt: "Inicia um arquivo deste programa", zh: "启动此程序的文件", es: "Inicia un archivo de este programa", de: "Startet eine Datei dieses Programms", fr: "Lance un fichier de ce programme", tr: "Bu programın bir dosyasını başlatıyor", tw: "會啟動此程式的檔案", ko: "이 프로그램의 파일을 시작함", uk: "Запускає файл цієї програми"),
+            Why::Entry => t!("Запись в списке программ", "Its entry in the list of programs", ja: "プログラム一覧の項目", pt: "Entrada na lista de programas", zh: "它在程序列表中的条目", es: "Su entrada en la lista de programas", de: "Eintrag in der Programmliste", fr: "Son entrée dans la liste des programmes", tr: "Program listesindeki girdisi", tw: "程式清單中的項目", ko: "프로그램 목록의 항목", uk: "Запис у списку програм"),
+            Why::StoreData => t!("Данные приложения из Магазина", "Data of the Store app", ja: "ストア アプリのデータ", pt: "Dados do app da Store", zh: "应用商店应用的数据", es: "Datos de la aplicación de la Store", de: "Daten der Store-App", fr: "Données de l’application du Store", tr: "Store uygulamasının verileri", tw: "市集應用程式的資料", ko: "스토어 앱의 데이터", uk: "Дані програми з Магазину"),
         }
     }
 }

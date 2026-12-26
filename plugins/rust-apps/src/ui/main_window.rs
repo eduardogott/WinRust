@@ -54,14 +54,14 @@ pub fn run() {
 
 fn create(h: HWND) {
     let filter = ctl(h, "EDIT", "", WS_TABSTOP | ES_AUTOHSCROLL as u32, WS_EX_CLIENTEDGE, FILTER);
-    let cue = w(t!("Поиск по названию и издателю (Ctrl+F)", "Filter by name or publisher (Ctrl+F)", pt: "Filtrar por nome ou fornecedor (Ctrl+F)", es: "Filtrar por nombre o editor (Ctrl+F)", de: "Nach Name oder Herausgeber filtern (Strg+F)", fr: "Filtrer par nom ou éditeur (Ctrl+F)", tw: "依名稱或發行者篩選 (Ctrl+F)", uk: "Пошук за назвою та видавцем (Ctrl+F)"));
+    let cue = w(t!("Поиск по названию и издателю (Ctrl+F)", "Filter by name or publisher (Ctrl+F)", ja: "名前または発行元で絞り込み (Ctrl+F)", pt: "Filtrar por nome ou fornecedor (Ctrl+F)", zh: "按名称或发布者筛选 (Ctrl+F)", es: "Filtrar por nombre o editor (Ctrl+F)", de: "Nach Name oder Herausgeber filtern (Strg+F)", fr: "Filtrer par nom ou éditeur (Ctrl+F)", tr: "Ada veya yayımcıya göre filtrele (Ctrl+F)", tw: "依名稱或發行者篩選 (Ctrl+F)", ko: "이름 또는 게시자로 필터링 (Ctrl+F)", uk: "Пошук за назвою та видавцем (Ctrl+F)"));
     send(filter, EM_SETCUEBANNER, 1, cue.as_ptr() as isize);
     let cols = [
-        t!("Название", "Name", pt: "Nome", es: "Nombre", de: "Name", fr: "Nom", tw: "名稱", uk: "Назва"),
-        t!("Издатель", "Publisher", pt: "Fornecedor", es: "Editor", de: "Herausgeber", fr: "Éditeur", tw: "發行者", uk: "Видавець"),
-        t!("Версия", "Version", pt: "Versão", es: "Versión", de: "Version", fr: "Version", tw: "版本", uk: "Версія"),
-        t!("Размер", "Size", pt: "Tamanho", es: "Tamaño", de: "Größe", fr: "Taille", tw: "大小", uk: "Розмір"),
-        t!("Установлено", "Installed", pt: "Instalado em", es: "Instalado", de: "Installiert", fr: "Installé le", tw: "安裝日期", uk: "Встановлено"),
+        t!("Название", "Name", ja: "名前", pt: "Nome", zh: "名称", es: "Nombre", de: "Name", fr: "Nom", tr: "Ad", tw: "名稱", ko: "이름", uk: "Назва"),
+        t!("Издатель", "Publisher", ja: "発行元", pt: "Fornecedor", zh: "发布者", es: "Editor", de: "Herausgeber", fr: "Éditeur", tr: "Yayımcı", tw: "發行者", ko: "게시자", uk: "Видавець"),
+        t!("Версия", "Version", ja: "バージョン", pt: "Versão", zh: "版本", es: "Versión", de: "Version", fr: "Version", tr: "Sürüm", tw: "版本", ko: "버전", uk: "Версія"),
+        t!("Размер", "Size", ja: "サイズ", pt: "Tamanho", zh: "大小", es: "Tamaño", de: "Größe", fr: "Taille", tr: "Boyut", tw: "大小", ko: "크기", uk: "Розмір"),
+        t!("Установлено", "Installed", ja: "インストール日", pt: "Instalado em", zh: "安装日期", es: "Instalado", de: "Installiert", fr: "Installé le", tr: "Yüklenme tarihi", tw: "安裝日期", ko: "설치 날짜", uk: "Встановлено"),
     ];
     let mut columns = [(cols[0], 340); 5];
     for i in 0..4 {
@@ -70,23 +70,23 @@ fn create(h: HWND) {
     let list = list(h, LIST, &columns);
     send(list, LVM_SETIMAGELIST, LVSIL_SMALL as usize, image_list());
     ctl(h, "STATIC", "", 0x80 | 0x4000, 0, STATUS); // SS_NOPREFIX | SS_ENDELLIPSIS
-    let finished = ctl(h, "BUTTON", t!("Удаление закончено", "It has finished", pt: "Já terminou", es: "Ya terminó", de: "Ist fertig", fr: "C’est terminé", tw: "已完成", uk: "Видалення завершено"), WS_TABSTOP, 0, FINISHED);
+    let finished = ctl(h, "BUTTON", t!("Удаление закончено", "It has finished", ja: "終了しました", pt: "Já terminou", zh: "已完成", es: "Ya terminó", de: "Ist fertig", fr: "C’est terminé", tr: "Bitti", tw: "已完成", ko: "완료됨", uk: "Видалення завершено"), WS_TABSTOP, 0, FINISHED);
     unsafe { ShowWindow(finished, SW_HIDE) };
-    let uninstall = ctl(h, "BUTTON", t!("Удалить…", "Uninstall…", pt: "Desinstalar…", es: "Desinstalar…", de: "Deinstallieren…", fr: "Désinstaller…", tw: "解除安裝…", uk: "Видалити…"), WS_TABSTOP, 0, UNINSTALL);
+    let uninstall = ctl(h, "BUTTON", t!("Удалить…", "Uninstall…", ja: "アンインストール…", pt: "Desinstalar…", zh: "卸载…", es: "Desinstalar…", de: "Deinstallieren…", fr: "Désinstaller…", tr: "Kaldır…", tw: "解除安裝…", ko: "제거…", uk: "Видалити…"), WS_TABSTOP, 0, UNINSTALL);
     set_kind(uninstall, KIND_ACCENT);
     menu(h, &[
-        (t!("Программа", "Program", pt: "Programa", es: "Programa", de: "Programm", fr: "Programme", tw: "程式", uk: "Програма"), &[
-            (UNINSTALL, t!("Удалить…\tEnter", "Uninstall…\tEnter", pt: "Desinstalar…\tEnter", es: "Desinstalar…\tIntro", de: "Deinstallieren…\tEingabe", fr: "Désinstaller…\tEntrée", tw: "解除安裝…\tEnter", uk: "Видалити…\tEnter")),
-            (FOLDER, t!("Открыть папку программы", "Open the program's folder", pt: "Abrir a pasta do programa", es: "Abrir la carpeta del programa", de: "Programmordner öffnen", fr: "Ouvrir le dossier du programme", tw: "開啟程式資料夾", uk: "Відкрити папку програми")),
+        (t!("Программа", "Program", ja: "プログラム", pt: "Programa", zh: "程序", es: "Programa", de: "Programm", fr: "Programme", tr: "Program", tw: "程式", ko: "프로그램", uk: "Програма"), &[
+            (UNINSTALL, t!("Удалить…\tEnter", "Uninstall…\tEnter", ja: "アンインストール…\tEnter", pt: "Desinstalar…\tEnter", zh: "卸载…\tEnter", es: "Desinstalar…\tIntro", de: "Deinstallieren…\tEingabe", fr: "Désinstaller…\tEntrée", tr: "Kaldır…\tEnter", tw: "解除安裝…\tEnter", ko: "제거…\tEnter", uk: "Видалити…\tEnter")),
+            (FOLDER, t!("Открыть папку программы", "Open the program's folder", ja: "プログラムのフォルダーを開く", pt: "Abrir a pasta do programa", zh: "打开程序文件夹", es: "Abrir la carpeta del programa", de: "Programmordner öffnen", fr: "Ouvrir le dossier du programme", tr: "Programın klasörünü aç", tw: "開啟程式資料夾", ko: "프로그램 폴더 열기", uk: "Відкрити папку програми")),
             (0, ""),
-            (TYPED, t!("Остатки ранее удалённой программы…", "Leftovers of a program removed earlier…", pt: "Restos de um programa já removido…", es: "Restos de un programa ya quitado…", de: "Reste eines früher entfernten Programms…", fr: "Restes d’un programme déjà supprimé…", tw: "先前已移除程式的殘留項目…", uk: "Залишки раніше видаленої програми…")),
-            (BACKUPS, t!("Открыть папку копий", "Open backup folder", pt: "Abrir pasta de backup", es: "Abrir carpeta de copias", de: "Sicherungsordner öffnen", fr: "Ouvrir les sauvegardes", tw: "開啟備份資料夾", uk: "Відкрити папку копій")),
+            (TYPED, t!("Остатки ранее удалённой программы…", "Leftovers of a program removed earlier…", ja: "以前削除したプログラムの残り…", pt: "Restos de um programa já removido…", zh: "以前删除的程序的残留项…", es: "Restos de un programa ya quitado…", de: "Reste eines früher entfernten Programms…", fr: "Restes d’un programme déjà supprimé…", tr: "Daha önce kaldırılan bir programın kalıntıları…", tw: "先前已移除程式的殘留項目…", ko: "이전에 제거한 프로그램의 남은 항목…", uk: "Залишки раніше видаленої програми…")),
+            (BACKUPS, t!("Открыть папку копий", "Open backup folder", ja: "バックアップ フォルダーを開く", pt: "Abrir pasta de backup", zh: "打开备份文件夹", es: "Abrir carpeta de copias", de: "Sicherungsordner öffnen", fr: "Ouvrir les sauvegardes", tr: "Yedek klasörünü aç", tw: "開啟備份資料夾", ko: "백업 폴더 열기", uk: "Відкрити папку копій")),
             (0, ""),
-            (EXIT, t!("Выход", "Exit", pt: "Sair", es: "Salir", de: "Beenden", fr: "Quitter", tw: "結束", uk: "Вихід")),
+            (EXIT, t!("Выход", "Exit", ja: "終了", pt: "Sair", zh: "退出", es: "Salir", de: "Beenden", fr: "Quitter", tr: "Çıkış", tw: "結束", ko: "끝내기", uk: "Вихід")),
         ]),
-        (t!("Вид", "View", pt: "Exibir", es: "Ver", de: "Ansicht", fr: "Affichage", tw: "檢視", uk: "Вигляд"), &[
-            (SYSTEM, t!("Компоненты Windows и обновления", "System components and updates", pt: "Componentes do sistema e atualizações", es: "Componentes del sistema y actualizaciones", de: "Systemkomponenten und Updates", fr: "Composants système et mises à jour", tw: "系統元件與更新", uk: "Компоненти Windows та оновлення")),
-            (REFRESH, t!("Обновить\tF5", "Refresh\tF5", pt: "Atualizar\tF5", es: "Actualizar\tF5", de: "Aktualisieren\tF5", fr: "Actualiser\tF5", tw: "重新整理\tF5", uk: "Оновити\tF5")),
+        (t!("Вид", "View", ja: "表示", pt: "Exibir", zh: "查看", es: "Ver", de: "Ansicht", fr: "Affichage", tr: "Görünüm", tw: "檢視", ko: "보기", uk: "Вигляд"), &[
+            (SYSTEM, t!("Компоненты Windows и обновления", "System components and updates", ja: "システム コンポーネントと更新プログラム", pt: "Componentes do sistema e atualizações", zh: "系统组件和更新", es: "Componentes del sistema y actualizaciones", de: "Systemkomponenten und Updates", fr: "Composants système et mises à jour", tr: "Sistem bileşenleri ve güncelleştirmeler", tw: "系統元件與更新", ko: "시스템 구성 요소 및 업데이트", uk: "Компоненти Windows та оновлення")),
+            (REFRESH, t!("Обновить\tF5", "Refresh\tF5", ja: "最新の情報に更新\\tF5", pt: "Atualizar\tF5", zh: "刷新\\tF5", es: "Actualizar\tF5", de: "Aktualisieren\tF5", fr: "Actualiser\tF5", tr: "Yenile\\tF5", tw: "重新整理\tF5", ko: "새로 고침\\tF5", uk: "Оновити\tF5")),
         ]),
     ]);
     unsafe { theme::mark_checkable_menu(GetSubMenu(GetMenu(h), 1)) };

@@ -114,8 +114,8 @@ fn finished(h: HWND, result: Result<(), Failure>) {
         }
         c.look.off = false;
         c.look.title = match &result {
-            Ok(()) => t!("Отключено: с Windows больше не запустится", "Turned off: it will not start with Windows", pt: "Desativado: não iniciará com o Windows", es: "Desactivado: no se iniciará con Windows", de: "Ausgeschaltet: startet nicht mehr mit Windows", fr: "Désactivé : ne démarrera pas avec Windows", tw: "已關閉：不會隨 Windows 啟動", uk: "Вимкнено: з Windows більше не запуститься").into(),
-            Err(_) => t!("Не удалось отключить", "Could not turn it off", pt: "Não foi possível desativar", es: "No se pudo desactivar", de: "Ausschalten nicht möglich", fr: "Impossible de désactiver", tw: "無法關閉", uk: "Не вдалося вимкнути").into(),
+            Ok(()) => t!("Отключено: с Windows больше не запустится", "Turned off: it will not start with Windows", ja: "無効にしました: Windows の起動時に実行されません", pt: "Desativado: não iniciará com o Windows", zh: "已禁用：不会随 Windows 启动", es: "Desactivado: no se iniciará con Windows", de: "Ausgeschaltet: startet nicht mehr mit Windows", fr: "Désactivé : ne démarrera pas avec Windows", tr: "Devre dışı bırakıldı: Windows ile başlamayacak", tw: "已關閉：不會隨 Windows 啟動", ko: "사용 안 함으로 설정됨: Windows와 함께 시작되지 않습니다", uk: "Вимкнено: з Windows більше не запуститься").into(),
+            Err(_) => t!("Не удалось отключить", "Could not turn it off", ja: "無効にできませんでした", pt: "Não foi possível desativar", zh: "无法禁用", es: "No se pudo desactivar", de: "Ausschalten nicht möglich", fr: "Impossible de désactiver", tr: "Devre dışı bırakılamadı", tw: "無法關閉", ko: "사용 안 함으로 설정할 수 없습니다", uk: "Не вдалося вимкнути").into(),
         };
         c.look.body = result.as_ref().err().map(Failure::text).unwrap_or_default();
         (c.look.show, c.shown, c.last) = (result.is_err(), 0.0, Instant::now());

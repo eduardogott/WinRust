@@ -46,15 +46,15 @@ pub fn describe(entries: &[Entry]) -> Look {
     let names: Vec<String> = entries.iter().map(|e| short(&e.title, 60)).collect();
     let (title, body) = match entries {
         [e] if e.item.source.unusual() => (
-            tf!("«{}» добавлено в необычное место", "\"{}\" was added in an unusual place", pt: "\"{}\" foi adicionado em um local incomum", es: "«{}» se añadió en un lugar inusual", de: "„{}“ wurde an einem ungewöhnlichen Ort eingetragen", fr: "« {} » a été ajouté à un emplacement inhabituel", tw: "「{}」已新增至不尋常的位置", uk: "«{}» додано в незвичне місце", names[0]),
+            tf!("«{}» добавлено в необычное место", "\"{}\" was added in an unusual place", ja: "「{}」が通常と異なる場所に追加されました", pt: "\"{}\" foi adicionado em um local incomum", zh: "“{}”已添加到异常位置", es: "«{}» se añadió en un lugar inusual", de: "„{}“ wurde an einem ungewöhnlichen Ort eingetragen", fr: "« {} » a été ajouté à un emplacement inhabituel", tr: "“{}” alışılmadık bir yere eklendi", tw: "「{}」已新增至不尋常的位置", ko: "“{}”이(가) 특이한 위치에 추가되었습니다", uk: "«{}» додано в незвичне місце", names[0]),
             format!("{}\n{}", e.item.source_label(), short(&e.command, 160)),
         ),
         [e] => (
-            tf!("«{}» теперь запускается вместе с Windows", "\"{}\" will now start with Windows", pt: "\"{}\" agora iniciará com o Windows", es: "«{}» se iniciará ahora con Windows", de: "„{}“ startet jetzt mit Windows", fr: "« {} » démarrera désormais avec Windows", tw: "「{}」現在會隨 Windows 啟動", uk: "«{}» тепер запускається разом із Windows", names[0]),
+            tf!("«{}» теперь запускается вместе с Windows", "\"{}\" will now start with Windows", ja: "「{}」が Windows の起動時に実行されるようになります", pt: "\"{}\" agora iniciará com o Windows", zh: "“{}”现在将随 Windows 启动", es: "«{}» se iniciará ahora con Windows", de: "„{}“ startet jetzt mit Windows", fr: "« {} » démarrera désormais avec Windows", tr: "“{}” artık Windows ile başlayacak", tw: "「{}」現在會隨 Windows 啟動", ko: "이제 “{}”이(가) Windows와 함께 시작됩니다", uk: "«{}» тепер запускається разом із Windows", names[0]),
             short(&e.command, 160),
         ),
         _ => (
-            tf!("Новых программ в автозапуске: {}", "New programs that start with Windows: {}", pt: "Novos programas que iniciam com o Windows: {}", es: "Programas nuevos que se inician con Windows: {}", de: "Neue Programme, die mit Windows starten: {}", fr: "Nouveaux programmes qui démarrent avec Windows : {}", tw: "隨 Windows 啟動的新程式：{}", uk: "Нових програм в автозапуску: {}", entries.len()),
+            tf!("Новых программ в автозапуске: {}", "New programs that start with Windows: {}", ja: "Windows の起動時に実行される新しいプログラム: {}", pt: "Novos programas que iniciam com o Windows: {}", zh: "新的开机启动程序：{}", es: "Programas nuevos que se inician con Windows: {}", de: "Neue Programme, die mit Windows starten: {}", fr: "Nouveaux programmes qui démarrent avec Windows : {}", tr: "Windows ile başlayan yeni programlar: {}", tw: "隨 Windows 啟動的新程式：{}", ko: "Windows와 함께 시작되는 새 프로그램: {}", uk: "Нових програм в автозапуску: {}", entries.len()),
             short(&names.join(", "), 200),
         ),
     };
@@ -125,7 +125,7 @@ pub fn paint(dc: HDC, r: RECT, l: &Look, g: &Geo, hot: Hot, left: f32, busy: boo
         let ink = draw::on(p.accent);
         let fill = if busy { anim::mix(back, p.accent, 0.4) } else if hot == Hot::Off { anim::mix(p.accent, ink, 0.14) } else { p.accent };
         draw::round(dc, &g.off, px(10), fill, None);
-        let label = if busy { t!("Отключаем…", "Turning off…", pt: "Desativando…", es: "Desactivando…", de: "Wird ausgeschaltet …", fr: "Désactivation…", tw: "正在關閉…", uk: "Вимикаємо…") } else { t!("Отключить", "Turn off", pt: "Desativar", es: "Desactivar", de: "Ausschalten", fr: "Désactiver", tw: "關閉", uk: "Вимкнути") };
+        let label = if busy { t!("Отключаем…", "Turning off…", ja: "無効にしています…", pt: "Desativando…", zh: "正在禁用…", es: "Desactivando…", de: "Wird ausgeschaltet …", fr: "Désactivation…", tr: "Devre dışı bırakılıyor…", tw: "正在關閉…", ko: "사용 안 함으로 설정하는 중…", uk: "Вимикаємо…") } else { t!("Отключить", "Turn off", ja: "無効にする", pt: "Desativar", zh: "禁用", es: "Desactivar", de: "Ausschalten", fr: "Désactiver", tr: "Devre dışı bırak", tw: "關閉", ko: "사용 안 함", uk: "Вимкнути") };
         if l.admin {
             let wide = draw::width(dc, label, &sf);
             let x = (g.off.left + g.off.right - wide - px(22)) / 2;
@@ -137,7 +137,7 @@ pub fn paint(dc: HDC, r: RECT, l: &Look, g: &Geo, hot: Hot, left: f32, busy: boo
     }
     if l.show {
         draw::round(dc, &g.show, px(10), if hot == Hot::Show { anim::mix(back, p.text, 0.12) } else { back }, Some(p.line));
-        draw::text(dc, t!("Показать", "Show", pt: "Mostrar", es: "Mostrar", de: "Anzeigen", fr: "Afficher", tw: "顯示", uk: "Показати"), g.show, p.text, &sf, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+        draw::text(dc, t!("Показать", "Show", ja: "表示", pt: "Mostrar", zh: "显示", es: "Mostrar", de: "Anzeigen", fr: "Afficher", tr: "Göster", tw: "顯示", ko: "표시", uk: "Показати"), g.show, p.text, &sf, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
     }
     let bar = RECT { top: r.bottom - px(3), ..r };
     draw::fill(dc, &bar, anim::mix(back, p.accent, 0.18));

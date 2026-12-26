@@ -36,11 +36,11 @@ pub fn add_icon(icon: isize) -> Option<i32> {
 
 fn title(col: Col) -> (&'static str, i32) {
     match col {
-        Col::Name => (t!("Имя", "Name", pt: "Nome", es: "Nombre", de: "Name", fr: "Nom", tw: "名稱", uk: "Ім’я"), 200),
-        Col::State => (t!("Состояние", "State", pt: "Estado", es: "Estado", de: "Zustand", fr: "État", tw: "狀態", uk: "Стан"), 130),
-        Col::Publisher => (t!("Издатель", "Publisher", pt: "Editor", es: "Editor", de: "Herausgeber", fr: "Éditeur", tw: "發行者", uk: "Видавець"), 170),
-        Col::Place => (t!("Откуда", "Started from", pt: "Origem", es: "Origen", de: "Herkunft", fr: "Origine", tw: "來源", uk: "Звідки"), 220),
-        Col::Command => (t!("Команда", "Command", pt: "Comando", es: "Comando", de: "Befehl", fr: "Commande", tw: "命令", uk: "Команда"), 0),
+        Col::Name => (t!("Имя", "Name", ja: "名前", pt: "Nome", zh: "名称", es: "Nombre", de: "Name", fr: "Nom", tr: "Ad", tw: "名稱", ko: "이름", uk: "Ім’я"), 200),
+        Col::State => (t!("Состояние", "State", ja: "状態", pt: "Estado", zh: "状态", es: "Estado", de: "Zustand", fr: "État", tr: "Durum", tw: "狀態", ko: "상태", uk: "Стан"), 130),
+        Col::Publisher => (t!("Издатель", "Publisher", ja: "発行元", pt: "Editor", zh: "发布者", es: "Editor", de: "Herausgeber", fr: "Éditeur", tr: "Yayımcı", tw: "發行者", ko: "게시자", uk: "Видавець"), 170),
+        Col::Place => (t!("Откуда", "Started from", ja: "起動元", pt: "Origem", zh: "启动来源", es: "Origen", de: "Herkunft", fr: "Origine", tr: "Başlatıldığı yer", tw: "來源", ko: "시작 위치", uk: "Звідки"), 220),
+        Col::Command => (t!("Команда", "Command", ja: "コマンド", pt: "Comando", zh: "命令", es: "Comando", de: "Befehl", fr: "Commande", tr: "Komut", tw: "命令", ko: "명령", uk: "Команда"), 0),
     }
 }
 

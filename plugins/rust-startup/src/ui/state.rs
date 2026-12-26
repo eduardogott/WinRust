@@ -35,17 +35,17 @@ impl Group {
 
     pub fn label(self) -> &'static str {
         match self {
-            Group::All => t!("Все места", "All places", pt: "Todos os locais", es: "Todos los lugares", de: "Alle Orte", fr: "Tous les emplacements", tw: "所有位置", uk: "Усі місця"),
-            Group::New => t!("Только новые", "Only new ones", pt: "Só as novas", es: "Solo las nuevas", de: "Nur neue", fr: "Nouvelles seulement", tw: "僅新項目", uk: "Лише нові"),
-            Group::Off => t!("Только отключённые", "Only turned off", pt: "Só as desativadas", es: "Solo las desactivadas", de: "Nur ausgeschaltete", fr: "Désactivées seulement", tw: "僅已關閉", uk: "Лише вимкнені"),
-            Group::Run => t!("Реестр", "Registry", pt: "Registro", es: "Registro", de: "Registrierung", fr: "Registre", tw: "登錄檔", uk: "Реєстр"),
-            Group::Folders => t!("Папки автозагрузки", "Startup folders", pt: "Pastas Inicializar", es: "Carpetas Inicio", de: "Autostart-Ordner", fr: "Dossiers de démarrage", tw: "啟動資料夾", uk: "Теки автозавантаження"),
-            Group::Tasks => t!("Планировщик заданий", "Task Scheduler", pt: "Agendador de Tarefas", es: "Programador de tareas", de: "Aufgabenplanung", fr: "Planificateur de tâches", tw: "工作排程器", uk: "Планувальник завдань"),
-            Group::Services => t!("Службы", "Services", pt: "Serviços", es: "Servicios", de: "Dienste", fr: "Services", tw: "服務", uk: "Служби"),
-            Group::Apps => t!("Приложения Microsoft Store", "Microsoft Store apps", pt: "Apps da Microsoft Store", es: "Aplicaciones de Microsoft Store", de: "Microsoft Store-Apps", fr: "Applications Microsoft Store", tw: "Microsoft Store 應用程式", uk: "Застосунки Microsoft Store"),
-            Group::Once => t!("Однократный запуск", "Runs once", pt: "Execução única", es: "Se ejecuta una vez", de: "Einmaliger Start", fr: "Exécution unique", tw: "僅執行一次", uk: "Одноразовий запуск"),
-            Group::Policy => t!("Политики", "Policies", pt: "Políticas", es: "Directivas", de: "Richtlinien", fr: "Stratégies", tw: "原則", uk: "Політики"),
-            Group::Unusual => t!("Необычные места", "Unusual places", pt: "Locais incomuns", es: "Lugares inusuales", de: "Ungewöhnliche Orte", fr: "Emplacements inhabituels", tw: "不尋常的位置", uk: "Незвичні місця"),
+            Group::All => t!("Все места", "All places", ja: "すべての場所", pt: "Todos os locais", zh: "所有位置", es: "Todos los lugares", de: "Alle Orte", fr: "Tous les emplacements", tr: "Tüm yerler", tw: "所有位置", ko: "모든 위치", uk: "Усі місця"),
+            Group::New => t!("Только новые", "Only new ones", ja: "新しい項目のみ", pt: "Só as novas", zh: "仅新条目", es: "Solo las nuevas", de: "Nur neue", fr: "Nouvelles seulement", tr: "Yalnızca yeniler", tw: "僅新項目", ko: "새 항목만", uk: "Лише нові"),
+            Group::Off => t!("Только отключённые", "Only turned off", ja: "無効な項目のみ", pt: "Só as desativadas", zh: "仅已禁用", es: "Solo las desactivadas", de: "Nur ausgeschaltete", fr: "Désactivées seulement", tr: "Yalnızca devre dışı olanlar", tw: "僅已關閉", ko: "사용 안 함 항목만", uk: "Лише вимкнені"),
+            Group::Run => t!("Реестр", "Registry", ja: "レジストリ", pt: "Registro", zh: "注册表", es: "Registro", de: "Registrierung", fr: "Registre", tr: "Kayıt defteri", tw: "登錄檔", ko: "레지스트리", uk: "Реєстр"),
+            Group::Folders => t!("Папки автозагрузки", "Startup folders", ja: "スタートアップ フォルダー", pt: "Pastas Inicializar", zh: "启动文件夹", es: "Carpetas Inicio", de: "Autostart-Ordner", fr: "Dossiers de démarrage", tr: "Başlangıç klasörleri", tw: "啟動資料夾", ko: "시작프로그램 폴더", uk: "Теки автозавантаження"),
+            Group::Tasks => t!("Планировщик заданий", "Task Scheduler", ja: "タスク スケジューラ", pt: "Agendador de Tarefas", zh: "任务计划程序", es: "Programador de tareas", de: "Aufgabenplanung", fr: "Planificateur de tâches", tr: "Görev Zamanlayıcı", tw: "工作排程器", ko: "작업 스케줄러", uk: "Планувальник завдань"),
+            Group::Services => t!("Службы", "Services", ja: "サービス", pt: "Serviços", zh: "服务", es: "Servicios", de: "Dienste", fr: "Services", tr: "Hizmetler", tw: "服務", ko: "서비스", uk: "Служби"),
+            Group::Apps => t!("Приложения Microsoft Store", "Microsoft Store apps", ja: "Microsoft Store アプリ", pt: "Apps da Microsoft Store", zh: "Microsoft Store 应用", es: "Aplicaciones de Microsoft Store", de: "Microsoft Store-Apps", fr: "Applications Microsoft Store", tr: "Microsoft Store uygulamaları", tw: "Microsoft Store 應用程式", ko: "Microsoft Store 앱", uk: "Застосунки Microsoft Store"),
+            Group::Once => t!("Однократный запуск", "Runs once", ja: "1 回だけ実行", pt: "Execução única", zh: "运行一次", es: "Se ejecuta una vez", de: "Einmaliger Start", fr: "Exécution unique", tr: "Bir kez çalışanlar", tw: "僅執行一次", ko: "한 번 실행", uk: "Одноразовий запуск"),
+            Group::Policy => t!("Политики", "Policies", ja: "ポリシー", pt: "Políticas", zh: "策略", es: "Directivas", de: "Richtlinien", fr: "Stratégies", tr: "İlkeler", tw: "原則", ko: "정책", uk: "Політики"),
+            Group::Unusual => t!("Необычные места", "Unusual places", ja: "通常と異なる場所", pt: "Locais incomuns", zh: "异常位置", es: "Lugares inusuales", de: "Ungewöhnliche Orte", fr: "Emplacements inhabituels", tr: "Alışılmadık yerler", tw: "不尋常的位置", ko: "특이한 위치", uk: "Незвичні місця"),
         }
     }
 
@@ -79,16 +79,16 @@ pub struct Row {
 impl Row {
     pub fn state_text(&self) -> String {
         let on = match (self.entry.item.source.unusual(), self.entry.item.enabled) {
-            (true, _) => t!("Действует", "Active", pt: "Ativo", es: "Activo", de: "Aktiv", fr: "Actif", tw: "作用中", uk: "Діє"),
-            (_, true) => t!("Включено", "On", pt: "Ativado", es: "Activado", de: "Ein", fr: "Activé", tw: "開啟", uk: "Увімкнено"),
-            _ => t!("Отключено", "Off", pt: "Desativado", es: "Desactivado", de: "Aus", fr: "Désactivé", tw: "關閉", uk: "Вимкнено"),
+            (true, _) => t!("Действует", "Active", ja: "動作中", pt: "Ativo", zh: "生效中", es: "Activo", de: "Aktiv", fr: "Actif", tr: "Etkin", tw: "作用中", ko: "작동 중", uk: "Діє"),
+            (_, true) => t!("Включено", "On", ja: "有効", pt: "Ativado", zh: "已启用", es: "Activado", de: "Ein", fr: "Activé", tr: "Etkin", tw: "開啟", ko: "사용", uk: "Увімкнено"),
+            _ => t!("Отключено", "Off", ja: "無効", pt: "Desativado", zh: "已禁用", es: "Desactivado", de: "Aus", fr: "Désactivé", tr: "Devre dışı", tw: "關閉", ko: "사용 안 함", uk: "Вимкнено"),
         };
         let mut s = String::from(on);
         if self.fresh {
-            s = format!("{s}, {}", t!("новое", "new", pt: "novo", es: "nuevo", de: "neu", fr: "nouveau", tw: "新", uk: "нове"));
+            s = format!("{s}, {}", t!("новое", "new", ja: "新規", pt: "novo", zh: "新增", es: "nuevo", de: "neu", fr: "nouveau", tr: "yeni", tw: "新", ko: "새 항목", uk: "нове"));
         }
         if self.entry.missing() {
-            s = format!("{s}, {}", t!("файла нет", "file missing", pt: "arquivo ausente", es: "falta el archivo", de: "Datei fehlt", fr: "fichier absent", tw: "檔案遺失", uk: "файлу немає"));
+            s = format!("{s}, {}", t!("файла нет", "file missing", ja: "ファイルなし", pt: "arquivo ausente", zh: "文件缺失", es: "falta el archivo", de: "Datei fehlt", fr: "fichier absent", tr: "dosya yok", tw: "檔案遺失", ko: "파일 없음", uk: "файлу немає"));
         }
         s
     }

@@ -80,9 +80,14 @@ impl Form {
     }
 
     /// A report list without a header, in our colours; its rows are asked for (LVN_GETDISPINFO).
-    pub(crate) fn list(&self, r: RECT, id: usize, columns: &[i32]) -> HWND {
+    pub(crate) fn list(&self, r: RECT, id: usize, columns: &[i32]) -> HWND { self.report(r, id, columns, LVS_NOCOLUMNHEADER | LVS_SINGLESEL) }
+
+    /// The same list with a header and any number of rows selected.
+    pub(crate) fn table(&self, r: RECT, id: usize, columns: &[i32]) -> HWND { self.report(r, id, columns, 0) }
+
+    fn report(&self, r: RECT, id: usize, columns: &[i32], style: u32) -> HWND {
         unsafe {
-            let c = self.child("SysListView32", "", WS_TABSTOP | LVS_REPORT | LVS_OWNERDATA | LVS_NOCOLUMNHEADER | LVS_SINGLESEL | LVS_SHOWSELALWAYS, r, id);
+            let c = self.child("SysListView32", "", WS_TABSTOP | LVS_REPORT | LVS_OWNERDATA | LVS_SHOWSELALWAYS | style, r, id);
             let light = winrust_common::style::style().light();
             SetWindowTheme(c, w(if light { "Explorer" } else { "DarkMode_Explorer" }).as_ptr(), ptr::null());
             for (m, color) in [(LVM_SETBKCOLOR, ui::pill()), (LVM_SETTEXTBKCOLOR, ui::pill()), (LVM_SETTEXTCOLOR, ui::pal().text)] { SendMessageW(c, m, 0, color as isize); }

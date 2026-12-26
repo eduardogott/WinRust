@@ -12,7 +12,7 @@ pub unsafe fn received(msg: u32, wp: WPARAM, lp: LPARAM) {
                 let loaded = *Box::from_raw(lp as *mut load::Loaded);
                 if load::current(wp) {
                     let unread = loaded.unread.iter().map(|s| s.label()).collect::<Vec<_>>().join(", ");
-                    UNREAD.set(if unread.is_empty() { unread } else { tf!("не прочитано: {unread}", "could not read: {unread}", pt: "não foi possível ler: {unread}", es: "no se pudo leer: {unread}", de: "nicht lesbar: {unread}", fr: "lecture impossible : {unread}", tw: "無法讀取：{unread}", uk: "не прочитано: {unread}") });
+                    UNREAD.set(if unread.is_empty() { unread } else { tf!("не прочитано: {unread}", "could not read: {unread}", ja: "読み取れなかった項目: {unread}", pt: "não foi possível ler: {unread}", zh: "无法读取：{unread}", es: "no se pudo leer: {unread}", de: "nicht lesbar: {unread}", fr: "lecture impossible : {unread}", tr: "okunamayan: {unread}", tw: "無法讀取：{unread}", ko: "읽지 못함: {unread}", uk: "не прочитано: {unread}") });
                     let show = SHOW.take();
                     STATE.with_borrow_mut(|s| {
                         s.take(loaded.entries);

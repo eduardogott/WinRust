@@ -117,9 +117,10 @@ pub unsafe fn list_draw(lp: LPARAM) -> LRESULT {
     let (drives, thumbs, grouped_icons) = ST.with(|c| c.try_borrow().map_or((false, true, false), |s| (this_pc(&s.dir) && !searching(), s.thumbs, s.grouped_icons && s.glist == list)));
     if grouped_icons { return grouped_icons_draw(lp); } // the system list's date headings, repainted like the details ones
     if thumbs && !drives {
-        // the list paints the pictures and labels; the drag box sits above them
+        // the list paints the pictures and labels; the tags' dots and the drag box sit above them
         return match cd.nmcd.dwDrawStage {
-            CDDS_PREPAINT => CDRF_NOTIFYPOSTPAINT as isize,
+            CDDS_PREPAINT => (CDRF_NOTIFYITEMDRAW | CDRF_NOTIFYPOSTPAINT) as isize,
+            CDDS_ITEMPREPAINT | CDDS_ITEMPOSTPAINT => icon_tags(cd),
             CDDS_POSTPAINT => {
                 let list = cd.nmcd.hdr.hwndFrom;
                 let mut cr: RECT = std::mem::zeroed();
@@ -189,6 +190,16 @@ pub unsafe fn list_draw(lp: LPARAM) -> LRESULT {
         }
         _ => CDRF_DODEFAULT as isize,
     }
+}
+
+/// An item of an icon view: the list paints it, then the dots of its tags go on top.
+pub(crate) unsafe fn icon_tags(cd: &NMLVCUSTOMDRAW) -> LRESULT {
+    let i = cd.nmcd.dwItemSpec;
+    let tags = ST.with(|c| c.try_borrow().ok().and_then(|st| st.rows.get(i).filter(|r| !r.hdr).map(|r| crate::tags::of(&st.dir, &r.name)))).unwrap_or_default();
+    if tags.is_empty() { return CDRF_DODEFAULT as isize; }
+    if cd.nmcd.dwDrawStage == CDDS_ITEMPREPAINT { return CDRF_NOTIFYPOSTPAINT as isize; }
+    crate::tags::dots::draw(cd.nmcd.hdr.hwndFrom, cd.nmcd.hdc, i, &tags);
+    CDRF_DODEFAULT as isize
 }
 
 /// What `draw_row` needs to know about a row.

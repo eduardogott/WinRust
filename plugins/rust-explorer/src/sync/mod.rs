@@ -1,5 +1,6 @@
 //! "Compare and sync folders": what differs between two folders, what to do about each file, and doing it after a yes.
 
+mod order;
 pub(crate) mod plan;
 pub(crate) mod scan;
 mod texts;
