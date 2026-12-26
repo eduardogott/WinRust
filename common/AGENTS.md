@@ -24,6 +24,7 @@ Use it with `#[macro_use] extern crate winrust_common;` at the crate root.
 | `reg.rs`, `startup.rs`, `svc.rs`, `proc.rs` | registry, Run/StartupApproved helpers, services, processes without starting `reg.exe` / `sc.exe` / PowerShell |
 | `journal.rs` | format of the installer's change journal (old value first); pure, with tests |
 | `mft.rs`, `mft_walk.rs`, `mft_runs.rs` | NTFS MFT reader and data-run decoding, directory-walk fallback for ReFS/other file systems (rust-search, wiztree, rs-du) |
+| `disk/` | what WinRust Disk and rs-du make of a scan: identical files (`same.rs`), files opened for reading without following links or downloading from the cloud (`reader.rs`), what grew since an earlier scan (`growth.rs`, `folders.rs`, `shots.rs`) |
 | `search/`, `apps/`, `content.rs`, `extract.rs` | rust-search pipe client and exclusion/pin rules (`search/{mod,rules}.rs`), search filters such as `size:>10mb` and their dates (`search/{filter/,when,filtered}.rs`), Start Menu / AppsFolder catalog (`apps/{mod,shell}.rs`, feature `apps`), search inside files, text extraction |
 | `power_mode.rs` | Windows' power mode (efficiency / balanced / performance), the undocumented overlay calls |
 | `launch/`, `settings/`, `power.rs`, `desktop.rs`, `fg.rs`, `place.rs` | shell-less versions of what Explorer normally does (`launch/{mod,paths}.rs`, `settings/{mod,explorer}.rs`) |
@@ -31,6 +32,7 @@ Use it with `#[macro_use] extern crate winrust_common;` at the crate root.
 | `net_bytes.rs` | network bytes per process from an ETW session (administrator only): rtaskmgr-win32, rust-network |
 | `numbers.rs` | commas and percents as typed into the two calculators (wintools, rust-search) |
 | `folders.rs` | known folders as Windows reports them, and which temp folders may be emptied (never what `%TEMP%` alone says) |
+| `held.rs` | `Held`: a folder the user can change, kept from being swapped for a link while an elevated program works in it |
 | `files.rs`, `wallpaper.rs` | file-manager commands subset, age-aware Temp cleaning (`clean_dir`), the desktop wallpaper bitmap |
 | `msg.rs` | `msg::next`: GetMessageW for every message loop. Never write `GetMessageW(..) > 0`: a UAC prompt can fail one call and end the program (#1533) |
 | `frames.rs` | `frames::next(h, id)`: one `WM_TIMER` after the next screen frame. Use it for animation instead of a 15 / 16 ms `SetTimer` |

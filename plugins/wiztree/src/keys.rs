@@ -1,5 +1,5 @@
 //! The keyboard: moves the highlight over the map and does what the mouse does.
-use crate::{layout::{APP, App, View}, menu, mouse::client, trash, ui::{fixed_drives, rescan, up}};
+use crate::{dups, layout::{APP, App, View}, menu, mouse::client, toolbar::{self, Cmd}, trash, ui::{fixed_drives, rescan, up}};
 use windows_sys::Win32::{Foundation::*, Graphics::Gdi::InvalidateRect, UI::{Input::KeyboardAndMouse::*, WindowsAndMessaging::*}};
 use winrust_common::shortcuts::{Action, MOD_CONTROL, current_mods, get};
 
@@ -31,10 +31,17 @@ fn rows(vk: u32, hwnd: HWND) -> Option<i64> {
     Some(match vk as u16 { VK_UP => -1, VK_DOWN => 1, VK_PRIOR => -page(), VK_NEXT => page(), VK_HOME => i64::MIN, VK_END => i64::MAX, _ => return None })
 }
 
+/// The key of a view: to it, and from it back to the map.
+fn flip(hwnd: HWND, to: View) {
+    APP.with_borrow_mut(|a| a.show(if a.tab() == to { View::Map } else { to }));
+    unsafe { InvalidateRect(hwnd, std::ptr::null(), 0) };
+}
+
 /// False: not one of ours, Windows gets it (Alt+F4, Shift+F10).
 pub(crate) unsafe fn down(hwnd: HWND, vk: u32) -> bool {
     let mods = current_mods();
     let is = |a: Action| get(a).matches(mods, vk);
+    let view = APP.with_borrow(|a| a.view);
     let arrow = match vk as u16 { VK_LEFT => Some((-1, 0)), VK_RIGHT => Some((1, 0)), VK_UP => Some((0, -1)), VK_DOWN => Some((0, 1)), _ => None };
     // the configurable ones first: somebody may have put one of them on a key used below
     if is(Action::DiskUp) {
@@ -47,7 +54,9 @@ pub(crate) unsafe fn down(hwnd: HWND, vk: u32) -> bool {
             rescan(hwnd, all[(n + 1) % all.len()]);
         }
     } else if is(Action::DiskDelete) {
-        trash::delete(hwnd);
+        if view == View::Dups { toolbar::run(hwnd, Cmd::Delete); } else { trash::delete(hwnd); }
+    } else if vk == VK_ESCAPE as u32 && mods == 0 && APP.with_borrow(dups::stop) {
+        // a search or a deletion was running: only that ends
     } else if vk == VK_ESCAPE as u32 && mods == 0 {
         unsafe { PostMessageW(hwnd, WM_CLOSE, 0, 0) };
     } else if vk == VK_RETURN as u32 && (mods == 0 || mods == MOD_CONTROL) {
@@ -55,9 +64,16 @@ pub(crate) unsafe fn down(hwnd: HWND, vk: u32) -> bool {
     } else if vk == b'C' as u32 && mods == MOD_CONTROL {
         menu::copy_path(hwnd);
     } else if is(Action::DiskTypes) {
-        APP.with_borrow_mut(|a| a.show(if a.view == View::Map { View::Types } else { View::Map }));
+        flip(hwnd, View::Types);
+    } else if is(Action::DiskDups) {
+        flip(hwnd, View::Dups);
+    } else if is(Action::DiskGrew) {
+        flip(hwnd, View::Grew);
+    } else if view == View::Dups && mods == 0 && matches!(vk as u16, VK_SPACE | VK_LEFT | VK_RIGHT) {
+        let h = client(hwnd).bottom;
+        APP.with_borrow_mut(|a| if vk == VK_SPACE as u32 { dups::tick(a) } else { dups::fold(a, vk == VK_RIGHT as u32, h) });
         unsafe { InvalidateRect(hwnd, std::ptr::null(), 0) };
-    } else if let Some(by) = rows(vk, hwnd).filter(|_| mods == 0 && APP.with_borrow(|a| a.view != View::Map)) {
+    } else if let Some(by) = rows(vk, hwnd).filter(|_| mods == 0 && view != View::Map) {
         let h = client(hwnd).bottom;
         APP.with_borrow_mut(|a| a.go(by, h));
         unsafe { InvalidateRect(hwnd, std::ptr::null(), 0) };

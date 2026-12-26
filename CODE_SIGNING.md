@@ -47,6 +47,7 @@ WinRust programs write down some of what you do, to put frequent things first, r
 | The last 1000 notifications of WinRust programs | wintools | `%LOCALAPPDATA%\WinRust\notifications.tsv` |
 | The last 30 colours picked or copied | rust-color | `%APPDATA%\WinRust\colors.txt` |
 | Notepad's open tabs, with text that was never saved | wintools | `%LOCALAPPDATA%\WinRust\notepad-session` |
+| Names and sizes of the folders of 10 MB and more, once a day when you scan a drive, for 5 weeks | wiztree | `%LOCALAPPDATA%\WinRust\disk\sizes-*.tsv` |
 | Registry keys as they were before a delete in the registry editor | wintools | `%LOCALAPPDATA%\WinRust\regedit-backups` |
 | WinRust settings as they were before a restore, with reminders and pins, to undo it | rust-settings | `%LOCALAPPDATA%\WinRust\settings-backup` |
 | What mods save (encrypted for mods that may read the clipboard or searches) and their logs. Removing a mod deletes both | rs-launcher | `%APPDATA%\WinRust\mods\data`, `%APPDATA%\WinRust\mods\logs` |

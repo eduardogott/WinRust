@@ -90,20 +90,25 @@ impl Tree {
 pub(crate) enum Fate { Gone, Bin { name: String, chain: Vec<(u32, String)> } }
 
 impl App {
-    /// The map after `id` was deleted. Somebody who went into the folder meanwhile is taken out of it.
-    pub(crate) fn deleted(&mut self, id: u32, fate: Fate) {
-        let Some(t) = &mut self.tree else { return };
-        let Some(parent) = t.recs.get(&id).map(|r| r.parent) else { return };
-        let below: std::collections::HashSet<u32> = t.subtree(id).into_iter().collect();
-        match fate {
-            Fate::Gone => t.remove(id),
-            Fate::Bin { name, chain } => t.move_to(id, name, &chain),
+    /// The map after items were deleted: (id, where it is now). Somebody who went into one of the folders is taken out of it.
+    pub(crate) fn deleted(&mut self, items: Vec<(u32, Fate)>) {
+        let mut all = std::collections::HashSet::new();
+        for (id, fate) in items {
+            let Some(t) = &mut self.tree else { return };
+            let Some(parent) = t.recs.get(&id).map(|r| r.parent) else { continue };
+            let below: std::collections::HashSet<u32> = t.subtree(id).into_iter().collect();
+            match fate {
+                Fate::Gone => t.remove(id),
+                Fate::Bin { name, chain } => t.move_to(id, name, &chain),
+            }
+            self.history.retain(|h| !below.contains(&h.0));
+            if below.contains(&self.cur) {
+                (self.cur, self.offset) = (parent, 0);
+                while self.history.last().is_some_and(|h| h.0 == parent) { self.history.pop(); }
+            }
+            all.extend(below);
         }
-        self.history.retain(|h| !below.contains(&h.0));
-        if below.contains(&self.cur) {
-            (self.cur, self.offset) = (parent, 0);
-            while self.history.last().is_some_and(|h| h.0 == parent) { self.history.pop(); }
-        }
+        self.dups.forget(&all);
         self.settle();
     }
 }
@@ -169,9 +174,9 @@ mod tests {
         let mut a = App { tree: Some(build(records())), cur: ROOT, ..Default::default() };
         a.enter(100);
         a.enter(110);
-        a.deleted(110, Fate::Gone);
+        a.deleted(vec![(110, Fate::Gone)]);
         assert_eq!((a.cur, a.history.as_slice()), (100, &[(ROOT, 0)][..]));
-        a.deleted(100, Fate::Gone);
+        a.deleted(vec![(12345, Fate::Gone), (100, Fate::Gone)]);
         assert_eq!((a.cur, a.history.as_slice()), (ROOT, &[][..]));
     }
 }

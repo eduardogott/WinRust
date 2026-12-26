@@ -195,6 +195,8 @@ actions! {
     DiskNextDrive, "wiztree.next_drive", WizTree, false, (0, 0x09), ("Следующий диск", "Next drive", "次のドライブ", "Próxima unidade", "下一个驱动器", "下一個磁碟機", "Наступний диск", "Unidad siguiente");
     DiskDelete, "wiztree.delete", WizTree, false, (0, 0x2E), ("Удалить в корзину", "Delete to the Recycle Bin", "ごみ箱に移動", "Excluir para a Lixeira", "删除到回收站", "刪除並移至資源回收筒", "Видалити до кошика", "Enviar a la Papelera de reciclaje");
     DiskTypes, "wiztree.types", WizTree, false, (0, 0x54), ("Карта / типы файлов", "Map / file types", "マップ / ファイルの種類", "Mapa / tipos de arquivo", "地图 / 文件类型", "地圖／檔案類型", "Карта / типи файлів", "Mapa / tipos de archivo");
+    DiskDups, "wiztree.duplicates", WizTree, false, (0, 0x44), ("Карта / дубликаты", "Map / duplicates", "マップ / 重複ファイル", "Mapa / duplicados", "地图 / 重复文件", "地圖／重複檔案", "Карта / дублікати", "Mapa / duplicados");
+    DiskGrew, "wiztree.growth", WizTree, false, (0, 0x47), ("Карта / что выросло", "Map / what grew", "マップ / 増えたフォルダー", "Mapa / o que cresceu", "地图 / 增长", "地圖／變大的資料夾", "Карта / що виросло", "Mapa / qué creció");
     // not Ctrl+Alt+C: that is AltGr+C, which types a letter on some keyboards
     ColorPick, "color.pick", Color, true, (W | S, 0x43), ("Взять цвет с экрана (пока пипетка запущена)", "Pick a colour from the screen (while the picker runs)", "画面から色を取得（ピッカーの実行中）", "Capturar uma cor da tela (com o seletor em execução)", "从屏幕取色（取色器运行时）", "從螢幕取色（色彩選擇器執行時）", "Узяти колір з екрана (поки піпетка працює)", "Capturar un color de la pantalla (con el selector en marcha)");
 }

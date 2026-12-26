@@ -126,6 +126,10 @@ pub const RECORDS: &[Record] = &[
             at(Local, super::notepad::DIR, Like("base-", ".tmp"), Dates::File),
         ],
     },
+    rec(crate::disk::shots::RECORD, Group::Tools, "wiztree", true, &[
+        at(Local, r"WinRust\disk", Like("sizes-", ".tsv"), Dates::File),
+        at(Local, r"WinRust\disk", Like(".sizes-", ".tmp"), Dates::File), // half-written ones
+    ]),
     copies("regedit-backups", Group::Tools, "wintools", &[at(Local, r"WinRust\regedit-backups", Digits("", ".reg"), Dates::File)]),
     copies("settings-backup", Group::Tools, "rust-settings", &[
         at(Local, crate::backup::UNDO_DIR, Like("before ", ".winrust"), Dates::File),

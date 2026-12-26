@@ -18,12 +18,14 @@ pub mod bar_displays;
 pub mod brightness;
 pub mod crash;
 pub mod desktop;
+pub mod disk;
 #[cfg(feature = "dwrite")]
 pub mod dwrite;
 pub mod eco;
 pub mod fg;
 pub mod files;
 pub mod folders;
+pub mod held;
 pub mod icons;
 pub mod install;
 pub mod journal;
