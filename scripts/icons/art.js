@@ -6,7 +6,7 @@
     "player": "#EC4899", "notify": "#F97316", "reshell": "#3B82F6", "chrome-rs": "#EF4444",
     "debloat": "#22C55E", "oxid-settings": "#F97316", "purge": "#E11D48", "rs-du": "#06B6D4",
     "rs-shell": "#8B5CF6", "rtaskmgr": "#10B981", "rust-search": "#3B82F6",
-    "network": "#0891B2", "apps": "#F43F5E", "startup": "#84CC16", "color": "#D946EF"
+    "network": "#0891B2", "apps": "#F43F5E", "startup": "#84CC16", "color": "#D946EF", "paint": "#EAB308"
   };
   function hexToRgb(h) {
     const n = parseInt(h.slice(1), 16);
@@ -271,6 +271,13 @@
         <path d="M42 21.5a14.5 14.5 0 1 1-20 0" fill="none" stroke="url(#a2u_${u})" stroke-width="5" stroke-linecap="round"/>
         <path d="M32 14v16" stroke="url(#a2u_${u})" stroke-width="5" stroke-linecap="round"/>
         <path d="M30 13h4v18h-4Z" fill="url(#a2_${u})"/>`;
+      case "paint": return `
+        <path d="M30 10C17 10 7 19.5 7 31.5S17 54 29 54c4 0 6-2.6 6-5.6 0-3.4-2.4-4.6-2.4-7.4 0-3 2.4-5 5.6-5h6.3c5.5 0 9.5-3.8 9.5-9C54 16.5 43 10 30 10Z" fill="url(#a1_${u})" stroke="{{rim}}" stroke-width="1.3" stroke-linejoin="round"/>
+        <circle cx="17.5" cy="33" r="4.2" fill="url(#a2_${u})"/>
+        <circle cx="23" cy="21.5" r="4.2" fill="{{ink}}" opacity="0.62"/>
+        <circle cx="36" cy="19" r="4.2" fill="url(#a2_${u})"/>
+        <path d="M55.5 24.5a3 3 0 0 1 2.3 4.9L45.5 45.5l-5-4.2 12.6-15.6a3 3 0 0 1 2.4-1.2Z" fill="{{ink}}"/>
+        <path d="M39.5 42.5l4.8 4c.8 5-3.3 9.5-11.3 9 3-2 2.3-4.5 2.7-7.5.3-2.6 1.6-4.7 3.8-5.5Z" fill="url(#a2_${u})"/>`;
       case "color": return `
         <path d="M37 19l8 8-22 22-9 3 1-11 22-22Z" fill="url(#a1_${u})" stroke="{{rim}}" stroke-width="1.6" stroke-linejoin="round"/>
         <path d="M27 33l9 3-13 13-9 3 1-7 12-12Z" fill="url(#a2_${u})"/>
@@ -397,6 +404,13 @@
         <polygon points="22,8 42,8 56,22 56,42 42,56 22,56 8,42 8,22" fill="{{paper}}" stroke="{{rim}}" stroke-width="1.3"/>
         <path d="M24 20l-6 6v12l8 8h12l8-8V26l-6-6" fill="none" stroke="url(#c1u_${u})" stroke-width="5"/>
         <rect x="29.5" y="13" width="5" height="19" fill="url(#c1_${u})"/>`);
+      case "paint": return wrapC(u, `
+        <polygon points="24,9 42,9 54,18 54,31 48,37 36,37 33,42 36,48 32,54 21,54 7,42 7,22" fill="{{paper}}" stroke="{{rim}}" stroke-width="1.4"/>
+        <polygon points="14,29 22,29 22,37 14,37" fill="url(#c1_${u})"/>
+        <polygon points="19,17 27,17 27,25 19,25" fill="{{ink}}" opacity="0.6"/>
+        <polygon points="33,15 41,15 41,23 33,23" fill="url(#c1_${u})"/>
+        <polygon points="54,23 59,27 46,45 40,40" fill="{{ink}}"/>
+        <polygon points="39,42 45,47 43,54 31,57 35,48" fill="url(#c1_${u})"/>`);
       case "color": return wrapC(u, `
         <polygon points="36,18 46,28 24,50 12,52 14,40" fill="{{paper}}" stroke="{{rim}}" stroke-width="1.5"/>
         <polygon points="26,30 38,36 24,50 12,52 14,42" fill="url(#c1_${u})"/>
