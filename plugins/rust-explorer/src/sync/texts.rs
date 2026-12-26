@@ -59,6 +59,17 @@ pub(super) fn why(stop: Stop) -> Option<String> {
 
 pub(super) fn busy() -> &'static str { t!("Дождитесь окончания текущей операции и повторите.", "Wait for the running operation to finish, then try again.", ja: "実行中の操作が終わってから、もう一度お試しください。", pt: "Aguarde o término da operação atual e tente novamente.", zh: "请等待当前操作完成后重试。", es: "Espera a que termine la operación en curso y vuelve a intentarlo.", de: "Warten Sie, bis der laufende Vorgang beendet ist, und versuchen Sie es erneut.", fr: "Attendez la fin de l’opération en cours, puis réessayez.", tw: "請等目前的作業完成後再試一次。", uk: "Дочекайтеся завершення поточної операції та повторіть спробу.") }
 
+/// The headers of the list, in the order of its columns.
+pub(super) fn columns() -> [&'static str; 5] {
+    [
+        t!("Имя", "Name", ja: "名前", pt: "Nome", zh: "名称", cs: "Název", es: "Nombre", de: "Name", fr: "Nom", tr: "Ad", tw: "名稱", ko: "이름", uk: "Ім'я"),
+        t!("Слева", "Left", ja: "左", pt: "Esquerda", zh: "左侧", cs: "Vlevo", es: "Izquierda", de: "Links", fr: "Gauche", tr: "Sol", tw: "左側", ko: "왼쪽", uk: "Ліворуч"),
+        t!("Действие", "Action", ja: "操作", pt: "Ação", zh: "操作", cs: "Akce", es: "Acción", de: "Aktion", fr: "Action", tr: "Eylem", tw: "動作", ko: "작업", uk: "Дія"),
+        t!("Справа", "Right", ja: "右", pt: "Direita", zh: "右侧", cs: "Vpravo", es: "Derecha", de: "Rechts", fr: "Droite", tr: "Sağ", tw: "右側", ko: "오른쪽", uk: "Праворуч"),
+        t!("Различие", "Difference", ja: "相違", pt: "Diferença", zh: "差异", cs: "Rozdíl", es: "Diferencia", de: "Unterschied", fr: "Différence", tr: "Fark", tw: "差異", ko: "차이", uk: "Відмінність"),
+    ]
+}
+
 /// The rows of buttons; the number says which button of its row.
 pub(super) fn presets() -> [(usize, &'static str); 4] {
     [
