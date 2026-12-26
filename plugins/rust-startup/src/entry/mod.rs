@@ -137,7 +137,7 @@ fn title(item: &Item) -> String {
         _ => &item.name,
     };
     let name = info::clean(name);
-    if name.is_empty() { t!("(без имени)", "(no name)", pt: "(sem nome)", es: "(sin nombre)", de: "(kein Name)", fr: "(sans nom)", tw: "（沒有名稱）", uk: "(без назви)").into() } else { name }
+    if name.is_empty() { t!("(без имени)", "(no name)", ja: "(名前なし)", pt: "(sem nome)", zh: "（无名称）", es: "(sin nombre)", de: "(kein Name)", fr: "(sans nom)", tr: "(ad yok)", tw: "（沒有名稱）", ko: "(이름 없음)", uk: "(без назви)").into() } else { name }
 }
 
 /// `@file,-id` or `@{package?ms-resource:..}` as text; anything else as it is.

@@ -50,7 +50,7 @@ fn receive(p: &mut impl Read) -> io::Result<String> {
 }
 
 fn lost() -> String {
-    t!("Связь с копией с правами администратора прервалась. Проверьте, что удалено", "The connection to the administrator copy was lost. Check what was removed", pt: "A conexão com a cópia de administrador foi perdida. Verifique o que foi removido", es: "Se perdió la conexión con la copia de administrador. Compruebe qué se quitó", de: "Die Verbindung zur Kopie mit Administratorrechten ist abgebrochen. Prüfen Sie, was entfernt wurde", fr: "La connexion avec la copie administrateur a été perdue. Vérifiez ce qui a été supprimé", tw: "與系統管理員權限複本的連線已中斷。請檢查已移除的項目", uk: "Зв’язок із копією з правами адміністратора перервано. Перевірте, що видалено").into()
+    t!("Связь с копией с правами администратора прервалась. Проверьте, что удалено", "The connection to the administrator copy was lost. Check what was removed", ja: "管理者権限のコピーとの接続が失われました。何が削除されたか確認してください", pt: "A conexão com a cópia de administrador foi perdida. Verifique o que foi removido", zh: "与管理员副本的连接已断开。请检查删除了哪些内容", es: "Se perdió la conexión con la copia de administrador. Compruebe qué se quitó", de: "Die Verbindung zur Kopie mit Administratorrechten ist abgebrochen. Prüfen Sie, was entfernt wurde", fr: "La connexion avec la copie administrateur a été perdue. Vérifiez ce qui a été supprimé", tr: "Yönetici kopyasıyla bağlantı kesildi. Nelerin kaldırıldığını denetleyin", tw: "與系統管理員權限複本的連線已中斷。請檢查已移除的項目", ko: "관리자 복사본과의 연결이 끊어졌습니다. 제거된 항목을 확인하세요", uk: "Зв’язок із копією з правами адміністратора перервано. Перевірте, що видалено").into()
 }
 
 fn random() -> Option<String> {
@@ -69,7 +69,7 @@ pub struct Helper {
 impl Helper {
     /// Starts it (Windows asks), hands it the list and waits for the user's answer. Err: see `remove::run`.
     pub fn ask(owner: isize, label: &str, list: &[Item]) -> Result<Helper, String> {
-        let odd = || t!("Не удалось передать список копии с правами администратора", "The list could not be passed to the administrator copy", pt: "Não foi possível passar a lista para a cópia de administrador", es: "No se pudo pasar la lista a la copia de administrador", de: "Die Liste konnte nicht an die Kopie mit Administratorrechten übergeben werden", fr: "La liste n’a pas pu être transmise à la copie administrateur", tw: "無法將清單傳給系統管理員權限的複本", uk: "Не вдалося передати список копії з правами адміністратора").to_string();
+        let odd = || t!("Не удалось передать список копии с правами администратора", "The list could not be passed to the administrator copy", ja: "一覧を管理者権限のコピーに渡せませんでした", pt: "Não foi possível passar a lista para a cópia de administrador", zh: "无法将列表传给管理员副本", es: "No se pudo pasar la lista a la copia de administrador", de: "Die Liste konnte nicht an die Kopie mit Administratorrechten übergeben werden", fr: "La liste n’a pas pu être transmise à la copie administrateur", tr: "Liste yönetici kopyasına aktarılamadı", tw: "無法將清單傳給系統管理員權限的複本", ko: "목록을 관리자 복사본에 전달할 수 없습니다", uk: "Не вдалося передати список копії з правами адміністратора").to_string();
         let text = wire::encode(list).filter(|_| list.len() <= wire::MAX_ITEMS).ok_or_else(odd)?;
         let id = random().ok_or_else(odd)?;
         let (pipe, handle) = unsafe {

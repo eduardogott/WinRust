@@ -118,15 +118,15 @@ fn create(h: HWND) {
     MAIN_WINDOW.set(h as isize);
     single::listen(h);
     let filter = ctl(h, "EDIT", "", WS_TABSTOP | ES_AUTOHSCROLL as u32, WS_EX_CLIENTEDGE, FILTER);
-    let cue = w(t!("Поиск: имя, издатель, команда (Ctrl+F)", "Search: name, publisher, command (Ctrl+F)", pt: "Pesquisar: nome, editor, comando (Ctrl+F)", es: "Buscar: nombre, editor, comando (Ctrl+F)", de: "Suchen: Name, Herausgeber, Befehl (Strg+F)", fr: "Rechercher : nom, éditeur, commande (Ctrl+F)", tw: "搜尋：名稱、發行者、命令 (Ctrl+F)", uk: "Пошук: ім’я, видавець, команда (Ctrl+F)"));
+    let cue = w(t!("Поиск: имя, издатель, команда (Ctrl+F)", "Search: name, publisher, command (Ctrl+F)", ja: "検索: 名前、発行元、コマンド (Ctrl+F)", pt: "Pesquisar: nome, editor, comando (Ctrl+F)", zh: "搜索：名称、发布者、命令 (Ctrl+F)", es: "Buscar: nombre, editor, comando (Ctrl+F)", de: "Suchen: Name, Herausgeber, Befehl (Strg+F)", fr: "Rechercher : nom, éditeur, commande (Ctrl+F)", tr: "Ara: ad, yayımcı, komut (Ctrl+F)", tw: "搜尋：名稱、發行者、命令 (Ctrl+F)", ko: "검색: 이름, 게시자, 명령 (Ctrl+F)", uk: "Пошук: ім’я, видавець, команда (Ctrl+F)"));
     send(filter, EM_SETCUEBANNER, 1, cue.as_ptr() as isize);
     let group = ctl(h, "COMBOBOX", "", WS_TABSTOP | WS_VSCROLL | CBS_DROPDOWNLIST as u32, 0, GROUP);
     for g in Group::ALL {
         send(group, CB_ADDSTRING, 0, w(g.label()).as_ptr() as isize);
     }
     send(group, CB_SETCURSEL, 0, 0);
-    switch::make(h, t!("Скрыть Microsoft", "Hide Microsoft entries", pt: "Ocultar itens da Microsoft", es: "Ocultar entradas de Microsoft", de: "Microsoft-Einträge ausblenden", fr: "Masquer les entrées Microsoft", tw: "隱藏 Microsoft 項目", uk: "Приховати Microsoft"), HIDE);
-    switch::make(h, t!("Сообщать о новых записях", "Tell me about new entries", pt: "Avisar sobre novas entradas", es: "Avisarme de entradas nuevas", de: "Neue Einträge melden", fr: "Signaler les nouvelles entrées", tw: "有新項目時通知我", uk: "Повідомляти про нові записи"), TELL);
+    switch::make(h, t!("Скрыть Microsoft", "Hide Microsoft entries", ja: "Microsoft の項目を隠す", pt: "Ocultar itens da Microsoft", zh: "隐藏 Microsoft 条目", es: "Ocultar entradas de Microsoft", de: "Microsoft-Einträge ausblenden", fr: "Masquer les entrées Microsoft", tr: "Microsoft girdilerini gizle", tw: "隱藏 Microsoft 項目", ko: "Microsoft 항목 숨기기", uk: "Приховати Microsoft"), HIDE);
+    switch::make(h, t!("Сообщать о новых записях", "Tell me about new entries", ja: "新しい項目を通知する", pt: "Avisar sobre novas entradas", zh: "有新条目时通知我", es: "Avisarme de entradas nuevas", de: "Neue Einträge melden", fr: "Signaler les nouvelles entrées", tr: "Yeni girdileri bana bildir", tw: "有新項目時通知我", ko: "새 항목 알림", uk: "Повідомляти про нові записи"), TELL);
     list::make(h);
     list::titles();
     ctl(h, "EDIT", "", WS_TABSTOP | (ES_AUTOHSCROLL | ES_READONLY) as u32, WS_EX_CLIENTEDGE, COMMAND);
@@ -192,7 +192,7 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRE
                 }
                 TELL if code == BN_CLICKED => {
                     if !watch::set(!watch::on()) {
-                        actions::fail(h, t!("Не удалось изменить настройку.", "Could not change the setting.", pt: "Não foi possível alterar a configuração.", es: "No se pudo cambiar el ajuste.", de: "Die Einstellung konnte nicht geändert werden.", fr: "Impossible de modifier le réglage.", tw: "無法變更設定。", uk: "Не вдалося змінити налаштування."));
+                        actions::fail(h, t!("Не удалось изменить настройку.", "Could not change the setting.", ja: "設定を変更できませんでした。", pt: "Não foi possível alterar a configuração.", zh: "无法更改设置。", es: "No se pudo cambiar el ajuste.", de: "Die Einstellung konnte nicht geändert werden.", fr: "Impossible de modifier le réglage.", tr: "Ayar değiştirilemedi.", tw: "無法變更設定。", ko: "설정을 변경할 수 없습니다.", uk: "Не вдалося змінити налаштування."));
                     }
                     unsafe { InvalidateRect(ctl_h(TELL), std::ptr::null(), 0) };
                     load::start(h); // the value shows up in the list, or leaves it

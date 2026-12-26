@@ -60,7 +60,7 @@ pub fn open_folder(path: &std::path::Path) {
 pub fn open_backups(owner: HWND) {
     match remove::backup::home().filter(|d| d.is_dir()) {
         Some(d) => open_folder(&d),
-        None => info(owner, winrust_common::t!("Копий пока нет.", "There are no backups yet.", pt: "Ainda não há backups.", es: "Aún no hay copias.", de: "Es gibt noch keine Sicherungen.", fr: "Aucune sauvegarde pour l’instant.", tw: "目前尚無備份。", uk: "Копій поки немає.")),
+        None => info(owner, winrust_common::t!("Копий пока нет.", "There are no backups yet.", ja: "バックアップはまだありません。", pt: "Ainda não há backups.", zh: "还没有备份。", es: "Aún no hay copias.", de: "Es gibt noch keine Sicherungen.", fr: "Aucune sauvegarde pour l’instant.", tr: "Henüz yedek yok.", tw: "目前尚無備份。", ko: "아직 백업이 없습니다.", uk: "Копій поки немає.")),
     }
 }
 
