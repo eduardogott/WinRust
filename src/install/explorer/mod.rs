@@ -7,6 +7,8 @@ use windows_sys::Win32::System::Registry::{
 
 mod dword_snapshot;
 mod guests;
+mod ime;
+mod ime_rule;
 mod service_control;
 mod service_state;
 use dword_snapshot::{Dword, backup_and_set, restore};
@@ -188,6 +190,7 @@ pub(crate) fn rx_install() -> Result<(), String> {
             WARN.lock().unwrap().push(MISSING_AUTO_RESTART_BACKUP.get().into());
         }
         give_back_services();
+        soft("Microsoft Pinyin", ime::use_older_pinyin(sid));
         if first_setup {
             apply_service_trim();
             remove_dword(RX_SETUP_PENDING)?;
@@ -275,6 +278,7 @@ pub(crate) fn rx_uninstall() -> Result<(), String> {
         clear_user_switches(sid);
     }
     let _ = fs::remove_file(rx_lnk());
+    soft("Microsoft Pinyin", ime::give_back());
     // Complete the shell hand-off even if a service failed to return to its saved state.
     service_restore?;
     let _ = fs::remove_file(start_lnk("Rust Explorer"));

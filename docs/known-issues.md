@@ -52,6 +52,8 @@ window as pending a clean sign-in regression test.
 
 ### Status
 
-Upstream fix is still pending. This page records the observed environment and the
-workarounds that verified on that machine; it does not change any IME preference by
-itself.
+Since 0.9 the installer applies workaround 1 by itself: installing or updating `rust-explorer` on Windows 10 (19041 to
+19045) sets `ConfigureImeVersion = 1` when the user has Microsoft Pinyin and nobody chose a version already. The old state
+is written down first and comes back when `rust-explorer` is removed. Pinyin added later: update the component, or use the
+commands above. This was built after the report above and has not been tried on a Windows 10 PC yet. The new engine's list
+itself still does not open without Explorer.

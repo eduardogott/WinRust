@@ -41,6 +41,10 @@ name = "update-schedule"
 path = "src/update/schedule.rs"
 
 [[test]]
+name = "install-pinyin"
+path = "src/install/explorer/ime_rule.rs"
+
+[[test]]
 name = "install-put"
 path = "src/install/put.rs"
 

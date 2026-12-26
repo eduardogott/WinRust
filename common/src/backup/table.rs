@@ -224,6 +224,7 @@ pub const ROWS: &[Row] = &[
     // x, y, w and h of the same file are the window's place on this PC's displays
     set("tasks.options", "tasks", Roaming, r"rtaskmgr\settings.ini", Keys(&["view", "psort", "desc", "to_tray", "tray_asked", "theme", "netproc", "gputemp", "cpugraph", "kerneltimes", "summary", "speed", "colw"])),
     set("tasks.rules", "tasks", Roaming, r"rtaskmgr\settings.ini", Keys(&["rule"])),
+    set("notepad.view", "notepad", Roaming, r"WinRust\notepad.txt", Keys(&["wrap", "numbers", "colours"])),
     set("color.options", "color", Roaming, r"WinRust\color-picker.txt", Lines(100, 100)),
     set("color.history", "color", Roaming, r"WinRust\colors.txt", Lines(500, 200)),
     // its `monitor=` lines belong to displays of this PC
