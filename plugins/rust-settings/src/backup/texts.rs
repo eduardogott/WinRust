@@ -54,6 +54,10 @@ pub(super) fn not_restored() -> &'static str {
     t!("Не восстановлено, ничего не изменено", "Not restored, nothing was changed", pt: "Não restaurado, nada foi alterado", es: "No se restauró, no se cambió nada", de: "Nicht wiederhergestellt, nichts wurde geändert", fr: "Non restauré, rien n’a été modifié", tw: "未還原，未變更任何內容", uk: "Не відновлено, нічого не змінено")
 }
 
+pub(super) fn partly_restored() -> &'static str {
+    t!("Изменено только частично, часть настроек не удалось вернуть", "Changed only in part, some settings could not be put back", pt: "Alterado só em parte, algumas configurações não puderam ser repostas", es: "Cambiado solo en parte, algunas opciones no se pudieron reponer", de: "Nur teilweise geändert, einige Einstellungen ließen sich nicht zurücksetzen", fr: "Modifié en partie seulement, certains paramètres n’ont pas pu être remis", tw: "僅部分變更，有些設定無法改回", uk: "Змінено лише частково, деякі налаштування не вдалося повернути")
+}
+
 pub(super) fn refused_text(why: &Refused) -> &'static str {
     match why {
         Refused::Foreign => t!("это не настройки WinRust", "these are not WinRust settings", pt: "não são configurações do WinRust", es: "no es configuración de WinRust", de: "das sind keine WinRust-Einstellungen", fr: "ce ne sont pas des paramètres WinRust", tw: "這不是 WinRust 設定檔", uk: "це не налаштування WinRust"),

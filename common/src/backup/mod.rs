@@ -10,7 +10,7 @@ mod table;
 mod topics;
 mod undo;
 
-pub use disk::Roots;
+pub use disk::{Failed, Roots};
 pub use format::{Loaded, Refused, VERSION, parse};
 pub use kinds::Kind;
 pub use plan::{Change, Now, Offer, Saved, collect, offers, value_text};
@@ -50,18 +50,25 @@ pub fn read_file(path: &std::path::Path) -> std::io::Result<Result<Loaded, Refus
 }
 
 /// Writes `changes` (all of them or none) after keeping the present state for `last_undo`.
-pub fn restore(roots: &Roots, changes: &[(&'static Row, Option<String>)]) -> Result<(), String> {
+pub fn restore(roots: &Roots, changes: &[(&'static Row, Option<String>)]) -> Result<(), Failed> {
     if changes.is_empty() {
         return Ok(());
     }
-    undo::keep(roots, changes)?;
-    disk::write_all(roots, changes)?;
+    let kept = undo::keep(roots, changes)?;
+    if let Err(failed) = disk::write_all(roots, changes) {
+        if failed.partly {
+            disk::tell(roots, changes);
+        } else {
+            undo::discard(&kept); // nothing changed: "undo" stays with the restore before
+        }
+        return Err(failed);
+    }
     disk::tell(roots, changes);
     Ok(())
 }
 
 /// Puts back what the last restore changed, and nothing else.
-pub fn undo(roots: &Roots, u: &Undo) -> Result<(), String> {
+pub fn undo(roots: &Roots, u: &Undo) -> Result<(), Failed> {
     disk::write_all(roots, &u.changes)?;
     undo::done(u);
     disk::tell(roots, &u.changes);

@@ -25,6 +25,7 @@ fn only_plain_settings_are_ticked_by_themselves() {
     assert_eq!(p.ticked.iter().copied().collect::<Vec<_>>(), ["reminders"]);
     all(&mut p);
     assert_eq!(p.ticked.iter().copied().collect::<Vec<_>>(), ["bar", "island", "reminders"], "never the ones that name programs");
+    assert!(look("privacy.records = usage.days = 1\n").ticked.is_empty(), "it can delete history");
 }
 
 #[test]

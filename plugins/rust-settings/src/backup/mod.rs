@@ -28,7 +28,8 @@ struct Preview {
 
 impl Preview {
     fn new(path: PathBuf, file: Loaded, (offers, odd): (Vec<Offer>, Vec<&'static str>)) -> Preview {
-        let ticked = offers.iter().filter(|o| o.topic.class == Class::Setting).map(|o| o.topic.id).collect();
+        // "forget after N days" among the privacy choices makes programs delete history, which no undo brings back
+        let ticked = offers.iter().filter(|o| o.topic.class == Class::Setting && o.topic.id != "privacy").map(|o| o.topic.id).collect();
         Preview { path, file, offers, odd, ticked }
     }
 

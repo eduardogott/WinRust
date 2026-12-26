@@ -38,7 +38,7 @@ fn files(roots: &Roots, start: &str) -> Vec<PathBuf> {
 }
 
 /// Saves the present state. A restore without it does not start.
-pub(super) fn keep(roots: &Roots, changes: &[(&'static Row, Option<String>)]) -> Result<(), String> {
+pub(super) fn keep(roots: &Roots, changes: &[(&'static Row, Option<String>)]) -> Result<PathBuf, String> {
     let (values, odd) = plan::state(roots, true);
     if let Some((r, _)) = changes.iter().find(|(r, _)| odd.contains(&r.id)) {
         return Err(format!("{}: ?", r.at.path)); // changed since the preview into something we cannot keep
@@ -54,7 +54,12 @@ pub(super) fn keep(roots: &Roots, changes: &[(&'static Row, Option<String>)]) ->
         let had = files(roots, start);
         had.iter().take(had.len().saturating_sub(KEEP)).for_each(|f| drop(fs::remove_file(f)));
     }
-    Ok(())
+    Ok(file)
+}
+
+/// For the copy of a restore that changed nothing.
+pub(super) fn discard(file: &std::path::Path) {
+    let _ = fs::remove_file(file);
 }
 
 /// The last restore that was not taken back.

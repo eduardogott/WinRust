@@ -121,8 +121,22 @@ fn next(roots: &Roots, row: &Row, value: Option<&str>, old: &Raw) -> Raw {
     }
 }
 
+/// A restore or undo that did not go through.
+#[derive(Debug)]
+pub struct Failed {
+    pub what: String,
+    /// Some settings are changed and could not be put back.
+    pub partly: bool,
+}
+
+impl From<String> for Failed {
+    fn from(what: String) -> Failed {
+        Failed { what, partly: false }
+    }
+}
+
 /// Writes every change, or none: a failure puts back what was already written.
-pub(super) fn write_all(roots: &Roots, changes: &[(&'static Row, Option<String>)]) -> Result<(), String> {
+pub(super) fn write_all(roots: &Roots, changes: &[(&'static Row, Option<String>)]) -> Result<(), Failed> {
     for (r, _) in changes {
         roots.open_to_us(r.at).map_err(|e| why(r.at, &e))?;
     }
@@ -138,13 +152,17 @@ pub(super) fn write_all(roots: &Roots, changes: &[(&'static Row, Option<String>)
             roots.put(r.at, &new)
         });
         if let Err(e) = wrote {
-            let mut said = why(r.at, &e);
+            let mut failed = Failed { what: why(r.at, &e), partly: false };
             for (at, old) in done.iter().rev() {
+                // the one that failed may refuse again; it only counts if it is not as it was
                 if let Err(e) = roots.put(*at, old) {
-                    said += &format!("; {}", why(*at, &e));
+                    if roots.raw(*at).ok().as_ref() != Some(old) {
+                        failed.what += &format!("; {}", why(*at, &e));
+                        failed.partly = true;
+                    }
                 }
             }
-            return Err(said);
+            return Err(failed);
         }
     }
     Ok(())

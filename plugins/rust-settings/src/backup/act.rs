@@ -237,7 +237,7 @@ unsafe fn restore(hwnd: HWND) {
     }
     work(move |roots| {
         if let Err(e) = bk::restore(roots, &changes) {
-            return Some((false, vec![format!("{}: {e}", not_restored())]));
+            return Some(failed(e));
         }
         state().preview = None;
         let mut said = vec![restored_text(topics.len())];
@@ -252,13 +252,21 @@ unsafe fn take_back(hwnd: HWND, u: Undo) {
     }
     work(move |roots| {
         if let Err(e) = bk::undo(roots, &u) {
-            return Some((false, vec![format!("{}: {e}", not_restored())]));
+            return Some(failed(e));
         }
         state().preview = None; // it was compared with what is no longer there
         let mut said = vec![undone_text().to_string()];
         said.extend(after(|id| u.has(id)));
         Some((true, said))
     });
+}
+
+fn failed(e: bk::Failed) -> (bool, Vec<String>) {
+    let head = if e.partly { partly_restored() } else { not_restored() };
+    if e.partly {
+        state().preview = None; // it was compared with what is no longer there
+    }
+    (false, vec![format!("{head}: {}", e.what)])
 }
 
 /// What follows a change of the topics `has` names, and what the user has to do for the rest, a line each.

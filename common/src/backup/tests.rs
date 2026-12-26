@@ -215,7 +215,8 @@ fn a_restore_that_fails_changes_nothing() {
     assert_eq!(pc.get(r"shared\side.txt").as_deref(), Some("top"));
     // the folder of the second one cannot be made: the first one was written already
     pc.put(r"roaming\rust-explorer", "a file");
-    assert!(disk::write_all(&pc.1, &two("bar.side", "explorer.show-hidden")).is_err());
+    assert!(!restore(&pc.1, &two("bar.side", "explorer.show-hidden")).unwrap_err().partly);
+    assert!(last_undo(&pc.1).is_none(), "nothing changed, nothing to undo");
     assert_eq!(pc.get(r"shared\side.txt").as_deref(), Some("top"));
     assert_eq!(pc.get(r"roaming\rust-explorer").as_deref(), Some("a file"));
 }
