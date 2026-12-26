@@ -127,6 +127,13 @@ mod tests {
     fn probe() {
         let font = unsafe { CreateFontW(-40, 0, 0, 0, 400, 0, 0, 0, DEFAULT_CHARSET as u32, 0, 0, NONANTIALIASED_QUALITY as u32, 0, w("Consolas").as_ptr()) };
         let red = 0x0000FF;
+        let e = editor(ES_AUTOHSCROLL as u32);
+        send(e, EM_SETTEXTMODE, TM_PLAINTEXT as usize, 0);
+        for n in [1000usize, 5000, 40_000, 200_000] {
+            set_text(e, &"ab ".repeat(n / 3));
+            send(e, 0x400 + 72, 0, 1);
+            eprintln!("PROBE one line of {n}: {} lines", send(e, EM_GETLINECOUNT, 0, 0));
+        }
         for rich in [false, true] {
             for way in ["none", "all", "tmp", "tmp-noreset", "now-suspended", "charformat-suspended"] {
                 let e = editor(0);
