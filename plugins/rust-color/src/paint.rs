@@ -26,7 +26,13 @@ fn swatch(dc: HDC, l: &Layout, c: Rgb, before: Rgb) {
     let ink = draw::on(c.colorref());
     let text = RECT { left: l.swatch.left + px(12), right: l.before.left - px(8), ..l.swatch };
     let mid = (l.swatch.top + l.swatch.bottom) / 2;
-    draw::text(dc, &Format::Hex.text(c), RECT { bottom: mid + px(6), top: mid - px(26), ..text }, ink, &Font::new(theme::ui_face(), 15, 600), ONE);
+    let big = Font::new(theme::ui_face(), 15, 600);
+    // a window squeezed onto a small screen at a large scale has no room for the name
+    if l.swatch.bottom - l.swatch.top < px(52) {
+        draw::text(dc, &Format::Hex.text(c), RECT { top: l.swatch.top, bottom: l.swatch.bottom, ..text }, ink, &big, ONE);
+        return;
+    }
+    draw::text(dc, &Format::Hex.text(c), RECT { bottom: mid + px(6), top: mid - px(26), ..text }, ink, &big, ONE);
     draw::text(dc, &Format::Name.shown(c), RECT { top: mid + px(4), bottom: mid + px(22), ..text }, ink, &Font::new(theme::ui_face(), 9, 400), ONE);
 }
 

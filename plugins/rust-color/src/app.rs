@@ -145,6 +145,8 @@ pub fn pick() {
     if shown {
         unsafe {
             ShowWindow(h, SW_SHOW);
+            let on = 0i32; // minimising and closing animate again
+            DwmSetWindowAttribute(h, 3, (&on as *const i32).cast(), 4);
             SetForegroundWindow(h);
             SetFocus(focus);
         }
