@@ -52,6 +52,7 @@ pub(crate) fn shells_run(script: &str) -> Result<(), String> {
 }
 
 pub(crate) fn bar_install() -> Result<(), String> {
+    one_bar("smooth", smooth_installed())?;
     with_payload(&["topbar.exe", "rs-du.exe", "reshell.exe", "oxid-settings.exe"], |d| {
         fs::create_dir_all(bar_dir()).map_err(|e| e.to_string())?;
         let _ = run("taskkill", &["/f", "/im", "oxid-settings.exe"]);

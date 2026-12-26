@@ -14,7 +14,7 @@ use smooth_core::color::{Color, Palette};
 use smooth_core::config::{Agents, Config, DiskShows, Edge, Glass, Hide, Island, MotionSpeed, MotionStyle, Seat, Theme};
 use smooth_core::edit::TextBox;
 use smooth_core::i18n::tr;
-use smooth_core::release::{Memory, News, Version};
+use smooth_core::release::{self, Memory, News, Version};
 use smooth_core::stash::StashKind;
 use smooth_core::store::{self, KeptTimer};
 use smooth_core::tray_menu::{self, Foreground, MenuFocus};
@@ -258,7 +258,7 @@ impl App {
         st.user = util::user_name();
         st.todos = store::load(&file("todos.json"));
         st.own = store::load(&file("events.json"));
-        st.stash = store::load(&file("stash.json"));
+        st.stash = crate::vault::load();
         st.screen = store::load(&file("screen.json"));
         st.battery = power::battery();
         st.claude_ready = crate::install::claude_ready();
@@ -689,7 +689,7 @@ impl App {
                 self.dirty |= topic::APPS | topic::PILL;
             }
             Tick::Update => {
-                if self.st.cfg.general.updates && !self.st.update.busy() {
+                if release::BY_ITSELF && self.st.cfg.general.updates && !self.st.update.busy() {
                     crate::update::look(&self.link);
                     self.after(Tick::Update, LOOK);
                 }
@@ -1122,6 +1122,7 @@ impl App {
                 }
                 self.limits();
             }
+            Msg::Snipped(s) => self.snipped(s),
             Msg::Release(a) => self.newest(a),
             Msg::Fetched(v) => {
                 if st.update.busy() {
@@ -1319,7 +1320,9 @@ impl App {
         let clips = g.clips_key && self.st.cfg.feeds.clipboard;
         keys::CLIPS.store(on && clips, Relaxed);
         keys::NOTES.store(on && self.st.cfg.home.notifications, Relaxed);
-        if win_only || alt_tab || on && (g.win_key || g.media_keys || clips) {
+        let snips = g.snip_keys && smooth_platform::snip::tool().is_some();
+        keys::SNIPS.store(on && snips, Relaxed);
+        if win_only || alt_tab || on && (g.win_key || g.media_keys || clips || snips) {
             keys::start(self.link.post(Msg::Key));
         } else {
             keys::stop();
@@ -2048,7 +2051,7 @@ impl App {
         }
     }
     pub fn look_for_update(&mut self) {
-        if !self.st.update.busy() {
+        if release::BY_ITSELF && !self.st.update.busy() {
             self.st.update.stage = Stage::Looking;
             self.dirty |= topic::UPDATE;
             crate::update::look(&self.link);
@@ -2134,7 +2137,7 @@ impl App {
         }
         let g = |c: &Config| {
             let g = &c.general;
-            (g.replace_taskbar, g.win_key, g.alt_tab, g.media_keys, g.clips_key && c.feeds.clipboard, c.home.notifications, c.bar.reserve_space, c.bar.hide)
+            (g.replace_taskbar, g.win_key, g.alt_tab, g.media_keys, g.clips_key && c.feeds.clipboard, g.snip_keys, c.home.notifications, c.bar.reserve_space, c.bar.hide)
         };
         if g(&was) != g(&now) {
             self.take_over();
@@ -2199,7 +2202,7 @@ impl App {
             ok &= store::save(&file("events.json"), &st.own).is_ok();
         }
         if u.stash {
-            ok &= store::save(&file("stash.json"), &st.stash).is_ok();
+            ok &= crate::vault::save(&st.stash).is_ok();
         }
         if u.screen {
             ok &= store::save(&file("screen.json"), &st.screen).is_ok();
@@ -2217,6 +2220,7 @@ impl App {
     fn leave(&mut self) {
         self.screen_time();
         self.save();
+        smooth_platform::sealed::take_back();
         audio::stop_listening();
         keys::stop();
         tray::stop();

@@ -113,6 +113,18 @@ pub(crate) unsafe fn art(ui: &Ui, plugin: &Plugin, b: Box4, on: bool) {
                 p.round(if up { 142.0 } else { 130.0 }, y + 4.0, 10.0, 10.0, 5.0, white, 255);
             }
         }
+        "smooth" => {
+            // two islands with the pill between them, on a wide and low window
+            p.round(-70.0, 34.0, 70.0, 40.0, 20.0, n, 110);
+            p.round(12.0, 26.0, 136.0, 56.0, 28.0, c, 255);
+            p.round(160.0, 34.0, 70.0, 40.0, 20.0, n, 110);
+            for x in [-56.0, -36.0, -16.0, 180.0, 200.0] {
+                p.round(x - 6.0, 48.0, 12.0, 12.0, 6.0, n, 255);
+            }
+            p.round(24.0, 38.0, 32.0, 32.0, 10.0, white, 255);
+            p.rect(68.0, 42.0, 62.0, 7.0, white, 255);
+            p.rect(68.0, 58.0, 40.0, 6.0, white, 150);
+        }
         "rust-color" => {
             for (k, sw) in [rgb(255, 69, 58), rgb(255, 214, 10), rgb(48, 209, 88), rgb(10, 132, 255)].into_iter().enumerate() {
                 p.rect(12.0 + k as f32 * 22.0, 66.0, 18.0, 24.0, if on { sw } else { GREY }, 255);

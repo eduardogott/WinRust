@@ -17,7 +17,7 @@ use smooth_core::i18n::tr;
 use smooth_core::rect;
 use smooth_core::stash::{is_shot, Picture, Sort, StashKind};
 use smooth_platform::image::Pixels;
-use smooth_platform::{apps, clipboard, keys, util, wins};
+use smooth_platform::{apps, clipboard, keys, sealed, snip, util, wins};
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 use windows::Win32::UI::Input::KeyboardAndMouse::*;
@@ -107,6 +107,7 @@ impl App {
                 icons.remove(&format!("preview:{p}"));
                 icons.remove(&format!("{BIG}{p}"));
                 let _ = std::fs::remove_file(path);
+                sealed::take_back_one(&p);
                 // Its folder goes with it; one that is not empty stays by itself.
                 if let Some(dir) = path.parent().filter(|d| *d != ours) {
                     let _ = std::fs::remove_dir(dir);
@@ -234,7 +235,7 @@ impl App {
         let clip = match k {
             StashKind::Text(t) | StashKind::Code { code: t, .. } => Some(clipboard::Clip::Text(t.clone())),
             StashKind::Files(f) => Some(f.iter().filter(|f| std::path::Path::new(f).exists()).cloned().collect::<Vec<_>>()).filter(|f| !f.is_empty()).map(clipboard::Clip::Files),
-            StashKind::Image(p) => std::fs::read(p).ok().map(clipboard::Clip::Png),
+            StashKind::Image(p) => sealed::read(p.as_ref()).ok().map(clipboard::Clip::Png),
         };
         match clip {
             Some(c) => clipboard::write(self.link_host(), &c),
@@ -377,8 +378,23 @@ impl App {
         self.close(false);
         self.drop_shot();
         util::thread("edit", move || {
-            apps::draw_on(&path);
+            if let Some(p) = sealed::lend(&path, true) {
+                apps::draw_on(&p);
+            }
         });
+    }
+
+    /// The capture tool has something to say. A video goes into the list, ready to be dragged somewhere.
+    pub fn snipped(&mut self, s: snip::Said) {
+        match s {
+            snip::Said::Recording(p) => {
+                self.say(tr("Recording saved"), &util::file_name(&p));
+                if self.st.cfg.feeds.clipboard {
+                    self.keep(StashKind::Files(vec![p]));
+                }
+            }
+            snip::Said::Word(t) => self.say(tr("Screenshot"), &t),
+        }
     }
 
     // Dragging it into another program.
@@ -388,7 +404,7 @@ impl App {
         let load = match &item.kind {
             StashKind::Text(t) | StashKind::Code { code: t, .. } => Load::Text(t.clone()),
             StashKind::Files(f) => Load::Files(f.clone()),
-            StashKind::Image(p) => Load::Files(vec![p.clone()]),
+            StashKind::Image(p) => Load::Files(vec![sealed::lend(p, false).unwrap_or_else(|| p.clone())]),
         };
         // What hangs on the pointer: the picture, or a scrap with the text or the name on it.
         let face = item.face().and_then(|p| [BIG, "preview:"].iter().find_map(|k| self.st.icons.borrow().get(&format!("{k}{p}")).cloned().flatten()));

@@ -351,19 +351,24 @@ impl App {
             Act::Url(u) => {
                 self.expect();
                 self.close(false);
-                let shot = u.starts_with("ms-screenclip:");
+                if u.starts_with("ms-screenclip:") {
+                    // Our own panel should not be in the picture.
+                    return crate::jobs::snip(&self.link, false, Duration::from_millis(350));
+                }
                 util::thread("open", move || {
-                    if shot {
-                        // Our own panel should not be in the picture.
-                        std::thread::sleep(Duration::from_millis(350));
+                    if let Some(u) = smooth_platform::sealed::lend(&u, true) {
+                        util::open(&u);
                     }
-                    util::open(&u);
                 });
             }
             Act::Reveal(p) => {
                 self.expect();
                 self.close(false);
-                util::thread("open", move || util::reveal(&p));
+                util::thread("open", move || {
+                    if let Some(p) = smooth_platform::sealed::lend(&p, true) {
+                        util::reveal(&p);
+                    }
+                });
             }
             Act::Copy(t) => {
                 if self.copy(&t) {

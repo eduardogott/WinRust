@@ -154,6 +154,22 @@ pub fn uninstall() -> Done {
     Ok(())
 }
 
+/// WinRust takes this program away: what `uninstall` does, except for the file itself and all questions.
+/// Settings and lists stay where they are.
+pub fn leave() {
+    if let Some(pid) = call(Call::Quit) {
+        crate::guard::ended(pid, Duration::from_secs(10));
+    }
+    taskbar::restore();
+    if claude_undo().is_ok() {
+        for f in [earlier_line(), before_us(&claude_settings())] {
+            let _ = std::fs::remove_file(f);
+        }
+    }
+    let _ = set_autostart(false);
+    smooth_platform::sealed::take_back();
+}
+
 pub fn failed(e: &Error) {
     if std::env::var_os("SMOOTH_TEST").is_some() {
         return eprintln!("{e}");

@@ -71,16 +71,8 @@ pub(super) fn run() {
             return;
         }
         // `topbar --clip [video]`: the clipper of Win+Shift+S without a bar, until it and a recording it started are done
-        if winrust_common::launch::args().any(|a| a == "--clip") {
-            SetProcessDPIAware();
-            winrust_common::style::load_private_fonts();
-            let (mut tok, mut inp): (usize, GdiplusStartupInput) = (0, zeroed());
-            inp.GdiplusVersion = 1;
-            GdiplusStartup(&mut tok, &inp, null_mut());
-            clip::run(winrust_common::launch::args().any(|a| a == "video"));
-            while rec::running() {
-                thread::sleep(std::time::Duration::from_millis(50));
-            }
+        if clip::alone::asked() {
+            clip::alone::run();
             return;
         }
         // `topbar --preview quick|wifi|start|menu|lang|month|settings`: one flyout (or the settings window) on its own (no bar, no hooks),

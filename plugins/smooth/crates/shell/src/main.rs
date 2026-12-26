@@ -19,6 +19,7 @@ mod take;
 mod ui;
 mod uia;
 mod update;
+mod vault;
 mod views;
 mod win;
 
@@ -34,6 +35,7 @@ const HELP: &str = "smooth [option]
   --restore     bring the Windows taskbar back
   --install     copy to your programs, with a shortcut
   --uninstall   remove that copy
+  --leave       end it and undo what it wrote outside its own folder, without questions
   --version";
 
 /// How long to wait for Explorer where there is nothing else to do.
@@ -73,6 +75,7 @@ fn main() {
                 guard::ended(pid, Duration::from_secs(10));
             }
         }
+        "--leave" => install::leave(),
         "--install" => end(install::install()),
         "--uninstall" => end(install::uninstall()),
         "--claude-statusline" => install::claude_line(),

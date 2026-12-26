@@ -373,7 +373,7 @@ Login codes are forgotten when Smooth closes, unless you pin one. Notifications 
 Remember what I copy = 복사한 항목 기억
 Passwords from password managers are always skipped = 암호 관리자의 암호는 항상 제외합니다.
 What goes online = 인터넷으로 전송되는 데이터
-GitHub is asked for new versions, unless you switch that off. The rest only if you switch it on: weather (Open-Meteo), calendars at the addresses you add, public contributions from GitHub. Web searches open in your browser. = 업데이트 확인을 끄지 않으면 GitHub에서 새 버전을 확인합니다. 날씨(Open-Meteo), 추가한 주소의 캘린더, GitHub 공개 기여 내역은 각 기능을 켠 경우에만 가져옵니다. 웹 검색은 브라우저에서 열립니다.
+Only what you switch on: weather (Open-Meteo), calendars at the addresses you add, public contributions from GitHub. Web searches open in your browser. = 날씨(Open-Meteo), 추가한 주소의 캘린더, GitHub 공개 기여 내역은 각 기능을 켠 경우에만 가져옵니다. 웹 검색은 브라우저에서 열립니다.
 Your data = 내 데이터
 Open folder = 폴더 열기
 Version = 버전
@@ -553,3 +553,7 @@ km/h = km/h
 10 s = 10초
 20 s = 20초
 Auto = 자동
+Updated together with WinRust = WinRust와 함께 업데이트됩니다
+Recording saved = 녹화가 저장되었습니다
+Opens the capture tool of WinRust: drawing, text recognition, video = WinRust 캡처 도구를 엽니다: 그리기, 텍스트 인식, 동영상
+What you copied is encrypted. Only your Windows account can read it. = 복사한 내용은 암호화됩니다. 내 Windows 계정으로만 읽을 수 있습니다.

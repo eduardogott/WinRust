@@ -49,6 +49,8 @@ pub enum Msg {
     /// What is pinned to the Windows taskbar.
     Pins(Vec<smooth_core::tasks::Shortcut>),
     Name(String, String),
+    /// What the capture tool has to say.
+    Snipped(os::snip::Said),
     Recent(Vec<(String, String)>),
     Files(String, Vec<os::files::Hit>),
     Weather(Option<Weather>),
@@ -170,18 +172,16 @@ fn keep_picture(p: &Pixels, png: Option<&[u8]>, from: &str) -> Option<Copied> {
     // The same picture gets the same name, so copying it twice keeps it once.
     let sum = p.bgra.as_chunks::<8>().0.iter().fold(p.w as u64 * 31 + p.h as u64, |h, c| (h.rotate_left(5) ^ u64::from_le_bytes(*c)).wrapping_mul(0x517c_c1b7_2722_0a95));
     let own = dir.join(format!("{sum:016x}"));
-    // Versions before 0.4 had no folders.
-    let old = own.with_extension("png");
-    let there = || std::fs::read_dir(&own).ok()?.flatten().map(|e| e.path()).find(|p| p.extension().is_some_and(|e| e == "png"));
-    let path = match Some(old).filter(|o| o.exists()).or_else(there) {
+    let there = || std::fs::read_dir(&own).ok()?.flatten().map(|e| e.path()).find(|p| os::sealed::is_sealed(&p.to_string_lossy()));
+    let path = match there() {
         Some(p) => p,
         None => {
             std::fs::create_dir_all(&own).ok()?;
             let what = if shot { tr("Screenshot") } else { tr("Picture") };
-            let path = own.join(format!("{what} {}.png", date::stamp(os::util::local_now())));
+            let path = os::sealed::sealed_name(&own.join(format!("{what} {}.png", date::stamp(os::util::local_now()))));
             match png {
-                Some(b) => smooth_core::store::write_atomic(&path, b).ok()?,
-                None => os::image::save_png(&path, p).ok()?,
+                Some(b) => os::sealed::write(&path, b).ok()?,
+                None => os::sealed::write(&path, &os::image::png(p).ok()?).ok()?,
             }
             path
         }
@@ -294,6 +294,17 @@ pub fn wallpapers(link: &Link) {
     thread("wallpapers", move || link.send(Msg::Wallpapers(os::wallpaper::choices(60))));
 }
 
+/// Let the user choose something on the screen. `after`: our own panel should not be in the picture.
+pub fn snip(link: &Link, video: bool, after: Duration) {
+    let link = link.clone();
+    thread("snip", move || {
+        std::thread::sleep(after);
+        if !os::snip::run(video, |s| link.send(Msg::Snipped(s))) {
+            os::util::open(if video { "ms-screenclip:?type=recording" } else { "ms-screenclip:" });
+        }
+    });
+}
+
 static QUERY: AtomicU64 = AtomicU64::new(0);
 pub fn files(link: &Link, query: String) {
     let link = link.clone();
@@ -302,6 +313,13 @@ pub fn files(link: &Link, query: String) {
         const MAX: usize = 8;
         // Something else may be typed in the meantime.
         let current = || QUERY.load(SeqCst) == turn;
+        let hits = os::files::everywhere(&query, MAX);
+        if !hits.is_empty() {
+            if current() {
+                link.send(Msg::Files(query, hits));
+            }
+            return;
+        }
         let mut hits = os::files::search(&query, MAX).unwrap_or_default();
         if current() {
             link.send(Msg::Files(query.clone(), hits.clone()));

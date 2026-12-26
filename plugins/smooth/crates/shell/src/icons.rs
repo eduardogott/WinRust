@@ -12,8 +12,18 @@ pub const FACE: &str = "face:";
 /// Pictures to look at closely: only a few of them are kept.
 pub const BIG: &str = "big:";
 
+/// A picture out of the stash, which only we can read. Its longer side is at most `max`.
+fn sealed(path: &str, max: u32) -> Option<Pixels> {
+    image::decode(&smooth_platform::sealed::read(path.as_ref()).ok()?, max).ok()
+}
+
 /// Slow; runs on a worker thread. `window` is one of the app's, if it has any.
 pub fn load(key: &str, window: Option<isize>) -> Option<Pixels> {
+    if let Some((p, max)) = key.strip_prefix("preview:").map(|p| (p, 256)).or(key.strip_prefix(BIG).map(|p| (p, crate::jobs::BIG))) {
+        if smooth_platform::sealed::is_sealed(p) {
+            return sealed(p, max);
+        }
+    }
     if let Some(p) = key.strip_prefix("preview:") {
         return apps::preview(p, 256);
     }

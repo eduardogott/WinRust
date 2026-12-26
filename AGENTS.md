@@ -14,18 +14,18 @@ Nested `AGENTS.md` files are loaded by most tools when you work in that folder; 
 | `src/install/` | `src/install/AGENTS.md` |
 | adding or changing keyboard shortcuts | `docs/agents/shortcuts.md` |
 | `common/` (texts, style, registry, MFT) | `common/AGENTS.md` |
-| `plugins/topbar`, `plugins/rust-explorer`, `plugins/rust-search`, `plugins/rtaskmgr-win32`, `plugins/rust-settings`, `plugins/wintools`, `plugins/rust-network`, `plugins/rust-apps`, `plugins/rust-startup`, `plugins/rust-color` | the `AGENTS.md` in that folder |
+| `plugins/topbar`, `plugins/rust-explorer`, `plugins/rust-search`, `plugins/rtaskmgr-win32`, `plugins/rust-settings`, `plugins/wintools`, `plugins/rust-network`, `plugins/rust-apps`, `plugins/rust-startup`, `plugins/rust-color`, `plugins/smooth` | the `AGENTS.md` in that folder |
 | `mods/` | `mods/README.md` |
 
 ## Check every change
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts\check.ps1            # clippy (warnings are errors) + tests, both projects
+powershell -ExecutionPolicy Bypass -File scripts\check.ps1            # clippy (warnings are errors) + tests, all three projects
 powershell -ExecutionPolicy Bypass -File scripts\check.ps1 -p topbar  # one workspace package
 powershell -ExecutionPolicy Bypass -File scripts\shot-window.ps1 rust-settings out.png   # look at a window
 ```
 
-- Do **not** run `cargo fmt` expecting anything: the code is hand-formatted and `rustfmt.toml` disables it. Match the lines around yours.
+- Do **not** run `cargo fmt` expecting anything: the code is hand-formatted and `rustfmt.toml` disables it (`plugins/smooth` is the exception: there it is used). Match the lines around yours.
 - `cargo test` alone tests only the installer's test targets. Use `--workspace`, or `check.ps1`.
 - `python -X utf8 scripts/check-adr-lines.py` (CI) enforces the ADR-0001 300-line ceiling; files already over it are
   listed in `GRANDFATHERED` there and may shrink, not grow.
@@ -34,8 +34,8 @@ powershell -ExecutionPolicy Bypass -File scripts\shot-window.ps1 rust-settings o
 
 ## Never without a person asking
 
-These change the live system: `plugin-launcher install | uninstall | update | rollback`, `scripts\update-plugin.ps1`, starting `topbar`
-(hides the taskbar), `rs` (replaces Windows Search) or `rust-explorer --desktop`. Do not bypass UAC.
+These change the live system: `plugin-launcher install | uninstall | update | rollback`, `scripts\update-plugin.ps1`, starting `topbar` or `smooth`
+(hide the taskbar), `rs` (replaces Windows Search) or `rust-explorer --desktop`. Do not bypass UAC.
 
 To see what installing a plugin touches, read the source: `scripts\install-touches.ps1 topbar`, or `plugin-launcher install topbar --dry-run --json`
 for the component list. Before changing system state in `src/install/`, save the old value so that uninstall restores it.
@@ -58,7 +58,7 @@ start the installer through `explorer.exe` (details in `docs/agents/gotchas.md`)
 | `scripts/` | build, check, update and screenshot scripts (PowerShell) |
 | `payload.txt` | the only list of embedded exes |
 
-One Cargo workspace (`target\`), except `plugins/rust-search` and `vendor/rust-glass`: they need `panic = "unwind"`
+One Cargo workspace (`target\`), except `plugins/rust-search`, `plugins/smooth` and `vendor/rust-glass`: they need `panic = "unwind"`
 or are separate projects. More in `docs/agents/gotchas.md`.
 
 Full build: `scripts\build-all.ps1`. Adding a plugin: `docs/agents/build-and-test.md`.
@@ -73,4 +73,4 @@ Full build: `scripts\build-all.ps1`. Adding a plugin: `docs/agents/build-and-tes
 - User-visible texts go through `t!` / `tf!` (12 languages, see `common/AGENTS.md`).
 - Configurable shortcuts go through `common::shortcuts` (see `docs/agents/shortcuts.md`), not hardcoded VK checks.
 - `README*.md` and `ROADMAP*.md` exist in several languages: change them together.
-- Rust 1.85 MSRV (edition 2024): avoid post-1.85 syntax such as `if let ... && ...` let-chains (Rust 1.88); use nested `if` blocks.
+- Rust 1.85 MSRV (edition 2024; `plugins/smooth` needs 1.90): avoid post-1.85 syntax such as `if let ... && ...` let-chains (Rust 1.88); use nested `if` blocks.

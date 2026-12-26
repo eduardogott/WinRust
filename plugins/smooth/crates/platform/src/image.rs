@@ -4,6 +4,7 @@ use windows::Win32::Foundation::*;
 use windows::Win32::Graphics::Gdi::*;
 use windows::Win32::Graphics::Imaging::*;
 use windows::Win32::System::Com::*;
+use windows::Win32::UI::Shell::SHCreateMemStream;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
 /// Premultiplied BGRA.
@@ -126,13 +127,16 @@ pub fn decode(bytes: &[u8], max: u32) -> Result<Pixels> {
     }
 }
 pub fn save_png(path: &std::path::Path, p: &Pixels) -> Result<()> {
+    std::fs::write(path, png(p)?).map_err(|e| Error::new(E_FAIL, e.to_string()))
+}
+/// The bytes of a PNG file. They never touch the disk, because some of them must not.
+pub fn png(p: &Pixels) -> Result<Vec<u8>> {
     unsafe {
+        let s = SHCreateMemStream(None).ok_or(Error::from(E_FAIL))?;
         let f = wic()?;
         let bmp = f.CreateBitmapFromMemory(p.w, p.h, &GUID_WICPixelFormat32bppPBGRA, p.w * 4, &p.bgra)?;
         let c = f.CreateFormatConverter()?;
         c.Initialize(&bmp, &GUID_WICPixelFormat32bppBGRA, WICBitmapDitherTypeNone, None, 0.0, WICBitmapPaletteTypeCustom)?;
-        let s = f.CreateStream()?;
-        s.InitializeFromFilename(&HSTRING::from(path.as_os_str()), GENERIC_WRITE.0)?;
         let e = f.CreateEncoder(&GUID_ContainerFormatPng, std::ptr::null())?;
         e.Initialize(&s, WICBitmapEncoderNoCache)?;
         let mut fr = None;
@@ -144,7 +148,14 @@ pub fn save_png(path: &std::path::Path, p: &Pixels) -> Result<()> {
         fr.SetPixelFormat(&mut fmt)?;
         fr.WriteSource(&c, std::ptr::null())?;
         fr.Commit()?;
-        e.Commit()
+        e.Commit()?;
+        let mut len = 0;
+        s.Seek(0, STREAM_SEEK_END, Some(&mut len))?;
+        s.Seek(0, STREAM_SEEK_SET, None)?;
+        let mut b = vec![0u8; len as usize];
+        let mut n = 0;
+        s.Read(b.as_mut_ptr().cast(), b.len() as u32, Some(&mut n)).ok()?;
+        (n as usize == b.len()).then_some(b).ok_or(Error::from(E_FAIL))
     }
 }
 
@@ -244,6 +255,14 @@ mod tests {
         let t = trim(p);
         assert_eq!((t.w, t.h), (16, 16));
         assert_eq!(t.bgra.as_chunks::<4>().0.iter().filter(|q| q[3] == 255).count(), 8 * 16);
+    }
+    #[test]
+    fn png_goes_there_and_back() {
+        let _ = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
+        let p = Pixels { w: 3, h: 2, bgra: (0..6).flat_map(|i| [i * 40, 200 - i, i, 255]).collect() };
+        let b = png(&p).unwrap();
+        assert!(b.starts_with(b"\x89PNG") && b.ends_with(b"IEND\xaeB`\x82"));
+        assert_eq!(decode(&b, 64).unwrap(), p);
     }
     #[test]
     fn blur_keeps_brightness() {

@@ -18,6 +18,9 @@ pub fn start_name(stem: &str) -> &str {
 pub fn text(l: Lang, en: &str) -> Option<&'static str> {
     Some(match l {
         Lang::Es => match en {
+            "Smooth bar" => "Barra Smooth",
+            "The Smooth bar instead of the taskbar: glass islands, Start, an overview of windows and a pill that turns into the player, the volume, the clipboard. rust-search finds the files, the WinRust capture tool takes the screenshots." => "La barra Smooth en lugar de la barra de tareas: islas de cristal, Inicio, una vista de las ventanas y una píldora que se convierte en el reproductor, el volumen o el portapapeles. rust-search encuentra los archivos y la herramienta de WinRust hace las capturas.",
+            "While Smooth runs, the Windows taskbar is HIDDEN. Explorer is not replaced. Needs Windows 11. Cannot be installed together with topbar. Uninstalling brings everything back." => "Mientras Smooth está abierto, la barra de tareas de Windows queda OCULTA. El Explorador no se reemplaza. Necesita Windows 11. No se puede instalar junto con topbar. Al desinstalarlo todo vuelve.",
             "Fast NTFS file search (Alt+Space). Replaces Windows Search: the WSearch service is disabled and SearchHost is blocked." => "Búsqueda rápida de archivos en NTFS (Alt+Espacio). Reemplaza la Búsqueda de Windows: el servicio WSearch se desactiva y SearchHost se bloquea.",
             "The Windows Search service (WSearch) will be DISABLED, SearchHost.exe blocked and the taskbar search box hidden: search in Start, Explorer and Outlook will stop working." => "El servicio Búsqueda de Windows (WSearch) se DESACTIVARÁ, SearchHost.exe se bloqueará y el cuadro de búsqueda de la barra de tareas se ocultará: dejará de funcionar la búsqueda en Inicio, el Explorador y Outlook.",
             "A task manager in Rust. Replaces the stock one: Ctrl+Shift+Esc and launching taskmgr.exe open it." => "Un administrador de tareas en Rust. Reemplaza al original: Ctrl+Shift+Esc y abrir taskmgr.exe lo abren a él.",
@@ -193,6 +196,9 @@ pub fn text(l: Lang, en: &str) -> Option<&'static str> {
             _ => return None,
         },
         Lang::De => match en {
+            "Smooth bar" => "Smooth-Leiste",
+            "The Smooth bar instead of the taskbar: glass islands, Start, an overview of windows and a pill that turns into the player, the volume, the clipboard. rust-search finds the files, the WinRust capture tool takes the screenshots." => "Die Smooth-Leiste statt der Taskleiste: Glasinseln, Start, eine Fensterübersicht und eine Pille, die zu Player, Lautstärke oder Zwischenablage wird. Dateien findet rust-search, Bildschirmfotos macht das Werkzeug von WinRust.",
+            "While Smooth runs, the Windows taskbar is HIDDEN. Explorer is not replaced. Needs Windows 11. Cannot be installed together with topbar. Uninstalling brings everything back." => "Solange Smooth läuft, ist die Windows-Taskleiste VERSTECKT. Der Explorer wird nicht ersetzt. Braucht Windows 11. Nicht zusammen mit topbar installierbar. Die Deinstallation stellt alles wieder her.",
             "Fast NTFS file search (Alt+Space). Replaces Windows Search: the WSearch service is disabled and SearchHost is blocked." => "Schnelle NTFS-Dateisuche (Alt+Space). Ersetzt die Windows-Suche: Der Dienst WSearch wird deaktiviert und SearchHost blockiert.",
             "The Windows Search service (WSearch) will be DISABLED, SearchHost.exe blocked and the taskbar search box hidden: search in Start, Explorer and Outlook will stop working." => "Der Windows-Suchdienst (WSearch) wird DEAKTIVIERT, SearchHost.exe blockiert und das Suchfeld der Taskleiste ausgeblendet: Die Suche im Startmenü, im Explorer und in Outlook funktioniert dann nicht mehr.",
             "A task manager in Rust. Replaces the stock one: Ctrl+Shift+Esc and launching taskmgr.exe open it." => "Ein Task-Manager in Rust. Ersetzt den Standard-Task-Manager: Strg+Umschalt+Esc und der Start von taskmgr.exe öffnen ihn.",
@@ -300,6 +306,9 @@ pub fn text(l: Lang, en: &str) -> Option<&'static str> {
             _ => return None,
         },
         Lang::Fr => match en {
+            "Smooth bar" => "Barre Smooth",
+            "The Smooth bar instead of the taskbar: glass islands, Start, an overview of windows and a pill that turns into the player, the volume, the clipboard. rust-search finds the files, the WinRust capture tool takes the screenshots." => "La barre Smooth à la place de la barre des tâches : îlots de verre, Démarrer, aperçu des fenêtres et une pilule qui devient lecteur, volume ou presse-papiers. rust-search trouve les fichiers, l’outil de WinRust fait les captures.",
+            "While Smooth runs, the Windows taskbar is HIDDEN. Explorer is not replaced. Needs Windows 11. Cannot be installed together with topbar. Uninstalling brings everything back." => "Tant que Smooth est ouvert, la barre des tâches de Windows est MASQUÉE. L’Explorateur n’est pas remplacé. Nécessite Windows 11. Ne peut pas être installé avec topbar. La désinstallation rétablit tout.",
             "Fast NTFS file search (Alt+Space). Replaces Windows Search: the WSearch service is disabled and SearchHost is blocked." => "Recherche rapide de fichiers NTFS (Alt+Espace). Remplace la recherche Windows : le service WSearch est désactivé et SearchHost est bloqué.",
             "The Windows Search service (WSearch) will be DISABLED, SearchHost.exe blocked and the taskbar search box hidden: search in Start, Explorer and Outlook will stop working." => "Le service Windows Search (WSearch) sera DÉSACTIVÉ, SearchHost.exe bloqué et la zone de recherche de la barre des tâches masquée : la recherche dans Démarrer, l’Explorateur et Outlook ne fonctionnera plus.",
             "A task manager in Rust. Replaces the stock one: Ctrl+Shift+Esc and launching taskmgr.exe open it." => "Un Gestionnaire des tâches en Rust. Remplace celui de Windows : Ctrl+Maj+Échap et taskmgr.exe l’ouvrent.",
@@ -362,6 +371,9 @@ pub fn text(l: Lang, en: &str) -> Option<&'static str> {
             _ => return None,
         },
         Lang::Tr => match en {
+            "Smooth bar" => "Smooth çubuğu",
+            "The Smooth bar instead of the taskbar: glass islands, Start, an overview of windows and a pill that turns into the player, the volume, the clipboard. rust-search finds the files, the WinRust capture tool takes the screenshots." => "Görev çubuğu yerine Smooth çubuğu: cam adalar, Başlat, pencere görünümü ve oynatıcıya, sese veya panoya dönüşen bir hap. Dosyaları rust-search bulur, ekran görüntülerini WinRust aracı alır.",
+            "While Smooth runs, the Windows taskbar is HIDDEN. Explorer is not replaced. Needs Windows 11. Cannot be installed together with topbar. Uninstalling brings everything back." => "Smooth çalışırken Windows görev çubuğu GİZLENİR. Dosya Gezgini değiştirilmez. Windows 11 gerektirir. topbar ile birlikte yüklenemez. Kaldırınca her şey geri gelir.",
             "rs-overlay task was not created: it starts via Run, with a Windows startup delay" => "rs-overlay görevi oluşturulmadı: Bu görev, “Çalıştır” üzerinden başlatılıyor ve Windows’un açılışında bir gecikme yaşanıyor",
             "Start menu shortcut 'Rust Explorer' was not created" => "Başlat menüsünde 'Rust Explorer' oluşturamadım",
             "overlay is not running now: it starts at the next logon" => "Arayüz şuan çalışmıyor:bir sonraki açışında belki gözükür",
@@ -487,6 +499,9 @@ pub fn text(l: Lang, en: &str) -> Option<&'static str> {
             _ => return None,
         },
         Lang::ZhTw => match en {
+            "Smooth bar" => "Smooth 工作列",
+            "The Smooth bar instead of the taskbar: glass islands, Start, an overview of windows and a pill that turns into the player, the volume, the clipboard. rust-search finds the files, the WinRust capture tool takes the screenshots." => "以 Smooth 工作列取代系統工作列：玻璃島、開始功能表、視窗總覽，以及可變成播放器、音量、剪貼簿的膠囊。檔案由 rust-search 尋找，螢幕擷取由 WinRust 工具完成。",
+            "While Smooth runs, the Windows taskbar is HIDDEN. Explorer is not replaced. Needs Windows 11. Cannot be installed together with topbar. Uninstalling brings everything back." => "Smooth 執行時，Windows 工作列會隱藏。不會取代檔案總管。需要 Windows 11。無法與 topbar 同時安裝。解除安裝後一切還原。",
             "Text file" => "文字檔",
             "Media file" => "媒體檔案",
             "Most recently used" => "最近使用",
@@ -717,6 +732,9 @@ pub fn text(l: Lang, en: &str) -> Option<&'static str> {
             _ => return None,
         },
         Lang::Ko => match en {
+            "Smooth bar" => "Smooth 표시줄",
+            "The Smooth bar instead of the taskbar: glass islands, Start, an overview of windows and a pill that turns into the player, the volume, the clipboard. rust-search finds the files, the WinRust capture tool takes the screenshots." => "작업 표시줄 대신 Smooth 표시줄: 유리 섬, 시작, 창 개요, 플레이어·볼륨·클립보드로 바뀌는 알약. 파일은 rust-search가 찾고 화면 캡처는 WinRust 도구가 합니다.",
+            "While Smooth runs, the Windows taskbar is HIDDEN. Explorer is not replaced. Needs Windows 11. Cannot be installed together with topbar. Uninstalling brings everything back." => "Smooth가 실행되는 동안 Windows 작업 표시줄이 숨겨집니다. 탐색기는 바뀌지 않습니다. Windows 11이 필요합니다. topbar와 함께 설치할 수 없습니다. 제거하면 모두 원래대로 돌아옵니다.",
             "WinRust Notepad" => "WinRust 메모장",
             "WinRust Calculator" => "WinRust 계산기",
             "WinRust Registry Editor" => "WinRust 레지스트리 편집기",
@@ -732,6 +750,9 @@ pub fn text(l: Lang, en: &str) -> Option<&'static str> {
             _ => return None,
         },
         Lang::Uk => match en {
+            "Smooth bar" => "Панель Smooth",
+            "The Smooth bar instead of the taskbar: glass islands, Start, an overview of windows and a pill that turns into the player, the volume, the clipboard. rust-search finds the files, the WinRust capture tool takes the screenshots." => "Нижня панель Smooth замість панелі завдань: скляні острівці, «Пуск», огляд вікон і капсула, що стає програвачем, гучністю, буфером обміну. Файли знаходить rust-search, знімки екрана робить інструмент WinRust.",
+            "While Smooth runs, the Windows taskbar is HIDDEN. Explorer is not replaced. Needs Windows 11. Cannot be installed together with topbar. Uninstalling brings everything back." => "Поки Smooth працює, панель завдань Windows ПРИХОВАНА. Провідник не замінюється. Потрібна Windows 11. Разом із topbar не встановлюється. Видалення все повертає.",
             "Text file" => "Текстовий файл",
             "Media file" => "Медіафайл",
             "Most recently used" => "Нещодавно використані",

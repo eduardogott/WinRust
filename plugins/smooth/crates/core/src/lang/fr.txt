@@ -372,7 +372,7 @@ Login codes are forgotten when Smooth closes, unless you pin one. Notifications 
 Remember what I copy = Mémoriser ce que je copie
 Passwords from password managers are always skipped = Les mots de passe des gestionnaires sont toujours ignorés
 What goes online = Ce qui accède au réseau
-GitHub is asked for new versions, unless you switch that off. The rest only if you switch it on: weather (Open-Meteo), calendars at the addresses you add, public contributions from GitHub. Web searches open in your browser. = GitHub est interrogé pour les mises à jour, sauf si vous le désactivez. Le reste uniquement sur activation : météo (Open-Meteo), calendriers ajoutés, profil public GitHub. Les recherches s'ouvrent dans votre navigateur.
+Only what you switch on: weather (Open-Meteo), calendars at the addresses you add, public contributions from GitHub. Web searches open in your browser. = Uniquement ce que vous activez : météo (Open-Meteo), calendriers ajoutés, profil public GitHub. Les recherches s'ouvrent dans votre navigateur.
 Your data = Vos données
 Open folder = Ouvrir le dossier
 Version = Version
@@ -552,3 +552,7 @@ km/h = km/h
 10 s = 10 s
 20 s = 20 s
 Auto = Auto
+Updated together with WinRust = Mis à jour avec WinRust
+Recording saved = Enregistrement sauvegardé
+Opens the capture tool of WinRust: drawing, text recognition, video = Ouvre l'outil de capture de WinRust : dessin, reconnaissance de texte, vidéo
+What you copied is encrypted. Only your Windows account can read it. = Ce que vous copiez est chiffré. Seul votre compte Windows peut le lire.

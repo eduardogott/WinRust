@@ -4,7 +4,27 @@
 /// A worker nobody waits for. False when Windows refuses the thread (memory runs short): `thread::spawn` panics then,
 /// and a panic ends the bar.
 pub(crate) fn spawn(f: impl FnOnce() + Send + 'static) -> bool {
-    std::thread::Builder::new().spawn(f).is_ok()
+    LIVE.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let started = std::thread::Builder::new().spawn(|| {
+        let _end = End; // also when `f` returns early
+        f()
+    }).is_ok();
+    if !started {
+        drop(End);
+    }
+    started
+}
+
+/// Workers under way. The clipper without a bar (`clip/alone.rs`) stays until there are none: a pinned picture is one.
+static LIVE: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+struct End;
+impl Drop for End {
+    fn drop(&mut self) {
+        LIVE.fetch_sub(1, std::sync::atomic::Ordering::Relaxed);
+    }
+}
+pub(crate) fn working() -> bool {
+    LIVE.load(std::sync::atomic::Ordering::Relaxed) > 0
 }
 
 /// The same for work that must not overlap: nothing starts while `busy` is set, and it is cleared when `f` ends.

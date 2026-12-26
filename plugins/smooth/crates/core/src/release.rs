@@ -3,6 +3,9 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::fmt;
 
+/// Whether this program looks for new versions of itself. Not here: it is a part of WinRust and comes with its signed
+/// updates. A release of the original would put a program without our changes in its place.
+pub const BY_ITSELF: bool = false;
 /// Where releases come from.
 pub const REPO: &str = "fursonek/smooth";
 /// The file of a release that is the program.

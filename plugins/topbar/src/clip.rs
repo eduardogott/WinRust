@@ -2,6 +2,7 @@
 //! (Pen, Box, Arrow, Blur, Label, Steps, conditional Undo), resizable floating Pin preview, external Edit, Save, and Copy.
 //! Switched to Video (or opened so by Win+Shift+R) the selection is recorded instead: `rec.rs` takes over from there.
 //! Runs on its own thread and message loop so a busy bar cannot stall it.
+pub(crate) mod alone;
 mod text;
 pub(crate) mod toolbar;
 mod ui;
@@ -40,7 +41,6 @@ fn can_pin(selected: bool, video: bool, busy: bool) -> bool {
 
 pub(crate) use actions::text_notice;
 pub(crate) use lens::color_notice;
-pub(crate) use capture::run;
 use draw::{current_sel_bar, current_top_bar, draw_rrect};
 use self::ui::{DragKind, Handle, Mode, Rect, RectF, SelAction, SelBarLayout, Stroke, Tool, TopAction, TopBarLayout};
 use std::{

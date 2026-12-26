@@ -1,3 +1,7 @@
+> **A changed copy.** This is Smooth 0.6.0 (`f8599a8`) as a part of WinRust, changed in December 2026: files are found by rust-search, the clipboard list is
+> encrypted, screenshots are taken by WinRust's tool, and it does not update itself. [AGENTS.md](AGENTS.md) has the list. What follows is the original's text.
+> The original: https://github.com/fursonek/smooth
+
 <p align="center"><img src="docs/images/banner.webp" width="100%" alt="The bar over three wallpapers: its glass takes their colours while the pill shows music, a message and the volume"></p>
 <h1 align="center">Smooth</h1>
 <p align="center">A shell for Windows 11: a floating bar of glass islands, and one pill that grows into whatever you need.</p>

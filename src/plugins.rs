@@ -65,6 +65,18 @@ pub(crate) const PLUGINS: &[Plugin] = &[
         glyph: "\u{E700}", // menu
     },
     Plugin {
+        name: "smooth",
+        title: Tr("Панель Smooth", "Smooth bar", "Smooth バー", "Barra Smooth", "Smooth 任务栏"),
+        group: SHELL,
+        desc: Tr("Нижняя панель Smooth вместо панели задач: стеклянные островки, «Пуск», обзор окон и капсула, которая превращается в проигрыватель, громкость, буфер обмена. Файлы находит rust-search, снимки экрана делает инструмент WinRust.", "The Smooth bar instead of the taskbar: glass islands, Start, an overview of windows and a pill that turns into the player, the volume, the clipboard. rust-search finds the files, the WinRust capture tool takes the screenshots.", "タスクバーの代わりに Smooth のバー: ガラスの島、スタート、ウィンドウ一覧、プレーヤー・音量・クリップボードに変わるピル。ファイル検索は rust-search、スクリーンショットは WinRust のツールが行います。", "A barra Smooth no lugar da barra de tarefas: ilhas de vidro, Iniciar, visão geral das janelas e uma pílula que vira o player, o volume, a área de transferência. O rust-search encontra os arquivos e a ferramenta do WinRust faz as capturas.", "用 Smooth 任务栏代替系统任务栏：玻璃岛、开始菜单、窗口概览，以及可变成播放器、音量、剪贴板的胶囊。文件由 rust-search 查找，截图由 WinRust 工具完成。"),
+        warn: Tr("Пока Smooth работает, панель задач Windows СКРЫТА. Проводник не заменяется. Нужна Windows 11. Вместе с topbar не ставится. Удаление всё возвращает.", "While Smooth runs, the Windows taskbar is HIDDEN. Explorer is not replaced. Needs Windows 11. Cannot be installed together with topbar. Uninstalling brings everything back.", "Smooth の実行中、Windows のタスクバーは非表示になります。エクスプローラーは置き換えません。Windows 11 が必要です。topbar とは同時にインストールできません。アンインストールすると元に戻ります。", "Enquanto o Smooth está aberto, a barra de tarefas do Windows fica OCULTA. O Explorer não é substituído. Precisa do Windows 11. Não pode ser instalado junto com o topbar. Desinstalar traz tudo de volta.", "Smooth 运行时，Windows 任务栏会被隐藏。不会替换资源管理器。需要 Windows 11。不能与 topbar 同时安装。卸载后一切恢复。"),
+        installed: smooth_installed,
+        actions: Some((smooth_install, smooth_uninstall)),
+        settings: false, // its own window has them
+        bulk: true,
+        glyph: "\u{E81E}", // map layers
+    },
+    Plugin {
         name: RUST_EXPLORER,
         title: Tr("Замена Проводника", "Explorer replacement", "エクスプローラーの置き換え", "Substituir o Explorer", "替换资源管理器"),
         group: SHELL,

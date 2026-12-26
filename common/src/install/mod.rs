@@ -149,6 +149,7 @@ pub fn write_update_state(checked_secs: u64, latest: Option<&str>, note: &str) -
 pub fn component_label(id: &str) -> &'static str {
     match id {
         "topbar" => t!("Панель задач (topbar)", "Taskbar (topbar)", ja: "タスクバー (topbar)", pt: "Barra de tarefas (topbar)", zh: "任务栏 (topbar)", es: "Barra de tareas (topbar)", de: "Taskleiste (topbar)", fr: "Barre des tâches (topbar)", tr: "Görev çubuğu (topbar)", tw: "工作列 (topbar)", ko: "작업 표시줄 (topbar)", uk: "Панель завдань (topbar)"),
+        "smooth" => t!("Панель Smooth", "Smooth bar", ja: "Smooth バー", pt: "Barra Smooth", zh: "Smooth 任务栏", es: "Barra Smooth", de: "Smooth-Leiste", fr: "Barre Smooth", tr: "Smooth çubuğu", tw: "Smooth 工作列", ko: "Smooth 표시줄", uk: "Панель Smooth"),
         "rust-explorer" => t!("Замена Проводника", "Explorer replacement", ja: "エクスプローラーの置き換え", pt: "Substituir o Explorer", zh: "替换资源管理器", es: "Reemplazo del Explorador", de: "Explorer-Ersatz", fr: "Remplacement de l’Explorateur", tr: "Explorer değişimi", tw: "檔案總管取代程式", ko: "탐색기 대체", uk: "Заміна Провідника"),
         "rust-explorer-app" => t!("Файловый менеджер", "File manager", ja: "ファイル マネージャー", pt: "Gerenciador de arquivos", zh: "文件管理器", es: "Administrador de archivos", de: "Dateimanager", fr: "Gestionnaire de fichiers", tr: "Dosya yöneticisi", tw: "檔案管理員", ko: "파일 관리자", uk: "Файловий менеджер"),
         "rust-search" => t!("Поиск файлов", "File search", ja: "ファイル検索", pt: "Pesquisa de arquivos", zh: "文件搜索", es: "Búsqueda de archivos", de: "Dateisuche", fr: "Recherche de fichiers", tr: "Dosya arama", tw: "檔案搜尋", ko: "파일 검색", uk: "Пошук файлів"),
@@ -174,6 +175,7 @@ pub fn component_label(id: &str) -> &'static str {
 pub fn installed_components_in(pf: &Path) -> Vec<(&'static str, &'static str)> {
     let checks: &[(&str, &str)] = &[
         ("topbar", r"topbar\topbar.exe"),
+        ("smooth", r"smooth\smooth.exe"),
         ("rust-explorer", r"rust-explorer\rust-explorer.exe"),
         ("rust-explorer-app", r"winrust-files\rs-files.exe"),
         ("rust-search", r"rs-search\rs.exe"),

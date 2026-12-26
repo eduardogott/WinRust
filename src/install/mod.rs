@@ -7,12 +7,13 @@ mod put;
 mod search;
 mod session;
 mod sid;
+mod smooth;
 mod taskmgr;
 mod tools;
 mod topbar;
 mod trial;
 mod wintools_links;
-pub(crate) use {explorer::*, journal::*, put::*, search::*, session::*, sid::*, taskmgr::*, tools::*, topbar::*, trial::*};
+pub(crate) use {explorer::*, journal::*, put::*, search::*, session::*, sid::*, smooth::*, taskmgr::*, tools::*, topbar::*, trial::*};
 
 pub(crate) fn out(prog: &str, args: &[&str]) -> Result<String, String> {
     // reg.exe: HKCU means the signed-in user's, not the elevated account's (see session.rs)
@@ -187,6 +188,7 @@ pub(crate) fn leftovers(name: &str) -> bool {
         // its uninstall replays the journal; a folder alone proves nothing
         "rust-search" => return program_files().join(r"WinRust\journal\rust-search.txt").is_file(),
         "topbar" => bar_dir(),
+        "smooth" => smooth_dir(),
         "wiztree" => wz_dir(),
         "photoview" => pv_dir(),
         "rust-settings" => st_dir(),

@@ -372,7 +372,7 @@ Login codes are forgotten when Smooth closes, unless you pin one. Notifications 
 Remember what I copy = Pamatovat si, co kopíruji
 Passwords from password managers are always skipped = Hesla ze správců hesel jsou vždy přeskočena
 What goes online = Co jde na internet
-GitHub is asked for new versions, unless you switch that off. The rest only if you switch it on: weather (Open-Meteo), calendars at the addresses you add, public contributions from GitHub. Web searches open in your browser. = GitHub je dotazován na nové verze, pokud to nevypnete. Zbytek jen když ho zapnete: počasí (Open-Meteo), kalendáře na přidaných adresách, veřejná aktivita z GitHubu. Vyhledávání na webu otevírá váš prohlížeč.
+Only what you switch on: weather (Open-Meteo), calendars at the addresses you add, public contributions from GitHub. Web searches open in your browser. = Jen to, co zapnete: počasí (Open-Meteo), kalendáře na přidaných adresách, veřejná aktivita z GitHubu. Vyhledávání na webu otevírá váš prohlížeč.
 Your data = Vaše data
 Open folder = Otevřít složku
 Version = Verze
@@ -552,3 +552,7 @@ km/h = km/h
 10 s = 10 s
 20 s = 20 s
 Auto = Auto
+Updated together with WinRust = Aktualizuje se spolu s WinRustem
+Recording saved = Nahrávka uložena
+Opens the capture tool of WinRust: drawing, text recognition, video = Otevře nástroj pro snímky z WinRustu: kreslení, rozpoznání textu, video
+What you copied is encrypted. Only your Windows account can read it. = Co jste zkopírovali, je zašifrované. Přečte to jen váš účet Windows.

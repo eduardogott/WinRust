@@ -374,7 +374,7 @@ Login codes are forgotten when Smooth closes, unless you pin one. Notifications 
 Remember what I copy = コピーしたものを覚えておく
 Passwords from password managers are always skipped = パスワードマネージャーのパスワードは常に除外されます
 What goes online = 通信するもの
-GitHub is asked for new versions, unless you switch that off. The rest only if you switch it on: weather (Open-Meteo), calendars at the addresses you add, public contributions from GitHub. Web searches open in your browser. = オフにしない限り、新しいバージョンをGitHubに確認します。そのほかは有効にした場合だけ通信します: 天気（Open-Meteo）、追加したアドレスのカレンダー、GitHubの公開コントリビューション。ウェブ検索はブラウザーで開きます。
+Only what you switch on: weather (Open-Meteo), calendars at the addresses you add, public contributions from GitHub. Web searches open in your browser. = 有効にした場合だけ通信します: 天気（Open-Meteo）、追加したアドレスのカレンダー、GitHubの公開コントリビューション。ウェブ検索はブラウザーで開きます。
 Your data = あなたのデータ
 Open folder = フォルダーを開く
 Version = バージョン
@@ -554,3 +554,7 @@ km/h = km/h
 10 s = 10 秒
 20 s = 20 秒
 Auto = 自動
+Updated together with WinRust = WinRustと一緒に更新されます
+Recording saved = 録画を保存しました
+Opens the capture tool of WinRust: drawing, text recognition, video = WinRustのキャプチャツールを開きます: 描き込み、文字認識、動画
+What you copied is encrypted. Only your Windows account can read it. = コピーした内容は暗号化されます。読めるのはあなたのWindowsアカウントだけです。

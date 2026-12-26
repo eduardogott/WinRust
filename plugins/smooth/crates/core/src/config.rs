@@ -157,6 +157,8 @@ pub struct General {
     pub media_keys: bool,
     /// Win+V opens our list of copied things.
     pub clips_key: bool,
+    /// Print Screen, Win+Shift+S and Win+Shift+R open the capture tool of WinRust.
+    pub snip_keys: bool,
     pub clock: Clock,
     pub week_starts_monday: bool,
     pub welcomed: bool,
@@ -313,6 +315,7 @@ impl Default for General {
             alt_tab: true,
             media_keys: true,
             clips_key: true,
+            snip_keys: true,
             clock: Clock::Auto,
             week_starts_monday: true,
             welcomed: false,

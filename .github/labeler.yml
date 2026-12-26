@@ -60,6 +60,7 @@ plugins:
           - 'plugins/rust-color/**'
           - 'plugins/rust-network/**'
           - 'plugins/rust-startup/**'
+          - 'plugins/smooth/**'
           - 'plugins/rust-shortcuts/**'
           - 'plugins/wintools/**'
           - 'plugins/wiztree/**'

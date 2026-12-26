@@ -33,26 +33,42 @@ pub(crate) fn plan(rows: &[usize], installed: impl Fn(usize) -> bool, wanted: im
     (remove, install)
 }
 
-/// A switch that drags another along: rust-explorer needs topbar (on pulls topbar on, topbar off pulls rust-explorer off).
-pub(crate) fn linked(name: &str, on: bool) -> Option<(&'static str, bool)> {
+/// Of the two bars `install all` takes one: Smooth, unless topbar is there already or Windows 10 leaves no choice.
+pub(crate) fn other_bar(name: &str, win11: bool, topbar: bool) -> bool {
+    name == if win11 && !topbar { "topbar" } else { "smooth" }
+}
+
+/// The switches that one drags along: rust-explorer needs topbar, and there is only one bar, so Smooth and those two
+/// push each other off.
+pub(crate) fn linked(name: &str, on: bool) -> &'static [(&'static str, bool)] {
     match (name, on) {
-        (RUST_EXPLORER, true) => Some(("topbar", true)),
-        ("topbar", false) => Some((RUST_EXPLORER, false)),
-        _ => None,
+        (RUST_EXPLORER, true) => &[("topbar", true), ("smooth", false)],
+        ("topbar", true) => &[("smooth", false)],
+        ("smooth", true) => &[("topbar", false), (RUST_EXPLORER, false)],
+        ("topbar", false) => &[(RUST_EXPLORER, false)],
+        _ => &[],
     }
 }
 
-/// What the last linked click changed besides itself: (clicked, dragged along, its switch before).
-pub(crate) type Dragged = Option<(usize, usize, bool)>;
+/// Switches and how they stand; no click drags more than two along.
+pub(crate) type Switches = [Option<(usize, bool)>; 2];
 
-/// The other switch to set after `i` was clicked, and what to remember. A second click on `i` puts back what the first
+/// What the last linked click changed besides itself: what was clicked, and the others as they were before.
+pub(crate) type Dragged = Option<(usize, Switches)>;
+
+/// The other switches to set after `i` was clicked, and what to remember. A second click on `i` puts back what the first
 /// one dragged along: without it, topbar off and on again left the Explorer replacement marked for removal.
-pub(crate) fn drag(memory: Dragged, i: usize, link: Option<(usize, bool)>, ticked: impl Fn(usize) -> bool) -> (Option<(usize, bool)>, Dragged) {
-    match (memory, link) {
-        (Some((by, other, was)), _) if by == i => (Some((other, was)), None),
-        (_, Some((o, v))) if ticked(o) != v => (Some((o, v)), Some((i, o, ticked(o)))),
-        (m, _) => (None, m.filter(|&(_, other, _)| other != i)), // the user decided about the dragged one
+pub(crate) fn drag(memory: Dragged, i: usize, links: &[(usize, bool)], ticked: impl Fn(usize) -> bool) -> (Switches, Dragged) {
+    if let Some((_, before)) = memory.filter(|m| m.0 == i) {
+        return (before, None);
     }
+    let mut set = Switches::default();
+    let changed = links.iter().filter(|&&(o, v)| ticked(o) != v);
+    set.iter_mut().zip(changed).for_each(|(s, &c)| *s = Some(c));
+    if set[0].is_some() {
+        return (set, Some((i, set.map(|s| s.map(|(o, v)| (o, !v))))));
+    }
+    (set, memory.filter(|(_, before)| before.iter().flatten().all(|&(o, _)| o != i))) // the user decided about a dragged one
 }
 
 /// Which installed plugins `update all` refreshes: bulk components only, never extras (debloat/purge would re-apply).
@@ -112,23 +128,34 @@ mod tests {
     }
 
     #[test]
-    fn explorer_and_topbar_go_together() {
-        assert_eq!(linked(RUST_EXPLORER, true), Some(("topbar", true)));
-        assert_eq!(linked("topbar", false), Some((RUST_EXPLORER, false)));
-        assert_eq!(linked("topbar", true), None);
+    fn explorer_and_topbar_go_together_and_there_is_one_bar() {
+        assert_eq!(linked(RUST_EXPLORER, true), [("topbar", true), ("smooth", false)]);
+        assert_eq!(linked("topbar", false), [(RUST_EXPLORER, false)]);
+        assert_eq!(linked("topbar", true), [("smooth", false)]);
+        assert_eq!(linked("smooth", true), [("topbar", false), (RUST_EXPLORER, false)]);
+        assert!(linked("smooth", false).is_empty() && linked(RUST_EXPLORER, false).is_empty());
+        for (win11, topbar, not) in [(true, false, "topbar"), (true, true, "smooth"), (false, false, "smooth"), (false, true, "smooth")] {
+            let left: Vec<_> = ["topbar", "smooth", "rust-search"].into_iter().filter(|n| !other_bar(n, win11, topbar)).collect();
+            assert!(left.len() == 2 && !left.contains(&not), "{win11} {topbar}");
+        }
     }
 
     #[test]
-    fn a_second_click_puts_the_dragged_switch_back() {
+    fn a_second_click_puts_the_dragged_switches_back() {
         // 0 = topbar, 1 = explorer, both on: topbar off drags explorer off, topbar on brings it back
-        let (set, memory) = drag(None, 0, Some((1, false)), |_| true);
-        assert_eq!((set, memory), (Some((1, false)), Some((0, 1, true))));
-        assert_eq!(drag(memory, 0, None, |_| false), (Some((1, true)), None));
+        let (set, memory) = drag(None, 0, &[(1, false)], |_| true);
+        assert_eq!((set, memory), ([Some((1, false)), None], Some((0, [Some((1, true)), None]))));
+        assert_eq!(drag(memory, 0, &[(2, false)], |_| false), ([Some((1, true)), None], None));
         // an unrelated click keeps the memory, a click on the dragged one drops it
-        assert_eq!(drag(memory, 5, None, |_| false), (None, memory));
-        assert_eq!(drag(memory, 1, Some((0, true)), |_| false), (Some((0, true)), Some((1, 0, false))));
+        assert_eq!(drag(memory, 5, &[], |_| false), ([None; 2], memory));
+        assert_eq!(drag(memory, 1, &[(0, true)], |_| false), ([Some((0, true)), None], Some((1, [Some((0, false)), None]))));
+        assert_eq!(drag(memory, 1, &[], |_| false), ([None; 2], None));
         // nothing was dragged: nothing to put back
-        assert_eq!(drag(None, 0, Some((1, false)), |_| false), (None, None));
+        assert_eq!(drag(None, 0, &[(1, false)], |_| false), ([None; 2], None));
+        // 2 = Smooth: on pushes both off, off again brings both back
+        let (set, memory) = drag(None, 2, &[(0, false), (1, false)], |_| true);
+        assert_eq!(set, [Some((0, false)), Some((1, false))]);
+        assert_eq!(drag(memory, 2, &[], |_| false), ([Some((0, true)), Some((1, true))], None));
     }
 
     #[test]

@@ -16,6 +16,8 @@ pub fn component_exe_paths(id: &str) -> Vec<PathBuf> {
     let pf = PathBuf::from(std::env::var("ProgramFiles").unwrap_or_else(|_| r"C:\Program Files".into()));
     match id {
         "topbar" => vec![pf.join(r"topbar\topbar.exe"), pf.join(r"topbar\reshell.exe"), pf.join(r"topbar\oxid-settings.exe")],
+        // not the capture tool next to it: a pinned picture would go
+        "smooth" => vec![pf.join(r"smooth\smooth.exe")],
         "rust-explorer" => vec![pf.join(r"rust-explorer\rs-shell.exe"), pf.join(r"rust-explorer\rust-explorer.exe")],
         "rust-explorer-app" => vec![pf.join(r"winrust-files\rs-files.exe")],
         "rust-search" => vec![pf.join(r"rs-search\rs-launcher.exe"), pf.join(r"rs-search\rs.exe")],
@@ -159,6 +161,11 @@ pub fn restart_stale_component(
             .collect();
         if stale_pids.is_empty() {
             continue;
+        }
+        if id == "smooth" {
+            // it saves its lists and gives the taskbar back; what is left after ten seconds is ended below
+            use std::os::windows::process::CommandExt;
+            let _ = std::process::Command::new(path).arg("--quit").creation_flags(0x0800_0000).status();
         }
         for (pid, p, _) in &procs {
             if stale_pids.contains(pid) && matches_exe_or_old(p, &target) {

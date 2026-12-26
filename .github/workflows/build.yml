@@ -25,6 +25,7 @@ jobs:
           workspaces: |
             .
             plugins/rust-search
+            plugins/smooth
           # ARM64 saves its cache only from main (pull requests still read it), so it does not push out the x64 caches
           save-if: ${{ matrix.name == 'build' || github.ref == 'refs/heads/main' }}
       - name: Check Traditional Chinese labels and placeholders

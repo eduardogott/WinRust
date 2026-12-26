@@ -1087,6 +1087,10 @@ impl App {
                 }
                 self.choose(if back { -1 } else { 1 });
             }
+            Key::Snip(video) => {
+                self.close(false);
+                crate::jobs::snip(&self.link, video, Duration::ZERO);
+            }
             Key::Native(k, shift) => self.native(VIRTUAL_KEY(k), shift),
             Key::SwitchKey(k) => self.switch_key(VIRTUAL_KEY(k)),
             Key::SwitchDone => {

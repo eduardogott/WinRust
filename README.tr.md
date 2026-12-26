@@ -174,6 +174,12 @@ Ctrl+Shift+Esc ile Görev Yöneticisi açılır. Sistem dosyasına dokunulmadan 
 
 **Başlangıç** sayfası oturum açma ve sistem başlangıcı görevlerini, otomatik başlayan üçüncü taraf hizmetlerini ve Windows açılış günlüğüne göre her birinin son açılışlara eklediği süreyi gösterir. **Ne yavaşlatıyor?** sayfasında sürücü süreleri (DPC ve kesmeler), yanıt vermeyen pencereler, disk yavaşlığı ve açılış süreleri görünür. Kaldırma işlemi bu değişiklikleri geri alır.
 
+### smooth
+
+Windows 11 için [Smooth](https://github.com/fursonek/smooth) çubuğu: cam adalar, Başlat, Alt+Tab, hızlı ayarlar ve oynatıcıya, sese, zamanlayıcıya veya panoya dönüşen bir hap. Dosya aramasını rust-search yanıtlar, kopyaladıklarınız **şifreli** saklanır, Win+Shift+S / Win+Shift+R / Print Screen WinRust yakalama aracını açar (çizim, metin tanıma, uzun sayfalar, sabitleme, video, GIF). topbar ile birlikte kullanılamaz.
+
+**Windows’ta yapılan değişiklikler.** Çalışırken Windows görev çubuğu gizlenir. Windows ile başlar (bir Run değeri, kapatılabilir). Dosya Gezgini kalır.
+
 ### topbar
 
 Windows 11 tarzı çubukta pencereler, saat, ses düzeyi ve menüler bulunur. Explorer kapalıyken de bildirimler görünür. Bildirime tıklayarak metnin tamamını okuyabilirsiniz. Ağ listesinde VPN düğmesi vardır.
@@ -545,7 +551,7 @@ WinRust proje verilerini saklamaz. Her proje kendi `winrust.toml` dosyasını, m
 
 ## Lisans
 
-Seçiminize göre [MIT](LICENSE-MIT) veya [Apache-2.0](LICENSE-APACHE) lisansı geçerlidir.
+[GPL-3.0](LICENSE). Çubuk, katkıcılarının [Smooth](https://github.com/fursonek/smooth) projesinin (GPL-3.0) değiştirilmiş bir kopyasıdır. Özgün WinRust kodu [MIT](LICENSE-MIT) / [Apache-2.0](LICENSE-APACHE) ile yayımlandı; bu bildirimler onun için geçerlidir.
 
 ---
 

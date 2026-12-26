@@ -2,7 +2,7 @@
 
 The full tree is checked, so the ceiling holds for every file, not only the ones a pull request touched:
 a new file may not start over 300 lines, and a file already over it (GRANDFATHERED, from before this check)
-may shrink but not grow. The generated/static data tables the ADR names are listed in TABLES.
+may shrink but not grow. `vendor` and `plugins/smooth` are other people's projects with their own shape. The generated/static data tables the ADR names are listed in TABLES.
 
 Run from the repository root:  python -X utf8 scripts/check-adr-lines.py
 """
@@ -143,7 +143,7 @@ def main():
     stale = []
     files = []
     for dirpath, dirnames, filenames in os.walk(ROOT):
-        dirnames[:] = [d for d in dirnames if d not in ('target', '.git', 'node_modules') and not (d == 'vendor' and Path(dirpath) == ROOT)]
+        dirnames[:] = [d for d in dirnames if d not in ('target', '.git', 'node_modules') and not (d == 'vendor' and Path(dirpath) == ROOT) and not (d == 'smooth' and Path(dirpath) == ROOT / 'plugins')]
         files += [Path(dirpath) / f for f in filenames if f.endswith('.rs')]
     for path in sorted(files):
         rel = path.relative_to(ROOT).as_posix()

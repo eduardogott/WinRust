@@ -372,7 +372,7 @@ Login codes are forgotten when Smooth closes, unless you pin one. Notifications 
 Remember what I copy = Emlékezzen arra, amit másolok
 Passwords from password managers are always skipped = A jelszókezelőkből származó jelszavakat mindig kihagyja
 What goes online = Mi megy online
-GitHub is asked for new versions, unless you switch that off. The rest only if you switch it on: weather (Open-Meteo), calendars at the addresses you add, public contributions from GitHub. Web searches open in your browser. = A GitHubot kérdezi az új verziókról, hacsak ki nem kapcsolod. A többi csak akkor, ha bekapcsolod: időjárás (Open-Meteo), naptárak a hozzáadott címeken, nyilvános hozzájárulások a GitHubról. A webes keresések a böngésződben nyílnak meg.
+Only what you switch on: weather (Open-Meteo), calendars at the addresses you add, public contributions from GitHub. Web searches open in your browser. = Csak az, amit bekapcsolsz: időjárás (Open-Meteo), naptárak a hozzáadott címeken, nyilvános hozzájárulások a GitHubról. A webes keresések a böngésződben nyílnak meg.
 Your data = Adataid
 Open folder = Mappa megnyitása
 Version = Verzió
@@ -552,3 +552,7 @@ km/h = km/h
 10 s = 10 mp
 20 s = 20 mp
 Auto = Auto
+Updated together with WinRust = A WinRusttal együtt frissül
+Recording saved = Felvétel mentve
+Opens the capture tool of WinRust: drawing, text recognition, video = A WinRust képernyőkép-eszközét nyitja meg: rajzolás, szövegfelismerés, videó
+What you copied is encrypted. Only your Windows account can read it. = Amit másolsz, titkosítva van. Csak a te Windows-fiókod tudja elolvasni.
