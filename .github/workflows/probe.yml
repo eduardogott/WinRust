@@ -1,0 +1,12 @@
+name: probe
+on:
+  push:
+    branches: ['claude/**']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo test --locked -p wintools notepad -- --nocapture --test-threads=1

@@ -7,6 +7,7 @@ mod session;
 mod session_store;
 mod state;
 mod tabs;
+mod tom;
 
 pub use codec::{decode, write_atomic};
 
