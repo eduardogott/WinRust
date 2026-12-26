@@ -5,6 +5,7 @@ pub(crate) mod heif;
 pub(crate) mod iptc;
 pub(crate) mod jpeg;
 pub(crate) mod location;
+pub(crate) mod motion;
 pub(crate) mod png;
 pub(crate) mod riff;
 pub(crate) mod tiff;

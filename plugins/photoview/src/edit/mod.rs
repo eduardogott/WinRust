@@ -3,6 +3,7 @@
 mod crop;
 mod encode;
 pub(crate) mod frame;
+mod motion;
 pub(crate) mod pixels;
 mod resize;
 mod save;
@@ -174,14 +175,19 @@ pub(crate) fn may_close(hwnd: HWND) -> bool {
     leave(hwnd)
 }
 
+/// A question before something is lost; No is the answer that Enter gives.
+fn really(hwnd: HWND, text: &str) -> bool {
+    let title = t!("Просмотр фото", "Photo viewer", ja: "フォト ビューアー", pt: "Visualizador de fotos", zh: "图片查看器", es: "Visor de fotos", de: "Fotoanzeige", fr: "Visionneuse de photos", tr: "Fotoğraf görüntüleyici", tw: "相片檢視器", uk: "Перегляд фото", ko: "사진 뷰어");
+    unsafe { MessageBoxW(hwnd, wide(text).as_ptr(), wide(title).as_ptr(), MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2) == IDYES }
+}
+
 /// Before the picture goes: may its changes be lost? True when there are none.
 pub(crate) fn leave(hwnd: HWND) -> bool {
     if !unsaved() {
         return true;
     }
     let text = t!("Изменения этого изображения не сохранены.\n\nОтказаться от них?", "The changes to this picture are not saved.\n\nDiscard them?", ja: "この画像の変更は保存されていません。\n\n破棄しますか？", pt: "As alterações desta imagem não foram salvas.\n\nDescartá-las?", zh: "这张图片的更改尚未保存。\n\n要放弃更改吗？", es: "Los cambios de esta imagen no se han guardado.\n\n¿Descartarlos?", de: "Die Änderungen an diesem Bild sind nicht gespeichert.\n\nVerwerfen?", fr: "Les modifications de cette image ne sont pas enregistrées.\n\nLes abandonner ?", tr: "Bu resimdeki değişiklikler kaydedilmedi.\n\nVazgeçilsin mi?", tw: "此圖片的變更尚未儲存。\n\n要捨棄嗎？", uk: "Зміни цього зображення не збережено.\n\nВідмовитися від них?");
-    let title = t!("Просмотр фото", "Photo viewer", ja: "フォト ビューアー", pt: "Visualizador de fotos", zh: "图片查看器", es: "Visor de fotos", de: "Fotoanzeige", fr: "Visionneuse de photos", tr: "Fotoğraf görüntüleyici", tw: "相片檢視器", uk: "Перегляд фото");
-    let yes = unsafe { MessageBoxW(hwnd, wide(text).as_ptr(), wide(title).as_ptr(), MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2) } == IDYES;
+    let yes = really(hwnd, text);
     if yes {
         EDIT.with_borrow_mut(|e| e.saved = e.steps.len()); // not asked twice
     }
