@@ -56,9 +56,10 @@ GIF, animated WebP and TIFF pages play or turn: P or Space pauses, Ctrl+Page Up 
 picture. `I` or Alt+Enter shows the details, Ctrl+Shift+C copies them.
 
 - **Edit:** `X` crops, Ctrl+R resizes, Ctrl+S saves, also in another format, Ctrl+Z undoes. A replaced original goes to the
-  Recycle Bin. The video inside a "motion photo" is not kept in the new file.
+  Recycle Bin. The video inside a "motion photo" is not kept in the new file;
+  replacing such a photo asks first.
 - **Remove location data:** in the right-click menu and the details panel, as a cleaned copy or in the file itself. For JPEG,
-  PNG, TIFF and WebP; not for HEIC and GIF. What camera makers write in their own notes is not looked at.
+  PNG, TIFF, WebP, GIF, HEIC and AVIF. What camera makers write in their own notes is not looked at.
 - **Side by side:** `C` shows two pictures with the same zoom. Tab changes the side, the arrows step through it, `S` swaps
   them, Del deletes the chosen one.
 

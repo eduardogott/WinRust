@@ -1,5 +1,5 @@
 //! "Save as": the format, its quality, and whether a new file is made or the shown one replaced.
-use super::{EDIT, Step, encode::{self, Format, Source}, resize::cancel};
+use super::{EDIT, Step, encode::{self, Format, Source}, motion, resize::cancel};
 use crate::{APP, WM_STORED, dialog, loading, store::{self, Stored}, toast};
 use std::{cell::Cell, path::{Path, PathBuf}, sync::atomic::{AtomicBool, Ordering::Relaxed}};
 use windows_sys::Win32::UI::WindowsAndMessaging::PostMessageW;
@@ -38,13 +38,13 @@ pub(crate) fn close_later() {
     CLOSING.set(true);
 }
 
-struct Now { source: Source, kind: Option<Format>, pages: u32, transparent: bool, size: (i32, i32) }
+struct Now { source: Source, kind: Option<Format>, pages: u32, transparent: bool, size: (i32, i32), motion: bool }
 
 fn now() -> Option<Now> {
     APP.with_borrow(|a| {
         let img = a.img.as_ref().filter(|_| !a.loading() && !super::WORKING.get() && !busy())?;
         let source = Source { path: a.files.get(a.idx)?.clone(), page: a.page, frame: a.player.as_ref().map(|p| p.at), turns: a.turns, steps: super::steps() };
-        Some(Now { source, kind: Format::of(a.kind), pages: a.pages, transparent: img.alpha, size: (img.w, img.h) })
+        Some(Now { source, kind: Format::of(a.kind), pages: a.pages, transparent: img.alpha, size: (img.w, img.h), motion: false })
     })
 }
 
@@ -66,6 +66,9 @@ fn warnings(n: &Now, f: Format) -> String {
     let mut v: Vec<&str> = Vec::new();
     if n.source.frame.is_some() {
         v.push(t!("Это анимация: сохранится только показанный кадр.", "This is an animation: only the frame that is shown is saved.", ja: "これはアニメーションです。表示中のフレームだけが保存されます。", pt: "É uma animação: só o quadro exibido será salvo.", zh: "这是动画：只保存当前显示的帧。", es: "Es una animación: solo se guarda el fotograma que se ve.", de: "Dies ist eine Animation: Nur das gezeigte Einzelbild wird gespeichert.", fr: "C’est une animation : seule l’image affichée est enregistrée.", tr: "Bu bir animasyon: yalnızca görünen kare kaydedilir.", tw: "這是動畫：只會儲存目前顯示的畫面。", uk: "Це анімація: збережеться лише показаний кадр."));
+    }
+    if n.motion {
+        v.push(motion::note());
     }
     if n.pages > 1 {
         v.push(t!("В файле несколько страниц: сохранится только показанная.", "The file has several pages: only the one that is shown is saved.", ja: "複数ページのファイルです。表示中のページだけが保存されます。", pt: "O arquivo tem várias páginas: só a exibida será salva.", zh: "文件有多页：只保存当前显示的一页。", es: "El archivo tiene varias páginas: solo se guarda la que se ve.", de: "Die Datei hat mehrere Seiten: Nur die gezeigte wird gespeichert.", fr: "Le fichier a plusieurs pages : seule celle affichée est enregistrée.", tr: "Dosyada birden çok sayfa var: yalnızca görünen kaydedilir.", tw: "檔案有多頁：只會儲存目前顯示的一頁。", uk: "У файлі кілька сторінок: збережеться лише показана."));
@@ -190,10 +193,15 @@ fn target(hwnd: HWND, n: &Now, f: Format) -> Option<PathBuf> {
 }
 
 pub(crate) fn ask(hwnd: HWND) {
-    let Some(n) = now() else { return };
+    let Some(mut n) = now() else { return };
+    n.motion = motion::has(&n.source.path);
     let of = crate::GEN.load(Relaxed);
     let Some((format, quality, replace)) = choose(hwnd, &n) else { return };
     let Some(to) = (if replace { Some(n.source.path.clone()) } else { target(hwnd, &n, format) }) else { return };
+    // the file that gets replaced, this one or another, may hold a video
+    if motion::has(&to) && !motion::may_drop(hwnd, &to) {
+        return;
+    }
     let steps = n.source.steps.len();
     start(hwnd, of, steps, move |h| {
         let written = encode::make(&n.source, format, quality).and_then(|(file, size)| store::put(h, &to, &file, true, |b| encode::check(b, size)));
@@ -275,11 +283,12 @@ mod tests {
 
     #[test]
     fn a_file_with_more_than_what_is_shown_is_not_replaced() {
-        let n = |kind, pages, frame| Now { source: Source { path: "a.tif".into(), page: 0, frame, turns: 0, steps: Vec::new() }, kind: Some(kind), pages, transparent: true, size: (1, 1) };
+        let n = |kind, pages, frame| Now { source: Source { path: "a.tif".into(), page: 0, frame, turns: 0, steps: Vec::new() }, kind: Some(kind), pages, transparent: true, size: (1, 1), motion: false };
         assert!(can_replace(&n(Format::Tiff, 1, None), Format::Tiff));
         assert!(!can_replace(&n(Format::Tiff, 2, None), Format::Tiff));
         assert!(!can_replace(&n(Format::Png, 1, None), Format::Tiff));
         assert!(!can_replace(&n(Format::WebP, 1, Some(0)), Format::WebP));
+        assert!(warnings(&Now { motion: true, ..n(Format::Jpeg, 1, None) }, Format::Jpeg).contains("видео"));
         assert!(warnings(&n(Format::Png, 1, None), Format::Jpeg).contains("белыми") && warnings(&n(Format::Png, 1, None), Format::Png).is_empty());
     }
 }

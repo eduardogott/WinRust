@@ -67,7 +67,7 @@ fn png_webp_and_tiff_lose_it_too() {
 
 #[test]
 fn what_cannot_be_checked_is_refused() {
-    assert_eq!(clean(&mut b"GIF89a".to_vec()), Err(Why::Unsupported));
+    assert_eq!(clean(&mut b"BM, a kind that is not read".to_vec()), Err(Why::Unsupported));
     let bad = Meta { xmp: Some(b"<a:b".to_vec()), ..Meta::default() };
     assert_eq!(clean(&mut jpeg::tests::sample(&bad)), Err(Why::Broken));
     let mut packed = png::SIGNATURE.to_vec();

@@ -1,8 +1,11 @@
 //! Takes the place out of a picture file: GPS of EXIF, the location properties of XMP and IPTC. Everything is overwritten
 //! where it stands, so the file keeps its length, its offsets stay right and the picture data is not touched. A file that
 //! cannot be read in full is refused: "removed" must be true when it is said.
+mod gif;
+mod heif;
 mod tiff;
-use super::{exif, iptc, jpeg, png, riff, xmp};
+mod video;
+use super::{exif, iptc, jpeg, motion, png, riff, xmp};
 use std::ops::Range;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -130,7 +133,14 @@ fn whole_jpeg(d: &mut [u8], c: &mut Cleaned, depth: u8) -> Result<(), Why> {
         at += skip;
         at += stream(&mut d[at..], c, depth)?;
     }
-    c.unchecked = true;
+    match motion::after(d, at) {
+        // the video of a motion photo; what stands around it is not looked into
+        Some(v) => {
+            let end = video::clean(d, v, c);
+            c.unchecked |= d[at..v].iter().chain(&d[end..]).any(|&b| b != 0);
+        }
+        None => c.unchecked = true,
+    }
     Ok(())
 }
 
@@ -191,6 +201,10 @@ pub(crate) fn clean(d: &mut [u8]) -> Result<Cleaned, Why> {
         whole_png(d, &mut c)?;
     } else if d.starts_with(b"RIFF") {
         whole_webp(d, &mut c)?;
+    } else if d.starts_with(b"GIF8") {
+        gif::clean(d, &mut c)?;
+    } else if d.get(4..8) == Some(b"ftyp") {
+        heif::clean(d, &mut c)?;
     } else if exif::order(d).is_some() {
         tiff::clean(d, &mut c, 0)?;
     } else {
