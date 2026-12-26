@@ -77,7 +77,7 @@ pub(crate) fn done(scan: usize, m: Msg) {
             Msg::Cleared(Ok(())) => {
                 *g = State { volume: g.volume, now: g.now, cleared: true, ..Default::default() };
             }
-            Msg::Cleared(Err(e)) => g.said = format!("{} ({e})", t!("Не всё удалось удалить", "Not everything could be deleted", pt: "Nem tudo pôde ser excluído", es: "No se pudo eliminar todo", de: "Nicht alles konnte gelöscht werden", fr: "Tout n’a pas pu être supprimé", tw: "部分項目無法刪除", uk: "Не все вдалося видалити").to_string()).replace('\n', "; "),
+            Msg::Cleared(Err(e)) => g.said = format!("{} ({e})", t!("Не всё удалось удалить", "Not everything could be deleted", pt: "Nem tudo pôde ser excluído", es: "No se pudo eliminar todo", de: "Nicht alles konnte gelöscht werden", fr: "Tout n’a pas pu être supprimé", tw: "部分項目無法刪除", uk: "Не все вдалося видалити")).replace('\n', "; "),
         }
         if a.view == crate::layout::View::Grew { (a.row, a.top) = (0, 0); }
     });

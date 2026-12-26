@@ -112,7 +112,7 @@ mod tests {
 
     #[test]
     fn sizes_have_a_sign() {
-        assert_eq!((signed(5 << 20), signed(-(5 << 30)), signed(0)), ("+5.0 MB".into(), "\u{2212}5.0 GB".into(), "+0 B".into()));
+        assert_eq!((signed(5 << 20), signed(-(5 << 30)), signed(0)), ("+5.0 MB".into(), "\u{2212}5.0 GB".into(), "+0.0 B".into()));
         assert!(signed(i64::MIN).starts_with('\u{2212}'));
     }
 

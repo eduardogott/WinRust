@@ -35,11 +35,12 @@ fn walk(root: &str, skipped: &mut Skipped) -> Vec<(u64, String)> {
             let (Ok(m), Ok(t)) = (e.metadata(), e.file_type()) else { skipped.unreadable += 1; continue };
             let path = e.path();
             let Some(name) = path.to_str().and_then(|p| p.strip_prefix(r"\\?\")) else { skipped.unreadable += 1; continue };
-            if m.is_dir() {
+            if t.is_symlink() {
+                skipped.links += 1;
+            } else if m.is_dir() {
                 // a cloud folder that was never opened would be listed from the cloud
                 let away = matches!(reader::skip(m.file_attributes() & !FILE_ATTRIBUTE_REPARSE_POINT, 0), Some(Skip::Cloud));
                 if away { skipped.cloud += 1; }
-                else if t.is_symlink() { skipped.links += 1; }
                 else if !left.iter().any(|l| same::inside(name, l)) { dirs.push(path); }
             } else {
                 out.push((m.len(), name.to_string()));

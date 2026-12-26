@@ -7,6 +7,7 @@
 // rs-du [X:] --restore [N [--items 1,3-5]]   bring back everything | cleaning N | only these files of it
 // rs-du [X:] --purge [N [--items 1,3-5]]     the same choice, deleted for good
 // rs-du --dup <path> [--min 1M] [--top N] [--json]   groups of identical files below a folder or drive; only lists them
+// rs-du [X:] --grew | --grew <path> [--top N] [--json]   what grew since the scan of about a week ago that WinRust Disk kept
 // rs-du --keep-days N            cleanings from now on stay N days (7 at first). Those whose days are over are deleted when rs-du
 //                                cleans, lists or restores, and when WinRust Disk starts (--expire)
 // Without X: the quarantine commands mean all drives.
@@ -14,6 +15,7 @@
 extern crate winrust_common;
 mod clean;
 mod dups;
+mod grew;
 use winrust_common::mft::*;
 // Reads the NTFS MFT (see mft.rs), or walks folders on ReFS and other file systems, sums sizes up the parent chain, prints the biggest folders and files. Needs admin for the MFT (raw volume handle).
 // shortcuts: on NTFS attribute lists are not followed; extension records found in the MFT are merged, but data outside the read MFT
@@ -55,7 +57,7 @@ fn depth_of(recs: &HashMap<u32, Rec>, mut id: u32, cap: usize) -> usize {
 enum Op { Undo, Runs, Restore, Purge, Expire }
 
 #[derive(PartialEq, Eq, Debug, Default)]
-struct Args<'a> { drive: Option<char>, top: Option<usize>, depth: Option<usize>, op: Option<(Op, Option<usize>)>, items: Option<&'a str>, keep: Option<u64>, dup: Option<&'a str>, min: Option<u64> }
+struct Args<'a> { drive: Option<char>, top: Option<usize>, depth: Option<usize>, op: Option<(Op, Option<usize>)>, items: Option<&'a str>, keep: Option<u64>, dup: Option<&'a str>, min: Option<u64>, grew: Option<Option<&'a str>> }
 
 fn scan_args<'a>(args: impl IntoIterator<Item = &'a str>) -> Option<Args<'a>> {
     let mut args = args.into_iter().peekable();
@@ -73,6 +75,7 @@ fn scan_args<'a>(args: impl IntoIterator<Item = &'a str>) -> Option<Args<'a>> {
                 r.op = Some((op, match n { Some(n) => Some(n.parse().ok()?), None => None }));
             }
             "--dup" => r.dup = Some(args.next().filter(|a| !a.starts_with("--"))?),
+            "--grew" => r.grew = Some(args.next_if(|a| !a.starts_with("--"))),
             "--min" => r.min = Some(dups::size(args.next()?)?),
             "--items" => r.items = Some(args.next()?),
             "--keep-days" => r.keep = Some(args.next()?.parse().ok().filter(|d| (1..=365).contains(d))?),
@@ -87,11 +90,13 @@ fn scan_args<'a>(args: impl IntoIterator<Item = &'a str>) -> Option<Args<'a>> {
     let items = r.items.is_none() || matches!(r.op, Some((Op::Restore | Op::Purge, Some(_))));
     // the folder of --dup says the drive; with a drive of its own or another command one of them would be ignored
     let dup = if r.dup.is_some() { r.op.is_none() && r.drive.is_none() && r.keep.is_none() } else { r.min.is_none() };
-    (items && dup).then_some(r)
+    // a folder says the drive too; `D: --grew` is the whole drive
+    let grew = r.grew.is_none_or(|p| r.op.is_none() && r.dup.is_none() && r.keep.is_none() && (p.is_none() || r.drive.is_none()));
+    (items && dup && grew).then_some(r)
 }
 
 fn usage() {
-    eprintln!("rs-du [X:] [--top N] [--depth N] [--logical] [--json] [--clean [--paths] [--apply | --ask] [--all | --safe] | --undo | --runs [N] | --restore [N [--items 1,3-5]] | --purge [N [--items 1,3-5]] | --keep-days N | --dup <path> [--min 1M]]");
+    eprintln!("rs-du [X:] [--top N] [--depth N] [--logical] [--json] [--clean [--paths] [--apply | --ask] [--all | --safe] | --undo | --runs [N] | --restore [N [--items 1,3-5]] | --purge [N [--items 1,3-5]] | --keep-days N | --dup <path> [--min 1M] | --grew [path]]");
 }
 
 fn main() {
@@ -112,6 +117,11 @@ fn main() {
         let Some(root) = dups::folder(path).filter(|_| !flag("--clean")) else { usage(); std::process::exit(2) };
         let ok = dups::list(&root, args.min, top, flag("--json"));
         std::process::exit(!ok as i32);
+    }
+    if let Some(path) = args.grew {
+        let whole = format!("{drive}:");
+        let Some(root) = dups::folder(path.unwrap_or(&whole)).filter(|_| !flag("--clean") && !flag("--logical")) else { usage(); std::process::exit(2) };
+        std::process::exit(!grew::list(&root, top, flag("--json")) as i32);
     }
     if args.op.is_some() || flag("--clean") {
         let freed = clean::expire();
@@ -192,6 +202,15 @@ mod tests {
         assert_eq!(dup(&["--dup", r"D:\a b", "--min", "5M", "--json"]), Some((Some(r"D:\a b"), Some(5 << 20))));
         assert_eq!(dup(&["--dup", "d:"]), Some((Some("d:"), None)));
         for bad in [&["--dup"][..], &["--dup", "--json"], &["--dup", "D:", "C:"], &["--dup", "D:", "--purge"], &["--min", "1M"], &["--dup", "D:", "--min", "x"]] { assert_eq!(dup(bad), None, "{bad:?}"); }
+    }
+
+    #[test]
+    fn growth_takes_a_drive_or_a_folder() {
+        let grew = |a: &[&'static str]| scan_args(a.iter().copied()).map(|r| (r.grew, r.drive));
+        assert_eq!(grew(&["--grew", "--json"]), Some((Some(None), None)));
+        assert_eq!(grew(&["d:", "--grew"]), Some((Some(None), Some('D'))));
+        assert_eq!(grew(&["--grew", r"D:\a b"]), Some((Some(Some(r"D:\a b")), None)));
+        for bad in [&["C:", "--grew", r"D:\a"][..], &["--grew", "--dup", "D:"], &["--grew", "--purge"]] { assert_eq!(grew(bad), None, "{bad:?}"); }
     }
 
     #[test]
