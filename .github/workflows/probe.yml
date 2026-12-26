@@ -14,9 +14,13 @@ jobs:
       - uses: actions/checkout@v4
       - run: mkdir shots
       - run: |
-          cargo test --locked -p wintools notepad -- --nocapture --test-threads=1
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: shots
-          path: shots
+          cargo test --locked -p wintools window_tests -- --nocapture --test-threads=1
+      - if: always()
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Drawing
+          Get-ChildItem shots -Filter *.bmp | ForEach-Object {
+            $b = [Drawing.Bitmap]::new($_.FullName); $m = [IO.MemoryStream]::new(); $b.Save($m, [Drawing.Imaging.ImageFormat]::Png)
+            $t = [Convert]::ToBase64String($m.ToArray())
+            for ($i = 0; $i -lt $t.Length; $i += 4000) { "SHOT $($_.BaseName) " + $t.Substring($i, [Math]::Min(4000, $t.Length - $i)) }
+          }
