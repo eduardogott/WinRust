@@ -113,6 +113,7 @@ pub const RECORDS: &[Record] = &[
     ]),
     rec("tasks", Group::Tools, "rtaskmgr", true, &[at(Roaming, "rtaskmgr", One("history.csv"), Dates::Local)]),
     rec("notifications", Group::Tools, "wintools", true, &[at(Local, "WinRust", One("notifications.tsv"), Dates::Local)]),
+    rec("colors", Group::Tools, "rust-color", true, &[at(Roaming, "WinRust", One("colors.txt"), Dates::First)]),
     Record {
         id: super::notepad::ID, group: Group::Tools, program: "wintools", switch: true, care: true, text: false,
         places: &[
