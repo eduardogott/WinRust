@@ -35,7 +35,8 @@ fn the_filter_looks_at_every_word_anywhere() {
     };
     assert_eq!(find("GAMES steam"), ["Steam"]);
     assert_eq!(find("valve"), ["Updater"]);
-    assert_eq!(find("планировщик"), ["Other"]);
+    // the label of the place counts too, in whatever language the system speaks
+    assert_eq!(find(&Source::Task.label().to_uppercase()), ["Other"]);
     assert_eq!(find("steam valve"), [""; 0]);
     assert_eq!(find("  "), ["Other", "Steam", "Updater"]);
 }

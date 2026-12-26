@@ -39,6 +39,10 @@ const NO_SIGNATURE: u32 = 0x800B_0100;
 const NOT_SIGNABLE: [u32; 2] = [0x800B_0003, 0x800B_0001]; // the format has no signatures
 
 pub fn check(path: &str) -> Sign {
+    // a file that is not there has no signature to call invalid
+    if std::fs::metadata(path).is_err() {
+        return Sign::Unknown;
+    }
     let path = w(path);
     let mut file = WINTRUST_FILE_INFO { cbStruct: size_of::<WINTRUST_FILE_INFO>() as u32, pcwszFilePath: path.as_ptr(), hFile: null_mut(), pgKnownSubject: null_mut() };
     match verify(WTD_CHOICE_FILE, WINTRUST_DATA_0 { pFile: &mut file }) {

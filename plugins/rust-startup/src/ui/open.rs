@@ -1,6 +1,6 @@
 //! Leading out of the window: the file, the place an entry is in, the clipboard.
 use crate::entry::Entry;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use windows_sys::Win32::{
     Foundation::{GlobalFree, HWND},
     System::{DataExchange::{CloseClipboard, EmptyClipboard, OpenClipboard, SetClipboardData}, Memory::{GMEM_MOVEABLE, GlobalAlloc, GlobalLock, GlobalUnlock}},
@@ -51,13 +51,11 @@ pub fn go(h: HWND, way: &Way) -> bool {
     }
 }
 
-/// WinRust's registry editor when it is installed, else the one of Windows, which opens the key it showed last.
+/// The editor opens the key it showed last, so the key is written there first. WinRust's editor may stand in for Windows'
+/// and does not look there: the path is on the clipboard too.
 fn registry(h: HWND, key: &str) -> bool {
-    let ours = PathBuf::from(launch::program_files_dir()).join(r"wintools\wintools.exe");
-    if ours.is_file() {
-        return launch::executable_args(&ours, &["regedit", key]);
-    }
     reg::set_text(r"HKCU\Software\Microsoft\Windows\CurrentVersion\Applets\Regedit", "LastKey", key);
+    copy(h, key);
     let explorer = launch::system_program("explorer.exe");
     let exe = Path::new(&explorer).with_file_name("regedit.exe");
     // it asks for administrator rights itself, which only the shell can pass on
@@ -105,7 +103,13 @@ mod tests {
         assert_eq!(to(Source::UserFolder, "a.url", r"C:\no\a.url"), Some(Way::File(r"C:\no\a.url".into())));
         assert_eq!(to(Source::Task, r"\a", "x"), Some(Way::Tasks));
         for s in Source::ALL {
-            assert!(to(s, "x", "y").is_some(), "{s:?}");
+            // these two are named after their value, not freely
+            let name = match s {
+                Source::Winlogon => r"HKLM\Shell",
+                Source::AppInit => "AppInit_DLLs",
+                _ => "x",
+            };
+            assert!(to(s, name, "y").is_some(), "{s:?}");
         }
         assert_eq!(long_key(r"HKU\x"), None);
     }

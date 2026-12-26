@@ -68,7 +68,7 @@ impl Seen {
 
     /// The entries nobody has seen in the window yet; now they have been.
     pub fn take_fresh(&mut self) -> Vec<Key> {
-        self.known.iter_mut().filter(|(_, k)| std::mem::take(&mut k.fresh)).map(|(key, _)| key.clone()).collect()
+        self.known.iter_mut().filter_map(|(key, k)| std::mem::take(&mut k.fresh).then(|| key.clone())).collect()
     }
 
     pub fn format(&self) -> String {

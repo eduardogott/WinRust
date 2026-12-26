@@ -140,6 +140,7 @@ pub enum Event {
     Chosen(Option<usize>),
     Column(usize),
     Open,
+    Key(u16),
 }
 
 /// WM_NOTIFY of the list: Ok is its result, Err something for the window to do.
@@ -151,6 +152,7 @@ pub unsafe fn notify(lp: LPARAM) -> Result<LRESULT, Event> {
             LVN_ITEMCHANGED if !OURS.get() && (*(lp as *const NMLISTVIEW)).uChanged & LVIF_STATE != 0 => return Err(Event::Chosen(selected(ctl_h(LIST)))),
             LVN_COLUMNCLICK => return Err(Event::Column((*(lp as *const NMLISTVIEW)).iSubItem.max(0) as usize)),
             NM_DBLCLK => return Err(Event::Open),
+            LVN_KEYDOWN => return Err(Event::Key({ (*(lp as *const NMLVKEYDOWN)).wVKey })),
             LVN_ODFINDITEMW => {
                 let f = &*(lp as *const NMLVFINDITEMW);
                 if f.lvfi.flags & LVFI_STRING == 0 || f.lvfi.psz.is_null() {

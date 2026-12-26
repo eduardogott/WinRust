@@ -167,6 +167,10 @@ impl State {
         })
     }
 
+    pub fn has_image(&self, path: &str) -> bool {
+        self.rows.iter().any(|r| r.image.is_some() && r.entry.file().is_some_and(|f| f.eq_ignore_ascii_case(path)))
+    }
+
     /// Filters and sorts again.
     pub fn arrange(&mut self) {
         let needle = self.needle.to_lowercase();

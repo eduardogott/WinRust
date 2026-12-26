@@ -96,7 +96,8 @@ pub(super) fn draw_button(c: &NMCUSTOMDRAW) -> Option<LRESULT> {
             let border = if level > 0.0 { mix(border, p.accent, level * 0.6) } else { border };
             fill(c.hdc, &c.rc, p.bg);
             draw::round(c.hdc, &c.rc, radius, back, Some(border));
-            label(c.hdc, &caption, c.rc, p.text, DT_CENTER | DT_NOPREFIX | DT_END_ELLIPSIS);
+            let ink = if c.uItemState & CDIS_DISABLED != 0 { p.dim } else { p.text };
+            label(c.hdc, &caption, c.rc, ink, DT_CENTER | DT_NOPREFIX | DT_END_ELLIPSIS);
             if active {
                 fill(c.hdc, &RECT { left: c.rc.left + px(8), right: c.rc.right - px(8), top: c.rc.bottom - px(3), bottom: c.rc.bottom - px(1) }, p.accent);
             }
