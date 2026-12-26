@@ -82,7 +82,7 @@ fn with_mut<T>(f: impl FnOnce(&mut Side) -> T) -> Option<T> { SIDE.with(|s| s.tr
 
 /// The pane's window, for the layout (null: never switched on).
 pub(crate) fn window() -> HWND { with(|s| s.win).unwrap_or(ptr::null_mut()) }
-fn list_window() -> HWND { with(|s| s.list).unwrap_or(ptr::null_mut()) }
+pub(crate) fn list_window() -> HWND { with(|s| s.list).unwrap_or(ptr::null_mut()) }
 pub(crate) fn is_list(h: isize) -> bool { h != 0 && list_window() as isize == h }
 /// The folder in the second pane.
 pub(crate) fn dir() -> PathBuf { with(|s| s.dir.clone()).unwrap_or_default() }

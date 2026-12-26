@@ -18,6 +18,7 @@ pub struct Secret(Zeroizing<Vec<u8>>);
 
 impl Secret {
     pub fn new(bytes: Vec<u8>) -> Secret { Secret(Zeroizing::new(bytes)) }
+    pub fn bytes(&self) -> &[u8] { &self.0 }
     #[cfg(test)]
     pub fn text(s: &str) -> Secret { Secret::new(s.as_bytes().to_vec()) }
 }

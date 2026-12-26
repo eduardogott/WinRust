@@ -191,6 +191,7 @@ pub(crate) fn redo_last(h: HWND) {
                 STACK.with_borrow_mut(|s| s.restore_redo(index, generation, remaining));
             }
             if let Some(completed) = outcome.completed {
+                crate::tags::followed(&completed, false);
                 STACK.with_borrow_mut(|s| s.push_undo(completed));
             }
             if let Some(text) = outcome.error {

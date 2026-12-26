@@ -121,6 +121,7 @@ fn drain_pending() {
 }
 
 pub(super) fn record(action: UndoAction) {
+    crate::tags::followed(&action, false);
     if OPERATING.get() {
         PENDING.with_borrow_mut(|p| p.push(HistoryEvent::Action(action)));
     } else {

@@ -128,6 +128,7 @@ pub(crate) fn load(h: HWND, dir: PathBuf) {
         if moved { remember_scroll(); }
         clear_search_live();
         ui::set_search(None); // a folder again: the pill shows its path, and rows group again
+        crate::tags::put_scope_back();
         ui::place_edit(ST.with_borrow(|st| st.tab));
     }
     let Some(rows) = rows_of(&dir) else {
@@ -146,6 +147,7 @@ pub(super) fn show_folder(h: HWND, dir: PathBuf, seen: Option<std::time::SystemT
     remember_scroll();
     clear_search_live();
     ui::set_search(None);
+    crate::tags::put_scope_back();
     ui::place_edit(ST.with_borrow(|st| st.tab));
     let (thumbs, size) = folders::for_dir(&dir).1; // each folder has its own view
     if !this_pc(&dir) { apply_folder_view(size, thumbs); }
@@ -163,6 +165,7 @@ pub(super) fn load_rows(h: HWND, dir: PathBuf, seen: Option<std::time::SystemTim
     let groups = group_titles(&rows, by);
     let hidden = if grouped_icons { vec![] } else { insert_headers(&mut rows, &groups, &collapsed) };
     SEEN_CHANGE.set(seen);
+    crate::tags::folder_shown(&dir);
     if !desk() { before_load(same); }
     ABSORB_POLLS.set(0);
     if !desk() { unsafe { SetWindowTextW(h, w(&address_text(&dir)).as_ptr()) }; }

@@ -173,6 +173,8 @@ pub(crate) const MENU_RENAME_MANY: u32 = 0x9020;
 pub(crate) const MENU_COPY_OTHER: u32 = 0x9021; // into the folder of the other pane
 pub(crate) const MENU_MOVE_OTHER: u32 = 0x9022;
 pub(crate) const MENU_ZIP_LOCK: u32 = 0x9023; // Compress with password
+pub(crate) const MENU_TAGS: u32 = 0x9024;
+pub(crate) const MENU_COMPARE: u32 = 0x9025; // two folders
 
 
 

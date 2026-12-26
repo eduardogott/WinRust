@@ -106,6 +106,16 @@ pub const RECORDS: &[Record] = &[
     rec("content", Group::Search, "rs-launcher, rs", false, &[at(Local, "rs-search", One("content.bin"), Dates::Whole)]),
     copies("purge-backups", Group::Search, "rs-launcher", &[at(Local, r"rs-search\registry-backups", Like("", ".reg"), Dates::File)]),
     rec("folders", Group::Files, "rust-explorer", true, &[at(Roaming, "rust-explorer", One("folders.txt"), Dates::Day)]),
+    // what the user wrote: cleared only when asked for by name
+    Record {
+        id: "file-tags", group: Group::Files, program: "rust-explorer", switch: false, care: true, text: true,
+        places: &[
+            at(Roaming, "WinRust", One("rust-explorer-tags.txt"), Dates::File),
+            at(Roaming, "WinRust", One("rust-explorer-tags.txt.bak"), Dates::File),
+            at(Roaming, "WinRust", Like("rust-explorer-tags.txt.damaged-", ""), Dates::File),
+            at(Roaming, "WinRust", Like("rust-explorer-tags.txt.", ".tmp"), Dates::File),
+        ],
+    },
     copies("archives", Group::Files, "rust-explorer", &[at(Temp, "WinRust-zip", Unpacked, Dates::File)]),
     // layouts saved by hand (save-*.layout) are the user's own
     copies("icon-layouts", Group::Files, "rust-explorer", &[

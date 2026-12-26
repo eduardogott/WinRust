@@ -52,6 +52,8 @@ pub(crate) fn resolve_explorer_shortcut(table: &winrust_common::shortcuts::Table
         Action::ExplorerDelete,
         Action::ExplorerCopyPath,
         Action::ExplorerPasteShortcut,
+        Action::ExplorerTags,
+        Action::ExplorerCompare,
         Action::ExplorerNewFolder,
         Action::ExplorerToggleHidden,
         Action::ExplorerRefresh,
@@ -138,6 +140,8 @@ pub(crate) unsafe fn handle_list_key(h: HWND, vk: u32, mods: u32) -> bool {
                 reload(h);
                 if !desk() && !made.is_empty() { select_paths(&made); }
             }
+            Action::ExplorerTags => if !paths.is_empty() { tags::start(h, paths.clone()) }
+            Action::ExplorerCompare => if !desk() { crate::sync::start(h, &paths) }
             Action::ExplorerNewFolder => if !this_pc(&dir) && !in_zip() {
                 create_entry(h, &dir, true);
             }

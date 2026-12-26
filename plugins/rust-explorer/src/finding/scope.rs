@@ -98,7 +98,7 @@ pub(crate) fn scope_chip_label(scope: SearchScope, dir: &Path) -> String {
 }
 
 /// True for a path inside any drive's Recycle Bin (`$Recycle.Bin\<SID>\$R…`): deleted files are never search hits.
-pub(super) fn in_recycle_bin(path: &str) -> bool {
+pub(crate) fn in_recycle_bin(path: &str) -> bool {
     path.split(['\\', '/']).any(|c| c.eq_ignore_ascii_case("$Recycle.Bin"))
 }
 

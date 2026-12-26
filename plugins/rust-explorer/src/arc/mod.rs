@@ -11,6 +11,7 @@ mod tar;
 mod tests;
 mod unpack;
 pub(crate) use index::Item;
+pub(crate) use sevenz::password;
 use index::Index;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -79,11 +80,15 @@ fn remembered(archive: &Path) -> Option<Arc<Index>> {
     Some(index)
 }
 
+static GAVE_UP: Mutex<Option<PathBuf>> = Mutex::new(None); // the user was asked for this one's password and gave none
+
 /// The list of `archive` (no ZIP), read now if it is not known yet. `go`: false = stop.
 fn index_of(archive: &Path, kind: Kind, go: &dyn Fn(u64) -> bool) -> Result<Arc<Index>, String> {
     if let Some(ix) = remembered(archive) { return Ok(ix); }
     let stamp = stamp(archive)?;
-    let index = Arc::new(unpack::index(archive, kind, go)?);
+    let read = unpack::index(archive, kind, go);
+    *GAVE_UP.lock().unwrap_or_else(|e| e.into_inner()) = read.as_ref().is_err_and(|e| e.is_empty()).then(|| archive.to_path_buf());
+    let index = Arc::new(read?);
     let mut all = known();
     all.retain(|k| k.archive != archive);
     all.push(Known { archive: archive.to_path_buf(), stamp, index: index.clone() });
@@ -126,10 +131,11 @@ pub(crate) fn reading_label(archive: &Path) -> String {
     tf!("Чтение архива «{}»…", "Reading {}…", ja: "{} を読み込み中…", pt: "Lendo {}…", zh: "正在读取 {}…", es: "Leyendo {}…", de: "{} wird gelesen…", fr: "Lecture de {}…", tr: "{} okunuyor…", tw: "正在讀取 {}…", uk: "Читання архіву «{}»…", archive.file_name().unwrap_or_default().to_string_lossy())
 }
 
-/// The user wanted into an archive that we cannot read (a 7z with a password): the program Windows has for it may.
+/// The user wanted into an archive that we cannot read (a 7z with a rare compression): the program Windows has for it may.
 pub(crate) fn hand_on(h: HWND, dir: &Path) {
     if let Some((a, inner)) = split(dir) {
-        if inner.is_empty() && kind(&a) != Some(Kind::Zip) { actions::shell_open(h, a); }
+        let gave_up = GAVE_UP.lock().unwrap_or_else(|e| e.into_inner()).take().is_some_and(|g| g == a);
+        if inner.is_empty() && kind(&a) != Some(Kind::Zip) && !gave_up { actions::shell_open(h, a); }
     }
 }
 

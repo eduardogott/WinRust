@@ -28,7 +28,9 @@ use std::sync::atomic::AtomicUsize;
 
 #[cfg(test)]
 use net::connected_folder;
-use scope::in_recycle_bin;
+pub(crate) use scope::in_recycle_bin;
+pub(crate) use local::matches_chars;
+pub(crate) use recent::remote;
 #[cfg(test)]
 use local::wildcard_match;
 
@@ -83,7 +85,7 @@ fn search_title(q: &str, n: usize, where_: &str, more: &str, live: bool) -> Stri
     }
 }
 
-fn prepare_search_list(h: HWND, q: &str, rows: Vec<Row>, where_: &str, more: &str, live: bool) {
+pub(crate) fn prepare_search_list(h: HWND, q: &str, rows: Vec<Row>, where_: &str, more: &str, live: bool) {
     SEARCH_LIVE.store(live, Relaxed);
     ui::set_search(Some(q.to_string()));
     drop_waiting(None);
@@ -165,6 +167,7 @@ pub(super) fn on_search_step(h: HWND, step: SearchStep) {
 /// Never call with ST borrowed.
 pub(super) fn search(h: HWND, q: &str) {
     wm::NETWORK_NAV.bump();
+    if crate::tags::search(h, q) { return; }
     let dir = cur_dir();
     let scope = effective_scope(ui::search_scope(), &dir);
     let folder_where = || t!(" в этой папке", " in this folder", ja: "（このフォルダー内）", pt: " nesta pasta", zh: "（仅此文件夹）", es: " en esta carpeta", de: " in diesem Ordner", fr: " dans ce dossier", tr: "  bu klasörde", tw: "（僅此資料夾）", ko: " (이 폴더)", uk: " у цій теці").to_string();

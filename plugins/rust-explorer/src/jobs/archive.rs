@@ -10,10 +10,13 @@ use winrust_common::{t, tf};
 /// Files at most this big are compressed on worker threads in memory; bigger ones are streamed by the writer itself.
 const PAR_MAX: u64 = 64 << 20;
 
+pub(super) fn packing_label(dest: &Path) -> String {
+    tf!("Упаковка {}", "Packing {}", ja: "{} を圧縮中", pt: "Compactando {}", zh: "正在压缩 {}", es: "Comprimiendo {}", de: "{} wird gepackt", fr: "Création de l’archive {}", tr: "{} paketleniyor", tw: "正在壓縮 {}", uk: "Пакування {}", dest.file_name().unwrap_or_default().to_string_lossy())
+}
+
 /// Packs `from` into the new ZIP `dest`, encrypted when there is a password.
 pub fn zip(h: isize, from: Vec<PathBuf>, dest: PathBuf, secret: Option<crate::zipx::Secret>) -> bool {
-    let what = tf!("Упаковка {}", "Packing {}", ja: "{} を圧縮中", pt: "Compactando {}", zh: "正在压缩 {}", es: "Comprimiendo {}", de: "{} wird gepackt", fr: "Création de l’archive {}", tr: "{} paketleniyor", tw: "正在壓縮 {}", uk: "Пакування {}", dest.file_name().unwrap_or_default().to_string_lossy());
-    spawn(h, what, move |p| {
+    spawn(h, packing_label(&dest), move |p| {
         let r = pack(&from, &dest, secret.as_ref(), p).inspect_err(|_| _ = fs::remove_file(&dest));
         if p.cancelled() { return Ok(JobProduct::None); }
         r.map(|_| JobProduct::Invalidate).map_err(Into::into)
@@ -28,8 +31,10 @@ pub(super) fn zip_name(rel: &Path) -> String {
 #[cfg(test)]
 pub(super) fn zip_now(from: &[PathBuf], dest: &Path, p: &Progress) -> Result<(), String> { pack(from, dest, None, p) }
 
-pub(super) fn pack(from: &[PathBuf], dest: &Path, secret: Option<&crate::zipx::Secret>, p: &Progress) -> Result<(), String> {
-    use crate::zipx::{self, Prepared, Writer};
+pub(super) fn cancelled_text() -> String { t!("Отменено", "Cancelled", ja: "キャンセルされました", pt: "Cancelado", zh: "已取消", es: "Cancelado", de: "Abgebrochen", fr: "Annulé", tr: "İptal edildi", tw: "已取消", uk: "Скасовано").to_string() }
+
+/// Everything in `from` with its name in the archive `dest`, counted for the progress.
+pub(super) fn gather(from: &[PathBuf], dest: &Path, p: &Progress) -> Result<Vec<Entry>, String> {
     let mut entries = vec![];
     let mut taken = std::collections::HashSet::new(); // lowercased: Windows unpacks names that differ in case onto one file
     for src in from {
@@ -42,6 +47,12 @@ pub(super) fn pack(from: &[PathBuf], dest: &Path, secret: Option<&crate::zipx::S
     entries.retain(|e| e.0 != dest); // packing the folder the archive is written into
     p.total_files.store(entries.iter().filter(|e| e.2.is_some()).count() as u64, Relaxed);
     p.total_bytes.store(entries.iter().filter_map(|e| e.2).sum(), Relaxed);
+    Ok(entries)
+}
+
+pub(super) fn pack(from: &[PathBuf], dest: &Path, secret: Option<&crate::zipx::Secret>, p: &Progress) -> Result<(), String> {
+    use crate::zipx::{self, Prepared, Writer};
+    let entries = gather(from, dest, p)?;
     let file = fs::File::create(dest).map_err(|e| format!("{}: {e}", dest.display()))?;
     let mut w = Writer::new(std::io::BufWriter::with_capacity(1 << 20, file));
     let err = |e: &dyn std::fmt::Display, path: &Path| format!("{}: {e}", path.display());
@@ -73,7 +84,7 @@ pub(super) fn pack(from: &[PathBuf], dest: &Path, secret: Option<&crate::zipx::S
         drop(tx);
         for r in rx {
             if !p.wait() {
-                return Err(t!("Отменено", "Cancelled", ja: "キャンセルされました", pt: "Cancelado", zh: "已取消", es: "Cancelado", de: "Abgebrochen", fr: "Annulé", tr: "İptal edildi", tw: "已取消", uk: "Скасовано").to_string());
+                return Err(cancelled_text());
             }
             let f = r?;
             let n = f.uncompressed_size();
@@ -85,7 +96,7 @@ pub(super) fn pack(from: &[PathBuf], dest: &Path, secret: Option<&crate::zipx::S
     });
     written?;
     for (src, rel, _) in entries.iter().filter(|e| e.2.is_some_and(|s| s > PAR_MAX)) {
-        if !p.wait() { return Err(t!("Отменено", "Cancelled", ja: "キャンセルされました", pt: "Cancelado", zh: "已取消", es: "Cancelado", de: "Abgebrochen", fr: "Annulé", tr: "İptal edildi", tw: "已取消", uk: "Скасовано").to_string()); }
+        if !p.wait() { return Err(cancelled_text()); }
         p.set_current(rel);
         w.add_stream(zip_name(rel), src, secret, |n| { p.bytes.fetch_add(n, Relaxed); p.wait() }).map_err(|e| err(&e, src))?;
         p.files.fetch_add(1, Relaxed);
