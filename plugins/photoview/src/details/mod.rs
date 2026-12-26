@@ -17,7 +17,7 @@ pub(crate) use draw::draw;
 struct Row { label: String, value: String }
 
 /// lparam of WM_DETAILS, boxed: the picture (as in GEN) and its rows.
-pub(crate) struct Found(u32, Vec<Row>);
+pub(crate) struct Found(u32, Vec<Row>, bool);
 
 #[derive(Default)]
 struct Panel {
@@ -25,6 +25,8 @@ struct Panel {
     rows: Vec<Row>,
     of: u32,           // the picture the rows are of
     places: Vec<RECT>, // of the rows as they were painted
+    located: bool,     // the file says where it was taken: there is a button to remove that
+    remove: RECT,      // that button, as painted
     close: RECT,       // the cross: a narrow window has no room for the button that closes the panel
     scroll: i32,
     longest: i32, // how far it scrolls
@@ -37,6 +39,7 @@ static READING: AtomicBool = AtomicBool::new(false);
 
 /// The cross among the rows, for `hot` and `pressed`.
 const CLOSE: usize = usize::MAX;
+const REMOVE: usize = usize::MAX - 1;
 const WM_MOUSELEAVE: u32 = 0x02A3;
 
 /// How much of a client area `cw` wide the panel takes: never more than half.
@@ -100,7 +103,7 @@ pub(crate) fn refresh(hwnd: HWND) {
     }
     let h = hwnd as isize;
     std::thread::spawn(move || {
-        let p = Box::into_raw(Box::new(Found(now, read::rows(&path, &known))));
+        let p = Box::into_raw(Box::new(Found(now, read::rows(&path, &known), crate::location::present(&path))));
         if unsafe { PostMessageW(h as HWND, WM_DETAILS, 0, p as isize) } == 0 {
             drop(unsafe { Box::from_raw(p) });
         }
@@ -108,11 +111,12 @@ pub(crate) fn refresh(hwnd: HWND) {
 }
 
 /// WM_DETAILS: the rows are read.
-pub(crate) fn found(hwnd: HWND, Found(of, rows): Found) {
+pub(crate) fn found(hwnd: HWND, Found(of, rows, located): Found) {
     READING.store(false, Relaxed);
     if of == GEN.load(Relaxed) {
         PANEL.with_borrow_mut(|p| {
-            (p.rows, p.of, p.scroll) = (rows, of, 0);
+            (p.rows, p.of, p.scroll, p.located) = (rows, of, 0, located);
+            p.remove = RECT::default();
             (p.hot, p.pressed) = (None, None);
             p.places.clear();
         });
@@ -159,7 +163,7 @@ pub(crate) fn message(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> Option<LR
     let left = APP.with_borrow(|a| crate::stage(hwnd, a).0);
     let inside = p.x >= left && msg != WM_MOUSELEAVE && APP.with_borrow(|a| a.drag.is_none());
     let on = |r: &RECT| inside && p.x >= r.left && p.y >= r.top && p.y < r.bottom;
-    let row = PANEL.with_borrow(|d| if on(&d.close) { Some(CLOSE) } else { d.places.iter().position(on) });
+    let row = PANEL.with_borrow(|d| if on(&d.close) { Some(CLOSE) } else if on(&d.remove) { Some(REMOVE) } else { d.places.iter().position(on) });
     let set = |hot: Option<usize>, pressed: Option<usize>| {
         let old = PANEL.with_borrow_mut(|d| (std::mem::replace(&mut d.hot, hot), std::mem::replace(&mut d.pressed, pressed)));
         if old != (hot, pressed) {
@@ -188,6 +192,8 @@ pub(crate) fn message(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> Option<LR
             unsafe { ReleaseCapture() };
             if row == pressed && row == Some(CLOSE) {
                 toggle(hwnd);
+            } else if row == pressed && row == Some(REMOVE) {
+                crate::location::ask(hwnd);
             } else if row == pressed {
                 if let Some(s) = PANEL.with_borrow(|d| d.rows.get(row?).map(|r| r.value.clone())) {
                     copy::text(hwnd, &s);

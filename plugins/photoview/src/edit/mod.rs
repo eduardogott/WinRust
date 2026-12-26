@@ -22,7 +22,8 @@ use winrust_common::t;
 
 pub(crate) use crop::{active as cropping, begin as crop, draw, message, room};
 pub(crate) use resize::ask as resize;
-pub(crate) use save::{Finished, ask as save, finished};
+pub(crate) use resize::cancel;
+pub(crate) use save::{Finished, ask as save, busy, finished, in_background};
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub(crate) enum Step { Crop(frame::Area), Size(i32, i32), Turn(u8) }

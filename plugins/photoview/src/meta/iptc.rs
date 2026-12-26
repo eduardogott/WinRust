@@ -2,7 +2,6 @@
 use std::ops::Range;
 
 /// One field: its record and number, and where its text is.
-#[allow(dead_code)]
 pub(crate) struct Field { pub(crate) id: (u8, u8), pub(crate) value: Range<usize> }
 
 /// None: not IIM, or something in it cannot be read.

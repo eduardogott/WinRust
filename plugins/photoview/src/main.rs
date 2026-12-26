@@ -4,6 +4,8 @@
 // double click, F: fit <-> 100%    1: 100%    R / Shift+R: turn right / left    Del: to the Recycle Bin    Esc: close
 // Animations: Space or P pauses    Pages of a TIFF: Ctrl+PgUp / Ctrl+PgDn    Ctrl+C: the picture and its file    I, Alt+Enter: details
 // X: crop    Ctrl+R: resize    Ctrl+S: save as (JPEG, PNG, BMP, TIFF)    Ctrl+Z: undo a change    right click: menu
+// C: two pictures side by side (Tab: other side, arrows: step it, S: swap, Del: delete it, Esc: back)
+// Menu or the details panel: remove location data (GPS, place names) from a copy or from the file
 // Moving the mouse shows buttons for previous, rotate, next and more.
 // Files use Rust Explorer's natural filename key. Only the shown picture is decoded (no neighbour preloading).
 // Shown smaller than it is, the picture is scaled by WIC's high-quality filter, once per picture and size.
@@ -12,14 +14,17 @@ mod anim;
 mod buttons;
 mod cache;
 mod colour;
+mod compare;
 mod copy;
 mod decode;
+mod delete;
 mod details;
 mod dialog;
 mod edit;
 mod frame;
 mod keys;
 mod loading;
+mod location;
 mod menu;
 mod meta;
 mod render;
@@ -45,6 +50,7 @@ pub(crate) const WM_COPIED: u32 = WM_APP + 4; // lparam = Box<Option<copy::Block
 pub(crate) const WM_DETAILS: u32 = WM_APP + 5; // lparam = Box<details::Found>
 pub(crate) const WM_EDITED: u32 = WM_APP + 6; // lparam = Box<edit::Edited>
 pub(crate) const WM_STORED: u32 = WM_APP + 7; // lparam = Box<edit::Finished>
+pub(crate) const WM_COMPARE: u32 = WM_APP + 8; // lparam = Box<compare::Arrival>
 pub(crate) const TIMER_HQ: usize = 1;
 pub(crate) const HQ_DELAY_MS: u32 = 80;
 pub(crate) const FULL_SCALE_MAX_PIXELS: i64 = 4_000_000; // <= 16 MB caches full downscaled copy for instant panning
@@ -100,6 +106,9 @@ pub(crate) fn view(a: &App, cw: f64, ch: f64) -> Option<(f64, f64, f64)> {
 
 /// File, place in the folder, size and the zoom it is shown at.
 pub(crate) fn title(hwnd: HWND) {
+    if compare::active() {
+        return; // it names both pictures itself
+    }
     let update = APP.with_borrow_mut(|a| {
         let (cw, ch) = stage(hwnd, a);
         let t = match (a.files.get(a.idx), &a.img) {
@@ -227,12 +236,16 @@ mod tests {
     }
 
     #[test]
+    fn c_compares_and_ctrl_c_still_copies() {
+        assert_eq!(photo_key_action(&defaults(), b'C' as u32, 0), Some(KeyAction::Compare));
+    }
+
+    #[test]
     fn ctrl_c_copies() {
         use winrust_common::shortcuts::MOD_CONTROL;
         let mut t = defaults();
         assert_eq!(photo_key_action(&t, b'C' as u32, MOD_CONTROL), Some(KeyAction::Copy));
         assert_eq!(photo_key_action(&t, VK_INSERT as u32, MOD_CONTROL), Some(KeyAction::Copy));
-        assert_eq!(photo_key_action(&t, b'C' as u32, 0), None);
         t[Action::PhotoFit as usize] = Shortcut::new(MOD_CONTROL, b'C' as u32);
         assert_eq!(photo_key_action(&t, b'C' as u32, MOD_CONTROL), Some(KeyAction::Fit));
     }

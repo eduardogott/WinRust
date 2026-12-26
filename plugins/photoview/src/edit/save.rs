@@ -23,7 +23,10 @@ thread_local! {
 }
 
 /// lparam of WM_STORED, boxed.
-pub(crate) struct Finished { what: Result<Stored, String>, steps: usize, of: u32 }
+pub(crate) struct Finished { what: Done, steps: usize, of: u32 }
+
+/// The file that was written, and what to say about it: the text, and whether in a box.
+type Done = Result<(Stored, (String, bool)), String>;
 
 /// A file is being written: the program must not end now.
 pub(crate) fn busy() -> bool {
@@ -191,6 +194,21 @@ pub(crate) fn ask(hwnd: HWND) {
     let of = crate::GEN.load(Relaxed);
     let Some((format, quality, replace)) = choose(hwnd, &n) else { return };
     let Some(to) = (if replace { Some(n.source.path.clone()) } else { target(hwnd, &n, format) }) else { return };
+    let steps = n.source.steps.len();
+    start(hwnd, of, steps, move |h| {
+        let written = encode::make(&n.source, format, quality).and_then(|(file, size)| store::put(h, &to, &file, true, |b| encode::check(b, size)));
+        let stored = written.map_err(|e| tf!("Не удалось сохранить: {}", "Could not save: {}", ja: "保存できませんでした: {}", pt: "Não foi possível salvar: {}", zh: "无法保存：{}", es: "No se pudo guardar: {}", de: "Speichern nicht möglich: {}", fr: "Enregistrement impossible : {}", tr: "Kaydedilemedi: {}", tw: "無法儲存：{}", uk: "Не вдалося зберегти: {}", e))?;
+        let said = tf!("Сохранено: {}", "Saved: {}", ja: "保存しました: {}", pt: "Salvo: {}", zh: "已保存：{}", es: "Guardado: {}", de: "Gespeichert: {}", fr: "Enregistré : {}", tr: "Kaydedildi: {}", tw: "已儲存：{}", uk: "Збережено: {}", stored.path.file_name().unwrap_or_default().to_string_lossy());
+        Ok((stored, (said, false)))
+    });
+}
+
+/// Another kind of writing that goes the same way: the window waits for it and shows the result.
+pub(crate) fn in_background(hwnd: HWND, job: impl FnOnce(isize) -> Done + Send + 'static) {
+    start(hwnd, crate::GEN.load(Relaxed), usize::MAX, job);
+}
+
+fn start(hwnd: HWND, of: u32, steps: usize, job: impl FnOnce(isize) -> Done + Send + 'static) {
     if BUSY.swap(true, Relaxed) {
         return;
     }
@@ -198,8 +216,7 @@ pub(crate) fn ask(hwnd: HWND) {
     let h = hwnd as isize;
     std::thread::spawn(move || {
         crate::decode::com_init();
-        let what = encode::make(&n.source, format, quality).and_then(|(file, size)| store::put(h, &to, &file, true, |b| encode::check(b, size)));
-        let p = Box::into_raw(Box::new(Finished { what, steps: n.source.steps.len(), of }));
+        let p = Box::into_raw(Box::new(Finished { what: job(h), steps, of }));
         if unsafe { PostMessageW(h as HWND, WM_STORED, 0, p as isize) } == 0 {
             drop(unsafe { Box::from_raw(p) });
         }
@@ -211,11 +228,11 @@ pub(crate) fn finished(hwnd: HWND, f: Finished) {
     BUSY.store(false, Relaxed);
     toast::hide(hwnd);
     let here = f.of == crate::GEN.load(Relaxed);
-    let stored = match f.what {
+    let (stored, (said, in_box)) = match f.what {
         Ok(s) => s,
         Err(e) => {
             CLOSING.set(false); // the changes are still there
-            store::complain(hwnd, &tf!("Не удалось сохранить: {}", "Could not save: {}", ja: "保存できませんでした: {}", pt: "Não foi possível salvar: {}", zh: "无法保存：{}", es: "No se pudo guardar: {}", de: "Speichern nicht möglich: {}", fr: "Enregistrement impossible : {}", tr: "Kaydedilemedi: {}", tw: "無法儲存：{}", uk: "Не вдалося зберегти: {}", e));
+            store::complain(hwnd, &e);
             return;
         }
     };
@@ -234,7 +251,11 @@ pub(crate) fn finished(hwnd: HWND, f: Finished) {
     if here && loading::is_pic(&stored.path) && same_folder(stored.path.parent(), shown.as_deref().and_then(Path::parent)) {
         loading::open(hwnd, &stored.path);
     }
-    toast::show(hwnd, &tf!("Сохранено: {}", "Saved: {}", ja: "保存しました: {}", pt: "Salvo: {}", zh: "已保存：{}", es: "Guardado: {}", de: "Gespeichert: {}", fr: "Enregistré : {}", tr: "Kaydedildi: {}", tw: "已儲存：{}", uk: "Збережено: {}", stored.path.file_name().unwrap_or_default().to_string_lossy()));
+    if in_box {
+        store::complain(hwnd, &said);
+    } else {
+        toast::show(hwnd, &said);
+    }
 }
 
 #[cfg(test)]
