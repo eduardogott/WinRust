@@ -42,14 +42,12 @@ where Smooth does not cover it. What was changed over there, and how to take ove
 - [ ] Learn from it: names and values for screen readers, and nothing running when nothing happens.
 - [ ] ARM64: Smooth is built there but nobody has tried it. On Windows 10 `topbar` stays the bar.
 
-## Notepad (a better Notepad, not a Notepad++)
+## Notepad
 
-- [ ] Word wrap switch (now it always wraps).
-- [ ] Line numbers.
-- [ ] Syntax highlighting for common formats: JSON, XML, INI, Markdown, scripts, a few languages. Off by itself for very large files.
-- [ ] Go to line, if it is missing.
-- [ ] Better handling of very large files.
-- Left out on purpose: plugins, projects, autocomplete.
+Done: word wrap switch, line numbers, colours for code, go to line, files of any size for reading. Left out on purpose:
+plugins, projects, autocomplete.
+
+- [ ] Editing files over 50 MB (now they are only shown).
 
 ## Calculator
 
@@ -59,12 +57,7 @@ Standard, scientific, programmer, converter and history are there already.
 
 ## Gaps in what exists
 
-- [ ] Photo viewer: warn before saving drops the video of a "motion photo"; remove the location from HEIC and GIF.
-- [ ] Uninstaller and startup manager: Japanese, Simplified Chinese, Turkish and Korean texts.
-- [ ] Explorer: column headers and sorting in the folder comparison; tags in the thumbnail views.
-- [ ] Explorer replacement: Microsoft Pinyin's suggestions do not show on Windows 10 ([known issues](docs/known-issues.md)).
-- [ ] `rust-search`: work next to Windows Search instead of switching it off, since other programs use it.
-
-## New tools
-
-- [ ] A light Paint, with code from the photo viewer and the screenshot tool.
+- [ ] Photo viewer: the GPS track of a motion photo's video and what Samsung writes behind the picture are not cleaned (the viewer
+      says that the place may still be there).
+- [ ] Explorer: tags on desktop icons; a colour chosen by the user for a tag (now it follows from the tag's name).
+- [ ] Try on a Windows 10 PC with Explorer replaced: Pinyin's suggestions ([known issues](docs/known-issues.md)).
