@@ -34,7 +34,7 @@
 <p align="center"><img src="docs/screenshots/taskbar.webp" alt="Normal temasında WinRust masaüstü. Üstteki koyu renkli çubukta uygulama simgeleri, işlemci ve bellek göstergeleri yer alıyor. Arka planda Windows 11 duvar kâğıdı var." width="100%"></p>
 
 > [!WARNING]
-> **Başlamadan önce okuyun.** WinRust, Windows Search hizmetini devre dışı bırakır, görev çubuğunu gizler ve Explorer’ın Windows kabuğu olarak çalışmasını durdurabilir. Çalıştırılabilir dosyada kod imzası bulunmadığından SmartScreen uyarı verir. Kurulum programı önce bir geri yükleme noktası oluşturmaya çalışır. Windows bunu yalnızca Sistem Koruması açıksa ve 24 saatte en fazla bir kez yapar. Bu nedenle WinRust’ı önce yedek bir bilgisayarda veya sanal makinede deneyin.
+> **Başlamadan önce okuyun.** WinRust görev çubuğunu gizler ve Explorer’ın Windows kabuğu olarak çalışmasını durdurabilir. Çalıştırılabilir dosyada kod imzası bulunmadığından SmartScreen uyarı verir. Kurulum programı önce bir geri yükleme noktası oluşturmaya çalışır. Windows bunu yalnızca Sistem Koruması açıksa ve 24 saatte en fazla bir kez yapar. Bu nedenle WinRust’ı önce yedek bir bilgisayarda veya sanal makinede deneyin.
 >
 > Yalnızca [GitHub sürümlerinden](https://github.com/eduardogott/WinRust/releases) indirin. `winrust.com` bize ait değil.
 
@@ -101,7 +101,7 @@
 <details>
 <summary><b>Güncellemeler, dil seçimi ve diğer kurulum bilgileri</b></summary>
 
-Windows Search isteğe bağlıdır. Bu hizmetin çıkarıldığı sadeleştirilmiş bir Windows sürümünde (örneğin bir LTSC kalıbında) kurulum uyarı vererek ilgili adımı atlar ve devam eder.
+Windows Search, WinRust aramasının yanında açık kalır; bileşenin ayarlarından kapatılabilir. Bu hizmetin çıkarıldığı sadeleştirilmiş bir Windows sürümünde (örneğin bir LTSC kalıbında) kapatma sırasında ilgili adım uyarı verilerek atlanır.
 
 Kullanıcı Hesabı Denetimi (UAC) **başka bir yöneticinin** parolasını isterse kullanıcıya özel ayarlar yine oturum açmış kullanıcıya uygulanır. Bunlara başlangıç girdileri, zamanlanmış görevler, PowerShell profili ve arama izinleri dahildir. Kurulum programı oturum açan kullanıcıyı belirleyemezse hiçbir değişiklik yapmadan durur.
 
@@ -123,7 +123,7 @@ Bazı antivirüsler (Kaspersky, ESET ve VirusTotal’daki bazı tarama motorlar�
 
 - Çalıştırılabilir dosyanın henüz kod imzası yok.
 - Tüm programlar tek dosyada taşınıyor ve kurulum sırasında çıkarılıyor.
-- WinRust, Windows kabuğunun görevlerini üstleniyor. Oturum açıldığında programlarını zamanlanmış görevlerle başlatıyor, Windows tuşuyla kullanılan kısayolları dinliyor, Explorer ve Windows Search’ü durduruyor.
+- WinRust, Windows kabuğunun görevlerini üstleniyor. Oturum açıldığında programlarını zamanlanmış görevlerle başlatıyor, Windows tuşuyla kullanılan kısayolları dinliyor, Explorer’ı durduruyor.
 
 İndirdiğiniz dosyayı kontrol etmek için `Get-FileHash WinRust.exe` çıktısını aynı sürümün `manifest.txt` dosyasındaki özet değeriyle karşılaştırın. Değerler eşleşmelidir. Projenin anahtarıyla imzalanan bu listeyi otomatik güncelleyici de denetler. Kaynak kodun tamamı bu depoda bulunur. Sürekli entegrasyon sistemi (CI) gönderilen her değişikliği derleyip test eder.
 
@@ -131,7 +131,7 @@ Kurulum programı bir dosyanın kaldırıldığını bildirirse proje ekibi anti
 
 ## Kaldırma
 
-- Kurulum programının ilk sayfasındaki **WinRust’ı kaldır (Remove WinRust)** seçeneği Windows Search’ü, görev çubuğunu, Explorer’ı ve hizmetleri eski hâline getirir.
+- Kurulum programının ilk sayfasındaki **WinRust’ı kaldır (Remove WinRust)** seçeneği görev çubuğunu, Explorer’ı, hizmetleri ve kapattıysanız Windows Search’ü eski hâline getirir.
 - Kurulum programı yoksa (örneğin antivirüs sildiyse) **Ayarlar → Uygulamalar → Yüklü uygulamalar → WinRust → Kaldır** yolunu izleyin.
 - Tek bir eklentiyi kaldırmak için `plugin-launcher uninstall <plugin>` komutunu kullanın. [Komut satırı bölümüne bakın](#komut-satırı).
 - **Görev çubuğu veya masaüstü kaybolursa** Ctrl+Alt+Del → Görev Yöneticisi → Yeni görevi çalıştır yolunu izleyip `explorer.exe` yazın. Ardından kurulum programını açıp **WinRust’ı kaldır** düğmesine basın.
@@ -157,7 +157,7 @@ Dosya sonuçlarının üzerinde hesap makinesi (`2+2*2` yazın, Enter ile sonucu
 - Bir sürücünün dizine eklenmesini durdurmak için Görev Zamanlayıcı’yı yönetici olarak açıp `rs-search-<letter>` görevini devre dışı bırakın. Güncelleme ve yeniden kurulum bu tercihi korur.
 - Dosya içeriğinde aramak için `text:phrase *.rs C:\folder` kullanın. Uzantı ve klasör isteğe bağlıdır. Varsayılan konum kullanıcı profilinizdir. Düz metin, PDF ve Office belgeleri en son değiştirilenlerden başlanarak okunur. Arka planda içerik dizini oluşturulmaz. İlk arama dosyaları okuduğundan ve antivirüs her dosyayı açılırken taradığından dakikalar sürebilir. Sonrakiler saniyeler sürer. Veriler `%LOCALAPPDATA%\rs-search\content.bin` dosyasında saklanır. Yüz binlerce dosya için birkaç yüz MB gerekebilir.
 
-**Windows’ta yapılan değişiklikler.** Windows Search hizmeti devre dışı bırakılır, SearchHost.exe engellenir ve görev çubuğundaki arama kutusu gizlenir.
+**Windows’ta yapılan değişiklikler.** Windows Search açık kalır. Yalnızca bileşenin ayarlarından kapatırsanız: Windows Search hizmeti devre dışı bırakılır, SearchHost.exe engellenir ve görev çubuğundaki arama kutusu gizlenir; Başlat, Dosya Gezgini ve Outlook içindeki arama çalışmaz.
 
 ### rtaskmgr-win32
 

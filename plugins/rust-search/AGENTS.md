@@ -3,7 +3,7 @@
 An own Cargo project (not in the workspace): it needs `panic = "unwind"` so that service threads cannot take the process down.
 It has its own `target\` and `Cargo.lock`. Test with `cargo test` in this folder or `scripts\check.ps1`.
 
-Installing it **disables Windows Search** and blocks SearchHost. Do not run `rs --serve`, `rs --install` or `rs-launcher` unless a person asked.
+Windows Search stays on next to it; only the switch in the component's settings **disables it** and blocks SearchHost. Do not run `rs --serve`, `rs --install` or `rs-launcher` unless a person asked.
 
 ## Two programs
 

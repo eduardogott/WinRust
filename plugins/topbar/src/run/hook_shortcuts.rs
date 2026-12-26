@@ -169,7 +169,7 @@ pub(super) unsafe fn handle_shortcuts(k: &KBDLLHOOKSTRUCT, down0: bool) -> bool 
         }
         return true;
     }
-    // Win+S / Win+Q: our search card when it runs (rust-search switches Windows' own search off, so they opened nothing)
+    // Win+S / Win+Q: our search card when it runs, and only it: the key is swallowed, so Windows' own search stays shut
     if is(Action::SearchWinS) || matches_win_q_fallback(&sc::cached_table(), cur, k.vkCode) {
         let h = launcher_hwnd();
         if !h.is_null() {

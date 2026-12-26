@@ -63,7 +63,6 @@ Standard, scientific, programmer, converter and history are there already.
 - [ ] Uninstaller and startup manager: Japanese, Simplified Chinese, Turkish and Korean texts.
 - [ ] Explorer: column headers and sorting in the folder comparison; tags in the thumbnail views.
 - [ ] Explorer replacement: Microsoft Pinyin's suggestions do not show on Windows 10 ([known issues](docs/known-issues.md)).
-- [ ] `rust-search`: work next to Windows Search instead of switching it off, since other programs use it.
 
 ## New tools
 

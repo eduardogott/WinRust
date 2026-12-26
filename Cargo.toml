@@ -41,6 +41,10 @@ name = "update-schedule"
 path = "src/update/schedule.rs"
 
 [[test]]
+name = "install-search"
+path = "src/install/search_mode.rs"
+
+[[test]]
 name = "install-put"
 path = "src/install/put.rs"
 

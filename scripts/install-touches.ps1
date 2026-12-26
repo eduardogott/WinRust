@@ -11,6 +11,7 @@ $kinds = [ordered]@{
     'Processes'           = 'taskkill|Command::new|\brun\("'
     'Files and shortcuts' = 'shortcut\(|start_lnk|fs::(copy|write|remove|rename|create)|\bput\('
 }
+if ($Name -eq 'search') { "Windows Search stays on. The lines that disable WSearch and block SearchHost run only when it is switched off in the component's settings." }
 foreach ($k in $kinds.Keys) {
     "== $k"
     Select-String -Path $files -Pattern $kinds[$k] | Where-Object { $_.Line -notmatch '^\s*//' } |

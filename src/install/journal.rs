@@ -53,6 +53,11 @@ impl Journal {
             .map_err(|line| tf!("{path}: повреждена строка журнала {line}", "{path}: invalid journal record on line {line}", ja: "{path}: {line} 行目のジャーナル レコードが無効です", pt: "{path}: registro de diário inválido na linha {line}", zh: "{path}：第 {line} 行的日志记录无效", es: "{path}: registro del diario no válido en la línea {line}", de: "{path}: ungültiger Journaleintrag in Zeile {line}", fr: "{path} : enregistrement de journal invalide à la ligne {line}", tr: "{path}: {line} satırında geçersiz günlük kaydı", tw: "{path}：第 {line} 行的異動日誌記錄無效", uk: "{path}: пошкоджений рядок журналу {line}"))
     }
 
+    /// Whether this plugin changed the service `name`: only then is it ours to start again.
+    pub(crate) fn changed_svc(&self, name: &str) -> Result<bool, String> {
+        Ok(self.entries()?.iter().any(|e| matches!(e, Entry::Svc { name: n, .. } if n.eq_ignore_ascii_case(name))))
+    }
+
     /// Writes `e` down before the change it describes; a value already in the journal keeps its original.
     fn record(&self, e: Entry) -> Result<(), String> {
         if self.entries()?.iter().any(|x| x.same(&e)) {

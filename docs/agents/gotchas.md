@@ -41,7 +41,7 @@ Do not drop the error with `let _ =`: log it, or the failure is silent.
 
 ## Never run what hides or replaces the shell
 
-`topbar` hides the taskbar, `rs` replaces Windows Search, `rust-explorer --desktop` takes over the desktop, and `rust-explorer` as the
+`topbar` hides the taskbar, `rs --install` adds SYSTEM tasks (and the installer can switch Windows Search off), `rust-explorer --desktop` takes over the desktop, and `rust-explorer` as the
 shell disables `explorer.exe`. Running them to "try a change" changes the user's live session. Use the tests and
 `scripts\shot-window.ps1` for the windows that are safe to open.
 

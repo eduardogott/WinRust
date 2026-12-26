@@ -1,5 +1,7 @@
-//! rust-search: NTFS search service + Alt+Space launcher; disables Windows Search (reversibly) unless the user keeps it.
+//! rust-search: NTFS search service + Alt+Space launcher, next to Windows Search; switches that off (reversibly) only when the
+//! user chose so in the component's settings.
 use crate::*;
+use super::search_mode::{self as mode, Change};
 
 /// Where launchers before the change journal kept the originals; turned into the journal's first lines, then deleted.
 pub(crate) const STATE: &str = r"HKLM\SOFTWARE\plugin-launcher\rust-search";
@@ -35,30 +37,36 @@ pub(crate) fn has_wsearch() -> bool {
     run("sc.exe", &["query", "WSearch"]).is_ok()
 }
 
-/// The switch in the component's settings: Windows' own search stays on next to ours (#1011). No value = off. In HKLM, where only
-/// an administrator writes; a preference, so it outlives an uninstall.
+/// The switch in the component's settings: Windows' own search stays on next to ours (#1011) unless it says 0. In HKLM, where
+/// only an administrator writes; a preference, so it outlives an uninstall.
 const KEEP_KEY: &str = r"HKLM\SOFTWARE\plugin-launcher";
 const KEEP: &str = "KeepWindowsSearch";
 
-pub(crate) fn keep_windows_search() -> bool {
-    i18n::reg::get_dword(KEEP_KEY, KEEP) == Some(1)
+fn choice() -> Option<u32> {
+    i18n::reg::get_dword(KEEP_KEY, KEEP)
 }
 
-/// What the component says instead of its usual text (which promises to switch Windows' search off) while that one is kept.
-pub(crate) fn kept_text(plugin: &str) -> Option<&'static str> {
-    (plugin == "rust-search" && keep_windows_search()).then(|| t!("Быстрый поиск файлов по NTFS (Alt+Space). Поиск Windows остаётся включённым рядом с ним: так выбрано в настройках компонента.", "Fast NTFS file search (Alt+Space). Windows' own search stays on next to it, as chosen in this component's settings.", ja: "NTFS の高速ファイル検索 (Alt+Space)。このコンポーネントの設定により、Windows 検索も有効のままになります。", pt: "Pesquisa rápida de arquivos em NTFS (Alt+Space). A pesquisa do Windows continua ativa ao lado dela, como escolhido nas configurações deste componente.", zh: "基于 NTFS 的快速文件搜索（Alt+Space）。按照此组件的设置，Windows 自带的搜索同时保持启用。", es: "Búsqueda rápida de archivos en NTFS (Alt+Espacio). La búsqueda de Windows sigue activa junto a ella, según la configuración de este componente.", de: "Schnelle NTFS-Dateisuche (Alt+Space). Die Windows-Suche bleibt daneben eingeschaltet, wie in den Einstellungen dieser Komponente gewählt.", fr: "Recherche rapide de fichiers NTFS (Alt+Espace). La recherche Windows reste active à côté, comme choisi dans les paramètres de ce composant.", tr: "Hızlı NTFS dosya araması (Alt+Space). Bu bileşenin ayarlarında seçildiği gibi Windows araması da açık kalır.", tw: "基於 NTFS 的快速檔案搜尋（Alt+Space）。依照此元件的設定，Windows 內建的搜尋會同時保持啟用。", ko: "빠른 NTFS 파일 검색(Alt+Space). 이 구성 요소의 설정에 따라 Windows 검색도 계속 켜져 있습니다.", uk: "Швидкий пошук файлів по NTFS (Alt+Space). Пошук Windows лишається ввімкненим поруч із ним: так вибрано в налаштуваннях компонента."))
+/// What the switch shows.
+pub(crate) fn windows_search_on() -> bool {
+    mode::shown_on(choice(), i18n::reg::exists(SH_KEY, Some("Debugger")))
+}
+
+/// What the component says instead of its usual text (and warning) while the switch says off.
+pub(crate) fn off_text(plugin: &str) -> Option<&'static str> {
+    (plugin == "rust-search" && !mode::keeps(choice())).then(|| t!("Быстрый поиск файлов по NTFS (Alt+Space). Поиск Windows выключен: служба WSearch ОТКЛЮЧЕНА, SearchHost.exe заблокирован, строка поиска на панели задач скрыта, поэтому поиск в Пуске, Проводнике и Outlook не работает. Включить его обратно можно в настройках компонента.", "Fast NTFS file search (Alt+Space). Windows Search is switched off: the WSearch service is DISABLED, SearchHost.exe blocked and the taskbar search box hidden, so search in Start, Explorer and Outlook stops working. It can be switched back on in the component's settings.", ja: "NTFS の高速ファイル検索 (Alt+Space)。Windows 検索はオフです: WSearch サービスは無効、SearchHost.exe はブロック、タスクバーの検索ボックスは非表示になり、スタート、エクスプローラー、Outlook での検索は動作しません。コンポーネントの設定でオンに戻せます。", pt: "Pesquisa rápida de arquivos em NTFS (Alt+Espaço). A Pesquisa do Windows está desligada: o serviço WSearch fica DESATIVADO, o SearchHost.exe bloqueado e a caixa de pesquisa da barra de tarefas oculta, por isso a pesquisa no Iniciar, no Explorer e no Outlook deixa de funcionar. Ela pode ser religada nas configurações do componente.", zh: "基于 NTFS 的快速文件搜索（Alt+Space）。Windows 搜索已关闭：WSearch 服务被停用，SearchHost.exe 被拦截，任务栏搜索框被隐藏，因此开始菜单、资源管理器和 Outlook 里的搜索不可用。可在组件设置中重新开启。", es: "Búsqueda rápida de archivos en NTFS (Alt+Espacio). La Búsqueda de Windows está desactivada: el servicio WSearch queda DESACTIVADO, SearchHost.exe bloqueado y el cuadro de búsqueda de la barra de tareas oculto, así que no funciona la búsqueda en Inicio, el Explorador ni Outlook. Se puede volver a activar en la configuración del componente.", de: "Schnelle NTFS-Dateisuche (Alt+Space). Die Windows-Suche ist ausgeschaltet: Der Dienst WSearch ist DEAKTIVIERT, SearchHost.exe blockiert und das Suchfeld der Taskleiste ausgeblendet, daher funktioniert die Suche in Start, Explorer und Outlook nicht. In den Einstellungen der Komponente lässt sie sich wieder einschalten.", fr: "Recherche rapide de fichiers NTFS (Alt+Espace). La recherche Windows est désactivée : le service WSearch est DÉSACTIVÉ, SearchHost.exe bloqué et la zone de recherche de la barre des tâches masquée ; la recherche dans Démarrer, l’Explorateur et Outlook ne fonctionne donc plus. Vous pouvez la réactiver dans les paramètres du composant.", tr: "Hızlı NTFS dosya araması (Alt+Space). Windows Arama kapalı: WSearch hizmeti DEVRE DIŞI, SearchHost.exe engelli ve görev çubuğundaki arama kutusu gizli; bu yüzden Başlat, Dosya Gezgini ve Outlook içindeki arama çalışmaz. Bileşenin ayarlarından yeniden açılabilir.", tw: "基於 NTFS 的快速檔案搜尋（Alt+Space）。Windows 搜尋已關閉：WSearch 服務已停用，SearchHost.exe 遭到封鎖，工作列搜尋方塊已隱藏，因此開始功能表、檔案總管與 Outlook 中的搜尋無法運作。可在元件設定中重新開啟。", ko: "빠른 NTFS 파일 검색(Alt+Space). Windows 검색이 꺼져 있습니다. WSearch 서비스는 사용 안 함, SearchHost.exe는 차단, 작업 표시줄 검색 상자는 숨김 상태이므로 시작 메뉴, 파일 탐색기, Outlook 검색이 작동하지 않습니다. 구성 요소 설정에서 다시 켤 수 있습니다.", uk: "Швидкий пошук файлів по NTFS (Alt+Space). Пошук Windows вимкнено: службу WSearch ВИМКНЕНО, SearchHost.exe заблоковано, рядок пошуку на панелі завдань приховано, тому пошук у меню «Пуск», Провіднику та Outlook не працює. Увімкнути його знову можна в налаштуваннях компонента."))
 }
 
 /// Turns the switch. With the search installed Windows changes at once; else the next install reads it. The choice is stored
 /// last: after an error the switch stands where it was and the same click tries again.
 pub(crate) fn set_keep_windows_search(keep: bool) -> Result<(), String> {
     WARN.lock().unwrap().clear();
-    if prog_dir().join("rs.exe").is_file() {
+    let change = mode::change(Some(keep as u32), prog_dir().join("rs.exe").is_file());
+    if change != Change::Nothing {
         init()?; // whose taskbar setting it is
         let j = journal()?;
         // the launcher looks for the SearchHost block only when it starts, and from then on ends SearchHost
         let running = run("taskkill", &["/f", "/im", "rs-launcher.exe"]).is_ok();
-        let r = if keep { give_back_windows_search(&j) } else { block_windows_search(&j) };
+        let r = if change == Change::Block { block_windows_search(&j) } else { give_back_windows_search(&j) };
         if running {
             let _ = winrust_common::launch::program(&prog_dir().join("rs-launcher.exe").to_string_lossy());
         }
@@ -87,8 +95,11 @@ fn block_windows_search(j: &Journal) -> Result<(), String> {
 
 /// Windows Search as it was before the install (one that was off stays off).
 fn give_back_windows_search(j: &Journal) -> Result<(), String> {
+    let ours = j.changed_svc("WSearch")?; // else there is nothing to start: a stopped one stays stopped
     j.give_back()?;
-    start_wsearch();
+    if ours {
+        start_wsearch();
+    }
     Ok(())
 }
 
@@ -101,8 +112,8 @@ fn start_wsearch() {
 
 pub(crate) fn install() -> Result<(), String> {
     let j = journal()?; // before anything changes: a failed install is rolled back from it
-    let keep = keep_windows_search();
-    if keep {
+    let change = mode::change(choice(), true);
+    if change == Change::GiveBack {
         give_back_windows_search(&j)?; // an update; before the launcher starts, which ends SearchHost while the block is there
     }
     with_payload(&["rs.exe", "rs-launcher.exe"], |src| {
@@ -118,7 +129,7 @@ pub(crate) fn install() -> Result<(), String> {
         // with the desktop user's normal token (launch::program): started from here it would inherit admin rights, and
         // every file opened from search would run elevated too.
         let _ = winrust_common::launch::program(&dst.to_string_lossy());
-        if !keep {
+        if change == Change::Block {
             block_windows_search(&j)?;
         }
         Ok(())
@@ -127,11 +138,15 @@ pub(crate) fn install() -> Result<(), String> {
 
 pub(crate) fn uninstall() -> Result<(), String> {
     // Restore Windows Search before removing the launcher. An error leaves the plugin available for a retry.
-    journal()?.undo()?;
+    let j = journal()?;
+    let ours = j.changed_svc("WSearch")?;
+    j.undo()?;
     let _ = run("taskkill", &["/f", "/im", "rs-launcher.exe"]);
     let _ = run("reg", &["delete", r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run", "/v", "rs-launcher", "/f"]);
     let _ = crate::task::delete("rs-launcher");
-    start_wsearch();
+    if ours {
+        start_wsearch();
+    }
     // run the unpacked copy: an exe cannot delete itself, so the installed one would leave its folder behind
     let files = with_payload(&["rs.exe"], |src| run(src.join("rs.exe").to_str().unwrap(), &["--uninstall"]));
     let _ = fs::remove_dir_all(prog_dir());

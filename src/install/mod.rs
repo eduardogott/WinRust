@@ -5,6 +5,7 @@ mod explorer;
 mod journal;
 mod put;
 mod search;
+mod search_mode;
 mod session;
 mod sid;
 mod smooth;
