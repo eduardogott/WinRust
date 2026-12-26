@@ -72,6 +72,7 @@ fn names_are_matched_whole() {
         assert!(!shot.takes(no), "{no}");
     }
     assert!(Names::Like("", "-crash.log").takes("topbar-crash.log") && !Names::Like("", "-crash.log").takes("-crash.log"));
+    assert!(Names::Stamped.takes("2026-12-25 19-04-11 Foo Player") && !Names::Stamped.takes("2026-12-25 19-04-11") && !Names::Stamped.takes("2026-12-25 Foo Player 12345") && !Names::Stamped.takes("ключи и другие папки"));
     assert!(Names::Unpacked.takes("1234-0") && !Names::Unpacked.takes("1234") && !Names::Unpacked.takes("1234-0.done") && !Names::Unpacked.takes("-"));
 }
 
@@ -172,4 +173,14 @@ fn a_watch_sees_a_file_that_somebody_else_cleared() {
     fs::write(&f, "y").unwrap();
     w.wrote(&f);
     assert!(!w.changed(&f, true));
+}
+
+#[test]
+fn uninstaller_backups_go_folder_by_folder() {
+    let h = Home::new("stamped");
+    h.put(r"local\WinRust\uninstaller-backup\2026-12-25 19-04-11 Foo Player\registry.reg", "x");
+    let stays = h.put(r"local\WinRust\uninstaller-backup\my notes on programs\a.txt", "x");
+    assert_eq!(h.names("uninstaller-backup"), ["2026-12-25 19-04-11 Foo Player"]);
+    assert_eq!(h.clear("uninstaller-backup"), 1);
+    assert!(h.names("uninstaller-backup").is_empty() && stays.exists());
 }

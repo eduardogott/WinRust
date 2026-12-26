@@ -79,6 +79,17 @@ pub fn stop(name: &str) -> bool {
     .unwrap_or(false)
 }
 
+/// Asks a service to stop and deletes its entry; one that still runs goes with its last handle. The Win32 error on failure.
+pub fn remove(name: &str) -> Result<(), u32> {
+    use windows_sys::Win32::Foundation::{ERROR_ACCESS_DENIED, GetLastError};
+    const DELETE: u32 = 0x1_0000;
+    if !exists(name) {
+        return Ok(());
+    }
+    stop(name);
+    with(name, DELETE, |s| unsafe { if DeleteService(s) != 0 { Ok(()) } else { Err(GetLastError()) } }).unwrap_or(Err(ERROR_ACCESS_DENIED))
+}
+
 #[cfg(test)]
 mod tests {
     #[test]

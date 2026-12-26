@@ -25,6 +25,8 @@ pub enum Names {
     Any,
     /// Folders named `<digits>-<digits>` with a `.done` file next to each (`materialize` in rust-explorer).
     Unpacked,
+    /// Folders whose name starts with `2026-12-31 23-59-59 ` (`remove/backup.rs` in rust-apps).
+    Stamped,
 }
 
 /// How old a part of the file is.
@@ -131,6 +133,7 @@ pub const RECORDS: &[Record] = &[
         at(Local, r"WinRust\disk", Like(".sizes-", ".tmp"), Dates::File), // half-written ones
     ]),
     copies("regedit-backups", Group::Tools, "wintools", &[at(Local, r"WinRust\regedit-backups", Digits("", ".reg"), Dates::File)]),
+    copies("uninstaller-backup", Group::Tools, "rust-apps", &[at(Local, r"WinRust\uninstaller-backup", Stamped, Dates::File)]),
     copies("settings-backup", Group::Tools, "rust-settings", &[
         at(Local, crate::backup::UNDO_DIR, Like("before ", ".winrust"), Dates::File),
         at(Local, crate::backup::UNDO_DIR, Like("undone ", ".winrust"), Dates::File),
@@ -167,7 +170,7 @@ impl Record {
 }
 
 impl Names {
-    /// Whether a file (for `Unpacked`: a folder) called `name` belongs to the record. Windows ignores the case of names.
+    /// Whether a file (for `Unpacked` and `Stamped`: a folder) called `name` belongs to the record. Windows ignores the case of names.
     pub fn takes(self, name: &str) -> bool {
         let name = name.to_ascii_lowercase();
         let between = |start: &str, end: &str| {
@@ -179,6 +182,7 @@ impl Names {
             Digits(a, b) => between(a, b).is_some_and(|m| digits(&m)),
             Like(a, b) => between(a, b).is_some_and(|m| !m.is_empty()),
             Any => true,
+            Stamped => name.is_char_boundary(20) && name.bytes().take(20).map(|b| if b.is_ascii_digit() { b'0' } else { b }).eq(*b"0000-00-00 00-00-00 "),
             Unpacked => name.split_once('-').is_some_and(|(a, b)| digits(a) && digits(b)),
         }
     }

@@ -1,7 +1,7 @@
 //! Deletes one file or folder to the Recycle Bin on a thread of its own: checks, the question and the deletion itself.
 //! The bin is the one of the account this elevated program runs as; the question says so when that is not the account of
 //! the desktop (a standard user who typed an administrator's password).
-use crate::{edit::Fate, layout::APP, protect, ui::WM_DELETED, wide};
+use crate::{edit::Fate, layout::APP, ui::WM_DELETED, wide};
 use std::ptr::{null, null_mut};
 use windows_sys::Win32::{
     Foundation::*,
@@ -10,7 +10,7 @@ use windows_sys::Win32::{
     System::{Com::{COINIT_APARTMENTTHREADED, CoInitializeEx, CoUninitialize}, Threading::*},
     UI::{Shell::*, WindowsAndMessaging::*},
 };
-use winrust_common::{mft::{MASK, human, is_ntfs, path_of}, t, tf};
+use winrust_common::{guard, mft::{MASK, human, is_ntfs, path_of}, t, tf};
 
 /// What the thread sends back: the item it was asked for, what became of it (None: it is still there) and a line for the footer.
 pub(crate) struct Done { pub(crate) id: u32, pub(crate) fate: Option<Fate>, pub(crate) status: String }
@@ -158,7 +158,7 @@ pub(crate) fn too_long_text() -> &'static str {
 fn run(j: &Job) -> Done {
     let done = |fate, status: &str| Done { id: j.id, fate, status: status.into() };
     let ntfs = is_ntfs(j.drive) == Some(true);
-    if let Some(why) = protect::refusal(&j.path, &protect::places()) {
+    if let Some(why) = guard::refusal(&j.path, &guard::places()) {
         say(j.hwnd, &format!("{}\n\n{}", j.path, why.text()), MB_OK);
         return done(None, "");
     }

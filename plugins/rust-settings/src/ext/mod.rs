@@ -1,13 +1,11 @@
 //! Proxy, VPN, disk cleanup, Night Light, and installed programs helpers.
 
-mod app_sizes;
 mod apps;
 mod cleanup;
 mod night;
 mod proxy_vpn;
 mod sched;
 
-pub use app_sizes::{kb_of as app_kb, measure as measure_app_sizes};
 pub use apps::{App, read_programs, take_programs, uninstall};
 pub use cleanup::{TEMP_BYTES, bin_text, clean_temp, empty_bin, measure_bin, measure_temp, temp_text};
 pub use night::{NIGHT, NIGHT_STEPS, night_helper, night_kelvin, night_text, set_night};
@@ -16,6 +14,7 @@ pub use proxy_vpn::{
     valid_proxy, vpns,
 };
 pub use sched::{schedule_text, submit_schedule};
+pub use winrust_common::programs::sizes::{kb_of as app_kb, measure as measure_app_sizes};
 
 pub(super) fn utf16(s: &[u16]) -> String {
     let n = s.iter().position(|&c| c == 0).unwrap_or(s.len());
@@ -25,7 +24,7 @@ pub(super) fn utf16(s: &[u16]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use super::apps::{Read, begin_read, expand, finish_read, icon_spec, packed_guid, split_uninstall_cmd, uninstaller_exe};
+    use super::apps::{Read, begin_read, finish_read};
     use super::night::{Base, calibrated, gains, neutral, ramp, ramp_toward};
 
     #[test]
@@ -74,60 +73,6 @@ mod tests {
         assert!(full < half && half < 65535);
         assert_eq!(ramp_toward(2500, 0.0)[2][255], 65535);
         assert_eq!(ramp_toward(2500, 1.0), ramp(2500));
-    }
-
-    #[test]
-    fn program_icons_are_read_like_windows_list() {
-        let s = |p: &str, i| Some((p.to_string(), i));
-        assert_eq!(icon_spec(r"C:\Apps\a.exe"), s(r"C:\Apps\a.exe", 0));
-        assert_eq!(icon_spec(r"C:\Apps\a.exe,3"), s(r"C:\Apps\a.exe", 3));
-        assert_eq!(icon_spec(r#""C:\Program Files\b\b.exe",-101"#), s(r"C:\Program Files\b\b.exe", -101));
-        assert_eq!(icon_spec(r#""C:\Program Files\b\b.ico""#), s(r"C:\Program Files\b\b.ico", 0));
-        assert_eq!(icon_spec(r"C:\a,b\c.ico"), s(r"C:\a,b\c.ico", 0)); // a comma in a folder name is no index
-        assert_eq!(icon_spec(r"%RS_ICON_TEST_UNSET%\x.ico"), s(r"%RS_ICON_TEST_UNSET%\x.ico", 0));
-        assert_eq!(icon_spec(r#""C:\Apps\a.exe,2""#), s(r"C:\Apps\a.exe", 2)); // the index inside the quotes
-        assert_eq!(icon_spec("  "), None);
-        assert!(!expand("%SystemRoot%").contains('%'));
-    }
-
-    #[test]
-    fn the_uninstaller_icon_is_used_only_for_its_own_exe() {
-        assert_eq!(uninstaller_exe(r#""C:\Program Files\EqualizerAPO\Uninstall.exe""#).as_deref(), Some(r"C:\Program Files\EqualizerAPO\Uninstall.exe"));
-        assert_eq!(uninstaller_exe(r"C:\Apps\x\unins000.EXE /SILENT").as_deref(), Some(r"C:\Apps\x\unins000.EXE"));
-        assert_eq!(uninstaller_exe("MsiExec.exe /X{1D8E6291-B0D5-35EC-8441-6616F567A0F7}"), None);
-        assert_eq!(uninstaller_exe(r"rundll32.exe C:\x.dll,Uninstall"), None);
-        assert_eq!(uninstaller_exe("uninstall"), None);
-    }
-
-    #[test]
-    fn split_uninstall_cmd_handles_quotes_spaces_and_unicode() {
-        assert_eq!(
-            split_uninstall_cmd(r#"  "C:\Program Files\App\unins000.exe" /VERYSILENT /NORESTART  "#),
-            (r"C:\Program Files\App\unins000.exe".to_string(), "/VERYSILENT /NORESTART".to_string())
-        );
-        assert_eq!(
-            split_uninstall_cmd(r"C:\Program Files\App\unins000.exe /SILENT"),
-            (r"C:\Program Files\App\unins000.exe".to_string(), "/SILENT".to_string())
-        );
-        assert_eq!(
-            split_uninstall_cmd("msiexec.exe /X{90120000-0030-0000-0000-0000000FF1CE}"),
-            ("msiexec.exe".to_string(), "/X{90120000-0030-0000-0000-0000000FF1CE}".to_string())
-        );
-        assert_eq!(
-            split_uninstall_cmd("C:\\Users\\\u{0130}lker\\App\\uninstall.EXE /q"),
-            ("C:\\Users\\\u{0130}lker\\App\\uninstall.EXE".to_string(), "/q".to_string())
-        );
-        assert_eq!(
-            split_uninstall_cmd(r"C:\Tools\uninstall.exe"),
-            (r"C:\Tools\uninstall.exe".to_string(), String::new())
-        );
-    }
-
-    #[test]
-    fn msi_product_codes_pack_like_windows_installer() {
-        assert_eq!(packed_guid("{90120000-0030-0000-0000-0000000FF1CE}").as_deref(), Some("00002109030000000000000000F01FEC"));
-        assert_eq!(packed_guid("WinRust"), None);
-        assert_eq!(packed_guid("{90120000-0030-0000-0000-0000000FF1C}"), None);
     }
 }
 

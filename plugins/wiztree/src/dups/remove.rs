@@ -1,10 +1,10 @@
 //! Deletes the ticked copies to the Recycle Bin, on a thread of its own. The list may be old by now, so nothing in it is
 //! believed: a copy that stays is opened first so that nobody can change or delete it, every other one is compared with it
-//! byte by byte right before it goes, and the same rules as for any other deletion apply (`protect.rs`, `trash.rs`).
+//! byte by byte right before it goes, and the same rules as for any other deletion apply (`guard.rs` in winrust-common, `trash.rs`).
 use super::keep::Plan;
-use crate::{edit::Fate, protect::{self, Places}, trash::{self, Job, other_account, say, still_there, to_bin, too_long}};
+use crate::{edit::Fate, trash::{self, Job, other_account, say, still_there, to_bin, too_long}};
 use std::fs;
-use winrust_common::{disk::{reader::{self, Key}, same::{Copy, Progress}}, mft::{human, is_ntfs}, t, tf};
+use winrust_common::{guard::{self, Places}, disk::{reader::{self, Key}, same::{Copy, Progress}}, mft::{human, is_ntfs}, t, tf};
 use windows_sys::Win32::UI::WindowsAndMessaging::{IDOK, MB_DEFBUTTON2, MB_OKCANCEL};
 
 /// Paths a message names; more would not fit on the screen.
@@ -62,7 +62,7 @@ pub(crate) fn run(plans: &[Plan], ntfs: bool, places: &Places, p: &Progress, mut
             continue;
         };
         for c in &g.drop {
-            if protect::refusal(&c.path, places).is_some() || too_long(&c.path) { r.left.push((c.path.clone(), Why::Refused)); continue; }
+            if guard::refusal(&c.path, places).is_some() || too_long(&c.path) { r.left.push((c.path.clone(), Why::Refused)); continue; }
             match verify(c, g.size, ntfs, &mut kept, p) {
                 Ok(index) => {
                     let (fate, on) = bin(c, g.size, index);
@@ -103,7 +103,7 @@ pub(crate) fn delete(hwnd: isize, drive: char, plans: &[Plan], p: &Progress) -> 
     let (files, bytes) = plans.iter().fold((0, 0u64), |(n, b), g| (n + g.drop.len(), b.saturating_add(g.size.saturating_mul(g.drop.len() as u64))));
     if say(hwnd, &question(files, bytes, other_account()), MB_OKCANCEL | MB_DEFBUTTON2) != IDOK { return None; }
     let ntfs = is_ntfs(drive) == Some(true);
-    let r = run(plans, ntfs, &protect::places(), p, |c, size, index| {
+    let r = run(plans, ntfs, &guard::places(), p, |c, size, index| {
         let (fate, ok, aborted) = to_bin(&Job { hwnd, drive, id: c.id, path: c.path.clone(), size, files: 1, dir: false }, ntfs, index);
         // "no" to Windows' question about a file that is too big for the bin: not one question for each of a thousand
         (fate, !(ok && aborted))

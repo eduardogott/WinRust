@@ -71,7 +71,7 @@ impl Found {
 
 fn look(place: Place, path: PathBuf) -> Option<Found> {
     let m = fs::symlink_metadata(&path).ok()?;
-    let folder = place.names == Names::Unpacked;
+    let folder = matches!(place.names, Names::Unpacked | Names::Stamped);
     if link(&m) || m.is_dir() != folder || !place.names.takes(&path.file_name()?.to_string_lossy()) {
         return None;
     }
@@ -144,6 +144,9 @@ pub(super) fn remove(roots: &Roots, f: &Found) -> io::Result<bool> {
         fs::remove_dir_all(&f.path)?; // std's one follows no link, also not one put there meanwhile
         let _ = fs::remove_file(marker);
         return Ok(true);
+    }
+    if f.place.names == Names::Stamped {
+        return fs::remove_dir_all(&f.path).map(|()| true); // follows no link either
     }
     match fs::remove_file(&f.path) {
         Err(e) if e.kind() == io::ErrorKind::PermissionDenied && !crate::proc::elevated() => empty(&f.path).map_err(|_| e)?,

@@ -1,7 +1,6 @@
 //! Sizes of installed programs whose uninstall entry has no EstimatedSize: each install folder is measured once per
-//! process, in a background thread when the Apps page opens (#2080). The UI path only reads the finished map.
+//! process, in a background thread when a list of programs opens (#2080). The UI path only reads the finished map.
 
-use super::App;
 use std::{
     collections::{HashMap, HashSet},
     os::windows::fs::MetadataExt,
@@ -36,7 +35,7 @@ fn kb_of_in(state: &Mutex<State>, location: &str) -> Option<u32> {
     if st.measured.is_empty() {
         return None;
     }
-    let p = super::apps::expand(s);
+    let p = super::expand(s);
     let p = p.trim().trim_matches('"').trim();
     st.measured.get(&norm_path(p)).copied()
 }
@@ -48,7 +47,7 @@ fn kb_from_bytes(bytes: u64) -> u32 {
 
 /// Normalizes a Windows path for equality checks: `/` as `\`, no duplicate or trailing `\`, trailing spaces/dots on
 /// components stripped (matching Win32 path normalization), Unicode lowercase.
-fn norm_path(s: &str) -> String {
+pub fn norm_path(s: &str) -> String {
     let s = s.trim();
     let s = s.strip_prefix(r"\\?\").unwrap_or(s);
     let mut parts: Vec<String> = Vec::new();
@@ -99,12 +98,12 @@ fn shared(dir: &str) -> bool {
 
 /// InstallLocation as `(normalized_key, raw_local_folder)` to measure: quotes and %VARS% resolved; nothing for a
 /// network, relative, ADS, traversal, drive-root, or shared system folder.
-fn folder(loc: &str) -> Option<(String, String)> {
+pub fn folder(loc: &str) -> Option<(String, String)> {
     let s = loc.trim().trim_matches('"').trim();
     if s.is_empty() {
         return None;
     }
-    let p = super::apps::expand(s);
+    let p = super::expand(s);
     let p = p.trim().trim_matches('"').trim();
     let b = p.as_bytes();
     if b.len() < 3 || !b[0].is_ascii_alphabetic() || b[1] != b':' || !matches!(b[2], b'\\' | b'/') {
@@ -122,7 +121,7 @@ fn folder(loc: &str) -> Option<(String, String)> {
 }
 
 /// True if `dir` or any non-root ancestor is a reparse point (symlink/junction) or cannot be inspected.
-fn has_reparse_ancestor(dir: &Path) -> bool {
+pub fn has_reparse_ancestor(dir: &Path) -> bool {
     for anc in dir.ancestors() {
         if anc.parent().is_none() {
             break; // drive root (e.g. C:\)
@@ -174,21 +173,26 @@ fn dir_bytes(dir: &Path, depth: u8, left: &mut u32) -> u64 {
     total
 }
 
-/// Measures the install folders of programs the registry gave no size, once per folder per run; `done` runs when
-/// something was found (a `PostMessage`, so the page is read again).
-pub fn measure(apps: &[App], done: impl FnOnce() + Send + 'static) {
-    measure_in(&STATE, apps, done);
+/// Bytes of the files under `dir`, as `measure` counts them; 0 for a link, a shared folder or one that cannot be read.
+pub fn bytes_of(dir: &Path) -> u64 {
+    dir_bytes(dir, 0, &mut { MAX_ENTRIES })
 }
 
-fn measure_in(state: &'static Mutex<State>, apps: &[App], done: impl FnOnce() + Send + 'static) {
+/// Measures the install folders of programs the registry gave no size, once per folder per run; `done` runs when
+/// something was found (a `PostMessage`, so the page is read again).
+pub fn measure<'a>(locations: impl Iterator<Item = &'a str>, done: impl FnOnce() + Send + 'static) {
+    measure_in(&STATE, locations, done);
+}
+
+fn measure_in<'a>(state: &'static Mutex<State>, locations: impl Iterator<Item = &'a str>, done: impl FnOnce() + Send + 'static) {
     let todo: Vec<(String, String)> = {
         let Ok(mut st) = state.lock() else { return };
         if st.running {
             return;
         }
         let mut batch = Vec::new();
-        for a in apps.iter().filter(|a| a.kb == 0) {
-            if let Some((key, raw)) = folder(&a.location) {
+        for location in locations {
+            if let Some((key, raw)) = folder(location) {
                 if st.seen.insert(key.clone()) {
                     batch.push((key, raw));
                 }
@@ -255,13 +259,6 @@ mod tests {
         }
     }
 
-    fn app_at(name: &str, loc: String) -> App {
-        App {
-            name: name.into(), search_name: name.to_lowercase(), version: String::new(),
-            uninstall: String::new(), date: String::new(), kb: 0, location: loc, icon: None,
-        }
-    }
-
     #[test]
     fn bytes_become_whole_kb_and_nothing_stays_unknown() {
         assert_eq!(kb_from_bytes(0), 0);
@@ -281,7 +278,7 @@ mod tests {
 
         let flag = std::sync::Arc::new(AtomicBool::new(false));
         let seen = flag.clone();
-        measure_in(&TEST_STATE, &[app_at("a", loc1.clone()), app_at("a-dup", alt1.clone())], move || seen.store(true, Relaxed));
+        measure_in(&TEST_STATE, [loc1.as_str(), &alt1].into_iter(), move || seen.store(true, Relaxed));
         for _ in 0..100 {
             if kb_of_in(&TEST_STATE, &alt1) == Some(4) && flag.load(Relaxed) && !TEST_STATE.lock().unwrap().running {
                 break;
@@ -297,7 +294,7 @@ mod tests {
         let loc2 = d2.0.to_string_lossy().into_owned();
         let flag2 = std::sync::Arc::new(AtomicBool::new(false));
         let seen2 = flag2.clone();
-        measure_in(&TEST_STATE, &[app_at("a", loc1), app_at("b", loc2.clone())], move || seen2.store(true, Relaxed));
+        measure_in(&TEST_STATE, [loc1.as_str(), &loc2].into_iter(), move || seen2.store(true, Relaxed));
         for _ in 0..100 {
             if kb_of_in(&TEST_STATE, &loc2) == Some(2) && flag2.load(Relaxed) {
                 return;

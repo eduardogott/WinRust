@@ -4,8 +4,9 @@
 //   backup() writes all of them to a .reg file (double-click restores);
 //   delete() removes them.
 // Not covered: lists that also name other paths, services, 8.3 short names, %ENV% forms, ROT13 UserAssist, binary blobs (ShellBags).
-use std::{fs, io, path::Path};
+use std::{io, path::Path};
 use windows_sys::Win32::{Foundation::*, Storage::FileSystem::DELETE, System::Registry::*};
+use winrust_common::regtree;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Root {
@@ -193,23 +194,10 @@ pub fn scan(path: &str) -> Vec<Hit> {
     hits
 }
 
-fn reg_line(v: &Val) -> String {
-    let name = if v.name.is_empty() { "@".into() } else { format!("\"{}\"", v.name.replace('\\', "\\\\").replace('"', "\\\"")) };
-    let hex = || v.data.iter().map(|b| format!("{b:02x}")).collect::<Vec<_>>().join(",");
-    let data = match v.ty {
-        REG_DWORD if v.data.len() == 4 => format!("dword:{:08x}", u32::from_le_bytes(v.data[..4].try_into().unwrap())),
-        REG_BINARY => format!("hex:{}", hex()),
-        t => format!("hex({t:x}):{}", hex()), // exact bytes for every other type, strings included
-    };
-    // the decoded text as a comment, so a human can read the backup
-    let note = v.text().map(|t| format!("; {}\r\n", t.replace('\n', " | "))).unwrap_or_default();
-    format!("{note}{name}={data}\r\n")
-}
-
 unsafe fn dump_tree(root: Root, key: HKEY, path: &str, out: &mut String, depth: u32) {
     out.push_str(&format!("\r\n[{}\\{path}]\r\n", root.name()));
     for v in read_values(key) {
-        out.push_str(&reg_line(&v));
+        out.push_str(&regtree::line(&v.name, v.ty, &v.data));
     }
     for s in subkeys(key) {
         if let Some(c) = open(key, &s, false) {
@@ -223,7 +211,7 @@ unsafe fn dump_tree(root: Root, key: HKEY, path: &str, out: &mut String, depth: 
 
 /// Writes every hit, exactly as it is now, to a .reg file (UTF-16, what regedit writes and imports).
 pub fn backup(hits: &[Hit], file: &Path) -> io::Result<()> {
-    let mut out = String::from("Windows Registry Editor Version 5.00\r\n");
+    let mut out = String::new();
     let mut last_header = String::new();
     for h in hits {
         unsafe {
@@ -240,19 +228,14 @@ pub fn backup(hits: &[Hit], file: &Path) -> io::Result<()> {
                             out.push_str(&format!("\r\n{header}\r\n"));
                             last_header = header;
                         }
-                        out.push_str(&reg_line(&v));
+                        out.push_str(&regtree::line(&v.name, v.ty, &v.data));
                     }
                 }
             }
             RegCloseKey(k);
         }
     }
-    if let Some(d) = file.parent() {
-        fs::create_dir_all(d)?;
-    }
-    let mut b = vec![0xFF, 0xFE];
-    b.extend(out.encode_utf16().flat_map(u16::to_le_bytes));
-    fs::write(file, b)
+    regtree::save(file, &out)
 }
 
 /// Removes the hits. Values of one key that is also removed whole are covered by the key.
@@ -314,6 +297,7 @@ mod tests {
         assert!(hits.iter().any(|h| h.key.ends_with("Uninstall\\Other") && h.value.as_deref() == Some("DisplayIcon")));
 
         let bak = std::env::temp_dir().join("rs-sweep-test-9f3a.reg");
+        let _ = std::fs::remove_file(&bak);
         backup(&hits, &bak).unwrap();
         let r = delete(&hits);
         assert_eq!((r.removed, r.denied), (3, 0));
@@ -327,7 +311,7 @@ mod tests {
         assert!(reg(&["query", &format!("{base}\\Uninstall\\Prod\\Sub"), "/v", "Size"]), "whole tree restored");
         assert!(reg(&["query", &format!("{base}\\Uninstall\\Other"), "/v", "DisplayIcon"]), "icon value restored");
         assert_eq!(scan(p).into_iter().filter(|h| h.key.contains("rs-sweep-test-9f3a")).count(), 3, "restored exactly");
-        let _ = fs::remove_file(bak);
+        let _ = std::fs::remove_file(bak);
         assert!(reg(&["delete", base, "/f"]));
     }
 

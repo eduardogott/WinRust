@@ -7,12 +7,12 @@ mod pick;
 pub(crate) mod remove;
 pub(crate) use commands::{menu, sizes};
 
-use crate::{layout::{APP, App, View}, protect, toolbar::Cmd, trash, ui::{WM_DUPS, rescan}};
+use crate::{layout::{APP, App, View}, toolbar::Cmd, trash, ui::{WM_DUPS, rescan}};
 use keep::{Set, plans};
 use remove::Report;
 use std::{collections::HashSet, sync::{Arc, atomic::Ordering::Relaxed}};
 use windows_sys::Win32::{Foundation::*, System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx, CoUninitialize}, UI::WindowsAndMessaging::*};
-use winrust_common::{disk::same::{self, Copy, Progress, Skipped}, mft::path_of, t};
+use winrust_common::{guard, disk::same::{self, Copy, Progress, Skipped}, mft::path_of, t};
 
 const TIMER: usize = 1;
 
@@ -109,9 +109,9 @@ fn start(hwnd: HWND) {
     let h = hwnd as isize;
     std::thread::spawn(move || {
         let f = same::find(sizes, &p);
-        let places = protect::places();
+        let places = guard::places();
         let sets = f.groups.into_iter().map(|g| {
-            let locked = g.copies.iter().map(|c| protect::refusal(&c.path, &places).is_some() || trash::too_long(&c.path)).collect();
+            let locked = g.copies.iter().map(|c| guard::refusal(&c.path, &places).is_some() || trash::too_long(&c.path)).collect();
             Set::new(g, locked)
         }).collect();
         post(h, job, Msg::Found { sets, skipped: f.skipped, stopped: f.stopped });
