@@ -195,14 +195,24 @@ pub fn nav_init(h: HWND) {
     if !crate::sh::portable_devices().is_empty() {
         v.push(NavItem { title: crate::sh::PORTABLE.into(), path: PathBuf::from(crate::sh::PORTABLE), glyph: "\u{E8EA}", cap: None }); // cell phone glyph
     }
+    v.extend(crate::tags::rows());
     NAV.with_borrow_mut(|n| *n = v);
     PIN_COUNT.set(pin_count);
+}
+
+/// The tags changed: only their rows, the last ones of the pane, are made again (no drive is asked).
+pub fn nav_tags(rows: fn() -> Vec<NavItem>) {
+    NAV.with_borrow_mut(|nav| {
+        if let Some(at) = nav.iter().position(|i| i.path.as_os_str().is_empty() && i.title == crate::tags::caption()) { nav.truncate(at); }
+        nav.extend(rows());
+    });
+    nav_dirty();
 }
 
 /// Not a folder: the left-pane row that opens the "Map network drive" dialog.
 pub const MAPDRIVE: &str = "::mapdrive";
 /// A row of the pane that is no folder: nothing can be dropped on it and it has no menu.
-pub fn command_row(p: &Path) -> bool { p.as_os_str() == MAPDRIVE || p.as_os_str() == RECENT }
+pub fn command_row(p: &Path) -> bool { p.as_os_str() == MAPDRIVE || p.as_os_str() == RECENT || crate::tags::is_row(p) }
 
 pub fn nav_path(i: usize) -> Option<PathBuf> {
     NAV.with_borrow(|n| n.get(i).map(|x| x.path.clone()).filter(|p| !p.as_os_str().is_empty()))

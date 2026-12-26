@@ -57,7 +57,7 @@ fn wildcard_reuses_buffer_across_different_length_names() {
     assert!(!wildcard.matches("a.txt"));
 }
 
-fn matches_chars(n: &[char], p: &[char]) -> bool {
+pub(crate) fn matches_chars(n: &[char], p: &[char]) -> bool {
     let (mut ni, mut pi) = (0usize, 0usize);
     let mut star: Option<usize> = None; // the last `*` seen, to retry the rest from the next character
     let mut mark = 0usize;

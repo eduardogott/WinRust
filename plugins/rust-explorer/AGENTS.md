@@ -50,6 +50,7 @@ The file manager, Recycle Bin and desktop. `main.rs` wires modules, re-exports s
 | `split/` | "Split view", a second pane with a folder of its own beside the list: `mod.rs` (state, `current()`, width), `window.rs` (its frame, path and divider), `list.rs` (rows, notifications), `read.rs` (reader thread, trail, order), `keys.rs` (shortcuts, menus), `send.rs` (copy / move to the other pane), `nameask.rs` (rename box). The window's `State` and its icon / picture / search / size workers know nothing of it. |
 | `startup.rs` | the command line and handing a folder to an open window. |
 | `state.rs` | shared types (`Row`, `Hist`, `Tab`, `State`), constants (`MENU_*`, `BIN`) and TLS state. |
+| `tags/` | the user's own tags: kept in an NTFS stream of the file and listed in `%APPDATA%\WinRust` (`index.rs` pure, `store.rs` the file, `find.rs` searching and following moves, `dialog.rs`, `nav.rs` the left pane). Its job is `jobs/tags.rs`. |
 | `thumbq.rs` | which picture of a folder is made next: on-screen rows first (pure, tested). |
 | `ui/` | window look and controls (`mod.rs`, `frame.rs`, `thumb_rename.rs`, `list_draw.rs`, `groups.rs`, `columns.rs`, `marquee.rs`, `list_proc.rs`, `layout.rs`, `paint.rs`, `status.rs`, `tips.rs`, `chrome.rs`, `nav_pins.rs`, `drives.rs`, `nav_layout.rs`, `nav_paint.rs`, `tests.rs`). |
 | `undo/` | Ctrl+Z / Ctrl+Y undo and redo of file operations. |

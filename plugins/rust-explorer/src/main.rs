@@ -64,7 +64,7 @@ mod details; // the details pane on the right of the list (icon, name, type / si
 mod finding;
 mod edits;
 mod clipcue; // the cue on files waiting on the clipboard: cut = dimmed icon, copy = outline (#681)
-mod share; mod ownstyle; mod form; mod batch; mod split; mod zippass; mod arc; // ownstyle: the file manager's own theme (#1426); batch: "Rename several…"
+mod share; mod ownstyle; mod form; mod batch; mod split; mod zippass; mod arc; mod tags; // ownstyle: the file manager's own theme (#1426); batch: "Rename several…"
 mod thumbq; // which picture is made next: the rows on screen first
 mod viewmode; mod compact; // compact (#1786): "Decrease space between items", spacing numbers, pure and tested
 mod folders; // each folder's sort order, view and how often it is opened

@@ -41,6 +41,7 @@ WinRust programs write down some of what you do, to put frequent things first, r
 | Paths of the files a `text:` search read and a fingerprint of their letters (not the text) | rs-launcher, rs | `%LOCALAPPDATA%\rs-search\content.bin` |
 | Registry entries that the full delete in search removed, to restore them | rs-launcher | `%LOCALAPPDATA%\rs-search\registry-backups\*.reg` |
 | Visited folders, their view and sort order | rust-explorer | `%APPDATA%\rust-explorer\folders.txt` |
+| Tags on files: the tags and the paths of the tagged files, with a backup copy | rust-explorer | `%APPDATA%\WinRust\rust-explorer-tags.txt` (and `.bak`; the tags are also kept in an NTFS stream of each file) |
 | Files opened from archives | rust-explorer | `%TEMP%\WinRust-zip` |
 | Automatic copies of the desktop's icon layout, with the names of the icons | rust-explorer | `%LOCALAPPDATA%\WinRust\IconLayouts` (not the layouts you saved) |
 | System load and the busiest program once a minute, for 7 days | rtaskmgr | `%APPDATA%\rtaskmgr\history.csv` |

@@ -220,7 +220,8 @@ unsafe fn draw(lp: LPARAM) -> LRESULT {
             ui::fill(dc, RECT { left: 0, right: cr.right, ..at }, ui::listbg(), 0);
             let icon = if r.icon >= 0 { r.icon } else { type_icon(&r.name, r.dir) };
             let clip = if clipcue::any() { clipcue::state(&path) } else { clipcue::NONE };
-            let look = ui::RowLook { name: &r.name, is_dir: r.dir, time: r.time, size: r.size, icon, clip, drives, hot: HOT.get() == i as isize, edit: false };
+            let tags = if drives { String::new() } else { path.parent().map_or_else(String::new, |d| crate::tags::shown(d, &r.name)) };
+            let look = ui::RowLook { tags, name: &r.name, is_dir: r.dir, time: r.time, size: r.size, icon, clip, drives, hot: HOT.get() == i as isize, edit: false };
             ui::draw_row(list, dc, at, ui::columns_right(cr.right), &look, ui::sel_focus(list, i));
             CDRF_SKIPDEFAULT as isize
         }

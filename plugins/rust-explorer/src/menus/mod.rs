@@ -176,6 +176,7 @@ pub(super) fn item_menu(h: HWND, dir: &Path, paths: &[PathBuf], at: Option<POINT
     // the shell menu has no Rename here (it needs the shell's own folder view to answer it): the same edit box as F2
     if paths.len() == 1 { extra.push((MENU_RENAME, t!("Переименовать", "Rename", ja: "名前の変更", pt: "Renomear", zh: "重命名", es: "Cambiar nombre", de: "Umbenennen", fr: "Renommer", tr: "Yeniden adlandır", tw: "重新命名", ko: "이름 바꾸기", uk: "Перейменувати"))); }
     if batch::can(dir, paths) { extra.push((MENU_RENAME_MANY, batch::label())); }
+    if tags::can(paths) { extra.push((MENU_TAGS, tags::label())); }
     if split::on() { extra.extend([(MENU_COPY_OTHER, split::copy_label()), (MENU_MOVE_OTHER, split::move_label())]); }
     // the shell's "Set as desktop background" needs Explorer's own verb handler (#571)
     if let [p] = paths { if is_wallpaper_image(p) { extra.push((MENU_WALLPAPER, t!("Сделать фоновым изображением рабочего стола", "Set as desktop background", ja: "デスクトップの背景に設定", pt: "Definir como plano de fundo da área de trabalho", zh: "设置为桌面背景", es: "Establecer como fondo de escritorio", de: "Als Desktophintergrund festlegen", fr: "Choisir comme arrière-plan du Bureau", tr: "Masaüstü arka planı olarak ayarla", tw: "設定為桌面背景", uk: "Зробити фоновим зображенням робочого стола"))); } }
@@ -249,6 +250,7 @@ pub(super) fn item_menu(h: HWND, dir: &Path, paths: &[PathBuf], at: Option<POINT
         Ok(sh::MenuChoice::Custom(MENU_PIN)) => { if let Some(action) = pin { edit_pin(h, &paths[0], action); } }
         Ok(sh::MenuChoice::Custom(MENU_RENAME)) | Ok(sh::MenuChoice::Rename) => batch::rename_in_row(),
         Ok(sh::MenuChoice::Custom(MENU_RENAME_MANY)) => batch::start(h, paths.to_vec()),
+        Ok(sh::MenuChoice::Custom(MENU_TAGS)) => tags::start(h, paths.to_vec()),
         Ok(sh::MenuChoice::Custom(id @ (MENU_COPY_OTHER | MENU_MOVE_OTHER))) => split::send(h, paths, id == MENU_MOVE_OTHER),
         Ok(sh::MenuChoice::Custom(id @ (MENU_ZIP | MENU_ZIP_LOCK))) => {
             let lock = if id == MENU_ZIP_LOCK { let Some(s) = zippass::choose(h) else { return }; Some(s) } else { None };

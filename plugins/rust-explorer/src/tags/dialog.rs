@@ -126,7 +126,7 @@ impl Tags {
         ui::fill(dc, b, if item.now == On::No { p.dim } else { p.accent }, sc(4));
         if item.now == On::No { ui::fill(dc, inner(sc(1).max(1)), ui::pill(), sc(3)); }
         SetBkMode(dc, TRANSPARENT as i32);
-        let on = if winrust_common::style::luma(p.accent) > 0.5 { 0x0000_0000 } else { 0x00FF_FFFF };
+        let on = if ((p.accent & 0xFF) * 3 + ((p.accent >> 8) & 0xFF) * 6 + ((p.accent >> 16) & 0xFF)) / 10 > 150 { 0x0000_0000 } else { 0x00FF_FFFF };
         match item.now {
             On::All => {
                 let pen = CreatePen(PS_SOLID, sc(2), on);

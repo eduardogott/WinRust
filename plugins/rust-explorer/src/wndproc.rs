@@ -5,6 +5,7 @@ pub(crate) unsafe extern "system" fn proc(h: HWND, m: u32, wp: WPARAM, lp: LPARA
     unsafe {
         if !desk() && m != WM_NULL && m == pins::changed_msg() { if wp != h as usize { ui::nav_refresh_pins(); } return 0; }
         if !desk() && m != WM_NULL && m == folders::changed_msg() { if wp != h as usize && folders::changed_path_is(&cur_dir()) { reload(h); } return 0; }
+        if !desk() && m != WM_NULL && m == tags::changed_msg() { tags::changed(h, wp); return 0; }
         if !desk() && m == WM_ACTIVATE {
             if (wp & 0xffff) != WA_INACTIVE as usize { ui::nav_refresh_pins(); } else { ui::dismiss_tip(); }
         }
@@ -313,7 +314,7 @@ pub(crate) unsafe extern "system" fn proc(h: HWND, m: u32, wp: WPARAM, lp: LPARA
                     let n = GetWindowTextW(edit, buf.as_mut_ptr(), buf.len() as i32) as usize;
                     let text = String::from_utf16_lossy(&buf[..n]);
                     let text = text.trim().trim_matches('"');
-                    let query = if ui::asking() { Some(text.trim_start_matches('?')) } else { text.strip_prefix('?') };
+                    let query = if ui::asking() { Some(text.trim_start_matches('?')) } else { text.strip_prefix('?').or_else(|| text.starts_with("tag:").then_some(text)) };
                     if let Some(q) = query {
                         if !q.trim().is_empty() { search(h, q.trim()); SetFocus(list); return 0; } // keep the query in the bar
                     } else if is_this_pc_address(text) || text.eq_ignore_ascii_case(pc_label()) {

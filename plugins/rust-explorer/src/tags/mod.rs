@@ -19,7 +19,7 @@ mod nav;
 
 use crate::*;
 use std::sync::{OnceLock, mpsc};
-pub(crate) use dialog::start;
+pub(crate) use dialog::{can, start};
 pub(crate) use find::{folder_shown, search};
 pub(crate) use nav::{current_row, is_row, put_scope_back, row_clicked, row_menu, rows};
 pub(crate) use store::changed_msg;
@@ -49,7 +49,7 @@ pub(crate) unsafe fn changed(h: HWND, from: usize) {
         let h = h as isize;
         return later(move || { store::reload(); unsafe { PostMessageW(h as HWND, changed_msg(), store::me(), 0) }; });
     }
-    ui::nav_tags();
+    ui::nav_tags(nav::rows);
     unsafe {
         let (list, other) = (ST.with_borrow(|st| st.list), split::list_window());
         for l in [list, other] { if !l.is_null() { InvalidateRect(l, ptr::null(), 0); } }

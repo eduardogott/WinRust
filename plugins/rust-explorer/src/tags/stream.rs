@@ -72,12 +72,12 @@ pub(super) fn write(p: &Path, tags: &[String]) -> io::Result<()> {
 /// The volume `p` is on can keep streams.
 pub(super) fn volume_can(p: &Path) -> bool {
     let (path, mut root, mut flags) = (jobs::long_path(p), [0u16; 261], 0u32);
-    unsafe {
+    let asked = unsafe {
         GetVolumePathNameW(path.as_ptr(), root.as_mut_ptr(), root.len() as u32) != 0
             && GetVolumeInformationW(root.as_ptr(), ptr::null_mut(), 0, ptr::null_mut(), ptr::null_mut(), &mut flags, ptr::null_mut(), 0) != 0
-    }
+    };
     // FILE_NAMED_STREAMS
-    && flags & 0x0004_0000 != 0
+    asked && flags & 0x0004_0000 != 0
 }
 
 pub(super) fn id_of(p: &Path) -> Option<FileId> { crate::desk::rename_entry(&exact(p)).map(|(_, (volume, id))| (volume, u128::from_le_bytes(id))) }

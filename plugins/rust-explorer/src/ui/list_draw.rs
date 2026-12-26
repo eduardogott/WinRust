@@ -182,7 +182,8 @@ pub unsafe fn list_draw(lp: LPARAM) -> LRESULT {
                 draw_group_heading(dc, rc(r.left, r.top, right, r.bottom), &name[1..], folded, ROWHOT.get() == i as isize);
                 return CDRF_SKIPDEFAULT as isize;
             }
-            let look = RowLook { name: &name, is_dir, time, size, icon, clip, drives, hot: ROWHOT.get() == i as isize, edit: EDIT_ROW.get() == i as isize };
+            let tags = if drives { String::new() } else { crate::tags::shown(&crate::cur_dir(), &name) };
+            let look = RowLook { tags, name: &name, is_dir, time, size, icon, clip, drives, hot: ROWHOT.get() == i as isize, edit: EDIT_ROW.get() == i as isize };
             draw_row(list, dc, r, right, &look, sel_focus(list, i));
             CDRF_SKIPDEFAULT as isize
         }
@@ -191,7 +192,7 @@ pub unsafe fn list_draw(lp: LPARAM) -> LRESULT {
 }
 
 /// What `draw_row` needs to know about a row.
-pub(crate) struct RowLook<'a> { pub(crate) name: &'a str, pub(crate) is_dir: bool, pub(crate) time: u64, pub(crate) size: u64, pub(crate) icon: i32, pub(crate) clip: u8, pub(crate) drives: bool, pub(crate) hot: bool, pub(crate) edit: bool }
+pub(crate) struct RowLook<'a> { pub(crate) tags: String, pub(crate) name: &'a str, pub(crate) is_dir: bool, pub(crate) time: u64, pub(crate) size: u64, pub(crate) icon: i32, pub(crate) clip: u8, pub(crate) drives: bool, pub(crate) hot: bool, pub(crate) edit: bool }
 
 /// (row `i` is selected or a drag is over it, the list has the keyboard)
 pub(crate) unsafe fn sel_focus(list: HWND, i: usize) -> (bool, bool) {
@@ -239,7 +240,13 @@ pub(crate) unsafe fn draw_row(list: HWND, dc: HDC, r: RECT, right: i32, v: &RowL
         fill(dc, rc(frame.left + 1, frame.top + 1, frame.right - 1, frame.bottom - 1), self::pill(), sc(4));
         fill(dc, rc(frame.left + 1, frame.bottom - sc(2), frame.right - 1, frame.bottom), pal().accent, sc(2));
     } else {
-        text(dc, &shown, rc(x[0] + sc(16) + iw + sc(12), pill.top, x[1] - sc(8), pill.bottom), pal().text, DT_LEFT);
+        let (left, mut right) = (x[0] + sc(16) + iw + sc(12), x[1] - sc(8));
+        if !v.tags.is_empty() {
+            let at = right - (right - left) * 2 / 5; // the name keeps the larger part
+            text(dc, &v.tags, rc(at, pill.top, right, pill.bottom), pal().accent, DT_RIGHT);
+            right = at - sc(8);
+        }
+        text(dc, &shown, rc(left, pill.top, right, pill.bottom), pal().text, DT_LEFT);
     }
     SelectObject(dc, f_det as HFONT);
     let dim = if sel { mix(pal().dim, pal().text, 0.45) } else { pal().dim };

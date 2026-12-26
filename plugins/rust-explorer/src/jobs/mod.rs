@@ -254,6 +254,8 @@ use copy::{Copied, changed_since_copy, copy_now, finish_move_with};
 pub use delete::{delete, recycle_delete};
 pub use rename::rename_batch;
 pub use seven::seven;
+mod tags;
+pub use tags::{rename_tag, set_tags};
 pub(crate) use takeout::{materialize, wait_for};
 pub(crate) use delete::{recycle_modal};
 #[cfg(test)]
