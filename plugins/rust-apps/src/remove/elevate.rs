@@ -161,7 +161,7 @@ fn serve(mut pipe: File) -> io::Result<()> {
         return Ok(());
     }
     let mask = wire::mask(&receive(&mut pipe)?, list.len()).ok_or(io::ErrorKind::InvalidData)?;
-    let w = world(&list);
+    let w = world(&list, true);
     let done = apply(&list, &w, true, |i| mask[i] && list[i].is_machine(&w));
     send(&mut pipe, &wire::results(&done.into_iter().map(|r| r.unwrap_or(Ok(()))).collect::<Vec<_>>()))
 }

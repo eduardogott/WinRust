@@ -1,9 +1,9 @@
 //! Names of programs, companies and folders, and when two of them mean the same thing. Pure, and wary on purpose: a
 //! leftover that is missed costs some disk space, a wrong one costs somebody's data.
 
-/// Letters and digits only, in lower case: "7-Zip" and "7zip" are the same name.
+/// Letters, digits and "+" only, in lower case: "7-Zip" and "7zip" are the same name, "Notepad++" and "Notepad" are not.
 pub fn squash(s: &str) -> String {
-    s.chars().filter(|c| c.is_alphanumeric()).flat_map(char::to_lowercase).collect()
+    s.chars().filter(|c| c.is_alphanumeric() || *c == '+').flat_map(char::to_lowercase).collect()
 }
 
 /// Words that name no program: a folder or a key called so belongs to Windows, to a company or to nobody in particular.
@@ -119,6 +119,18 @@ impl Names {
 
     pub fn is_publisher(&self, folder: &str) -> bool {
         self.publisher.contains(&squash(folder))
+    }
+
+    /// Is this the program's whole name, however short? Not a word Windows and everybody else uses.
+    pub fn is_whole(&self, folder: &str) -> bool {
+        let f = squash(folder);
+        f.chars().count() >= 2 && !GENERIC.contains(&f.as_str()) && !f.chars().all(|c| c.is_ascii_digit()) && self.words.concat() == f
+    }
+
+    /// Do the last words of the name spell `folder`: "Editor" for "Foo Editor"? For keeping, never for removing.
+    pub fn ends_with(&self, folder: &str) -> bool {
+        let f = squash(folder);
+        (1..self.words.len()).any(|i| self.words[i..].concat() == f)
     }
 
     /// Is `company\inner` the program's place?

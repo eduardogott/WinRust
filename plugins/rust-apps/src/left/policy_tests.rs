@@ -73,7 +73,7 @@ fn only_a_programs_own_keys_go() {
     }
     let used = Err(No::Used("Foo Editor".into()));
     for (k, no) in [
-        (r"HKLM\SOFTWARE\Foo", used.clone()), (r"HKLM\SOFTWARE\Foo Editor", used.clone()), (r"HKCU\Software\Foo\Editor", used.clone()), (r"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\fooeditor", used),
+        (r"HKLM\SOFTWARE\Foo", Err(No::Shared)), (r"HKLM\SOFTWARE\Foo Editor", used.clone()), (r"HKCU\Software\Foo\Editor", used.clone()), (r"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\fooeditor", used),
         (r"HKLM\SOFTWARE", Err(No::Shared)), (r"HKLM\SOFTWARE\Microsoft", Err(No::Shared)), (r"HKLM\SOFTWARE\Microsoft\Windows", Err(No::Shared)), (r"HKLM\SOFTWARE\Classes\Bar", Err(No::Shared)),
         (r"HKLM\SOFTWARE\WOW6432Node", Err(No::Shared)), (r"HKLM\SOFTWARE\Google", Err(No::Shared)), (r"HKLM\SOFTWARE\Git", Err(No::Shared)), (r"HKLM\SOFTWARE\a\b\c", Err(No::Shared)), (r"HKLM\SOFTWARE\Policies\Bar", Err(No::Shared)),
         (r"HKLM\SYSTEM\CurrentControlSet\Services\Bar\Parameters", Err(No::Shared)), (r"HKLM\SYSTEM\Setup\Bar", Err(No::Shared)), (r"HKLM\SAM\Bar", Err(No::Shared)), (r"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall", Err(No::Shared)),

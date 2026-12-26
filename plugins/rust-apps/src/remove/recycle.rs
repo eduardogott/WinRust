@@ -2,8 +2,8 @@
 use super::{Done, changed};
 use crate::left::policy::low;
 use std::{cell::Cell, fs::File, os::windows::fs::{MetadataExt, OpenOptionsExt}, path::Path, rc::Rc};
-use windows::{Win32::{Foundation::E_ABORT, System::Com::{CLSCTX_ALL, CoCreateInstance}, UI::Shell::*}, core::{HRESULT, HSTRING, PCWSTR, Ref, Result, implement}};
-use windows_sys::Win32::Storage::FileSystem::{FILE_ATTRIBUTE_REPARSE_POINT, FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OPEN_REPARSE_POINT, FILE_LIST_DIRECTORY, FILE_SHARE_READ, FILE_SHARE_WRITE, MAX_PATH};
+use windows::{Win32::{Foundation::{E_ABORT, MAX_PATH}, System::Com::{CLSCTX_ALL, CoCreateInstance}, UI::Shell::*}, core::{HRESULT, HSTRING, PCWSTR, Ref, Result, implement}};
+use windows_sys::Win32::Storage::FileSystem::{FILE_ATTRIBUTE_REPARSE_POINT, FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OPEN_REPARSE_POINT, FILE_LIST_DIRECTORY, FILE_SHARE_READ, FILE_SHARE_WRITE};
 use winrust_common::t;
 
 /// The folder open so that nobody can rename or delete it (no FILE_SHARE_DELETE) while something in it is removed.

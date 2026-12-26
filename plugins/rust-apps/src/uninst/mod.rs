@@ -2,7 +2,7 @@
 mod tree;
 
 use crate::left::subject::Subject;
-use std::{os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle}, path::Path, ptr::{null, null_mut}, time::{Duration, Instant}};
+use std::{os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle}, path::Path, ptr::null, time::{Duration, Instant}};
 use windows_sys::Win32::{
     Foundation::*,
     System::Threading::*,
@@ -84,7 +84,7 @@ pub fn start(owner: isize, e: &Entry) -> Result<Running, Fail> {
         return Err(Fail::Missing(file));
     }
     let before = proc::parent_ids();
-    let process = if e.hive == Hive::User && is_exe(&file) && proc::elevated() {
+    let process = if e.hive == Hive::User && proc::elevated() {
         // any program of the user may have written this entry: it does not get our administrator rights
         if !launch::executable_cmdline(Path::new(&file), &args) {
             return Err(Fail::Os(ERROR_ACCESS_DENIED));

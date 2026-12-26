@@ -1,7 +1,7 @@
 //! What may be removed as a leftover: one set of rules, asked when the list is made and again right before each removal,
 //! in the administrator copy too, which knows nothing about how an item got on its list. Pure: `World` holds what this PC
 //! looks like, the caller asks the disk and the registry.
-use super::names::{Names, Use, is_generic, squash};
+use super::names::{Names, Use, is_generic};
 use winrust_common::{guard, regtree};
 
 /// Another program that is still installed.
@@ -74,7 +74,9 @@ impl World {
             let used = match steps {
                 [] => Use::Yes,
                 [a] => o.names.may_use(a),
-                [a, b, ..] if o.names.is_publisher(a) => if o.names.may_use(b) == Use::No || o.names.is_publisher(b) { Use::No } else { o.names.may_use(b) },
+                [a, b, ..] if o.names.is_publisher(a) && o.names.is_publisher(b) => Use::No,
+                // inside its company's folder "Editor" is where "Foo Editor" lives
+                [a, b, ..] if o.names.is_publisher(a) => if o.names.ends_with(b) { Use::Yes } else { o.names.may_use(b) },
                 [a, ..] => if o.names.is_name(a) { Use::Yes } else { Use::No },
             };
             match used {
@@ -121,12 +123,12 @@ impl World {
             return Ok(true); // a folder the user chose at install time
         };
         match steps[..] {
-            [] => return Err(No::Shared),
+            [] => Err(No::Shared),
             // Store apps' data: a family name (`name_hash`) and nothing else in there
-            ["packages", f] if f.contains('_') => return Ok(true),
-            ["packages", ..] => return Err(No::Shared),
-            [a, ..] if TREES.contains(&a) || a.starts_with("windows ") || a.starts_with("microsoft.") => return Err(No::Shared),
-            [a] if SHARED.contains(&a) => return Err(No::Shared),
+            ["packages", f] if f.contains('_') => Ok(true),
+            ["packages", ..] => Err(No::Shared),
+            [a, ..] if TREES.contains(&a) || a.starts_with("windows ") || a.starts_with("microsoft.") => Err(No::Shared),
+            [a] if SHARED.contains(&a) => Err(No::Shared),
             ["programs" | "common files", b] => self.by_name(&[b]),
             ["installshield installation information", _] => Ok(true),
             _ => self.by_name(&steps),
@@ -138,13 +140,15 @@ impl World {
         let p = low(path);
         let roots = if admin { &self.shared_links } else { &self.links };
         let steps = Self::below(roots, &p).or_else(|| (!admin).then(|| Self::below(&self.shared_links, &p)).flatten()).ok_or(No::Outside)?;
+        if steps.is_empty() {
+            return Err(No::Shared);
+        }
         // the names are checked as if they lay in a folder without a rule of its own: the common start menu is below ProgramData\Microsoft
         if let Some(r) = guard::refusal(&format!(r"X:\links\{}", steps.join("\\")), &guard::Places::default()) {
             return Err(No::Guard(r));
         }
         let shortcut = p.ends_with(".lnk") || p.ends_with(".url");
         match steps[..] {
-            [] => Err(No::Shared),
             _ if folder && !p.contains(r"\start menu\") => Err(No::Shared), // a folder on the desktop is the user's
             [a] if folder => if is_generic(a) || Self::windows_menu(a) { Err(No::Shared) } else { self.by_name(&[a]).map(|_| ()) },
             _ if folder || !shortcut => Err(No::Shared),

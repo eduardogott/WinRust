@@ -20,12 +20,13 @@ pub fn entry(s: &mut Search) {
 
 /// `Software\<name>` and `Software\<publisher>\<name>`.
 pub fn software(s: &mut Search) {
+    let who = s.who;
+    let names = &who.names;
     let mut key = |path: String, why, sure| {
         if let Ok(alone) = s.world.key(&path, false) {
             s.add(Item::new(Kind::Key, path), why, sure && alone, None);
         }
     };
-    let names = &s.who.names;
     for part in PARTS {
         for k in reg::subkeys(part) {
             let path = format!(r"{part}\{k}");

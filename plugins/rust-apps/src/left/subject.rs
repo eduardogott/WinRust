@@ -1,5 +1,5 @@
 //! What is known of a program, noted before its uninstaller starts: afterwards nobody can say where it was.
-use super::{folder, names::{Names, squash}, policy::{Other, within}};
+use super::{folder, names::Names, policy::{Other, within}};
 use winrust_common::programs::{self, Entry};
 
 /// A folder the program was installed in.
@@ -19,7 +19,7 @@ pub struct Subject {
     pub entry: String,
     /// A Store app's package family.
     pub family: String,
-    /// The user only typed a name: nothing is ticked for them.
+    /// The user only typed a name, or says a program still listed is gone: nothing is ticked for them.
     pub typed: bool,
 }
 
@@ -81,7 +81,7 @@ impl Subject {
 
     /// Does a folder's name (any step of its path below the drive) speak for the program?
     pub fn speaks(&self, path: &str) -> bool {
-        path.split('\\').skip(1).any(|s| self.names.is_name(s) || self.names.inner.contains(&squash(s)) || (self.names.is_publisher(s) && !self.names.hands_off()))
+        path.split('\\').skip(1).any(|s| self.names.is_name(s) || self.names.is_whole(s) || (self.names.is_publisher(s) && !self.names.hands_off()))
     }
 }
 

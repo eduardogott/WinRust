@@ -114,9 +114,15 @@ pub fn apply(list: &[Item], w: &World, admin: bool, pick: impl Fn(usize) -> bool
     out
 }
 
-/// The Uninstall keys on the list: their programs do not count as installed any more.
-pub fn world(list: &[Item]) -> World {
-    let gone: Vec<&str> = list.iter().filter(|i| i.kind == Kind::Key && i.path.to_lowercase().contains(r"\currentversion\uninstall\")).map(|i| i.path.as_str()).collect();
+/// The Uninstall keys on the list: their programs do not count as installed any more. The administrator copy, which is only
+/// told a list, believes that of an entry whose uninstaller is gone and no other: else naming the entry of an installed
+/// program would free its folders.
+pub fn world(list: &[Item], admin: bool) -> World {
+    let dead = |key: &str| {
+        let cmd = winrust_common::reg::get_text(key, "UninstallString");
+        cmd.and_then(|c| winrust_common::programs::resolve(&winrust_common::programs::expand(&c))).is_some_and(|(f, _)| is_gone(&f))
+    };
+    let gone: Vec<&str> = list.iter().filter(|i| i.kind == Kind::Key && i.path.to_lowercase().contains(r"\currentversion\uninstall\")).map(|i| i.path.as_str()).filter(|k| !admin || dead(k)).collect();
     World::read(&gone)
 }
 
@@ -129,8 +135,8 @@ pub struct Report {
 /// administrator is asked for by the administrator copy. Err: nothing was removed, with the reason; an empty one when the
 /// user said no.
 pub fn run(owner: isize, label: &str, list: &[Item], asked: bool) -> Result<Report, String> {
-    let w = world(list);
     let admin = winrust_common::proc::elevated();
+    let w = world(list, false);
     let theirs: Vec<bool> = list.iter().map(|i| !admin && i.is_machine(&w)).collect();
     let _com = crate::com::Com::start();
     let helper = if theirs.contains(&true) { Some(elevate::Helper::ask(owner, label, list)?) } else if asked { None } else { return Err(String::new()) };

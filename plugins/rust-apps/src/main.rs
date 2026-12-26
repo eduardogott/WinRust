@@ -1,16 +1,17 @@
 #![windows_subsystem = "windows"]
-//! App uninstaller.
-use winrust_gui::gui::*;
+//! App uninstaller: `ui/` is the window, `uninst/` runs a program's own uninstaller, `left/` finds what stayed,
+//! `remove/` takes it away.
+mod com;
+mod left;
+mod remove;
+mod store;
+mod ui;
+mod uninst;
 
 fn main() {
-    let main = window("winrust-apps", winrust_common::install::component_label("rust-apps"), 900, 600, proc, MAIN, 0);
-    run(main, &[]);
-}
-
-unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
-    if msg == WM_DESTROY {
-        unsafe { PostQuitMessage(0) };
-        return 0;
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.first().is_some_and(|a| a == remove::elevate::ARG) {
+        std::process::exit(remove::elevate::child(&args[1..]));
     }
-    unsafe { DefWindowProcW(h, msg, wp, lp) }
+    ui::run();
 }

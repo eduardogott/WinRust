@@ -32,7 +32,9 @@ pub struct Search<'a> {
 impl Search<'_> {
     pub fn add(&mut self, item: Item, why: Why, sure: bool, bytes: Option<u64>) {
         if !self.found.iter().any(|f| f.item.kind == item.kind && f.item.value.eq_ignore_ascii_case(&item.value) && f.item.path.eq_ignore_ascii_case(&item.path)) {
-            self.found.push(Finding { item, bytes, why, sure: sure && !self.who.typed });
+            // a Store app's name may be a desktop program's too: only its own data folder is certain
+            let guess = self.who.typed || (!self.who.family.is_empty() && why != Why::StoreData);
+            self.found.push(Finding { item, bytes, why, sure: sure && !guess });
         }
     }
 
@@ -62,7 +64,9 @@ impl Search<'_> {
         let who = self.who;
         for p in &who.places {
             let known = self.world.machine.iter().chain(&self.world.user).any(|r| within(&p.path, r));
-            self.folder(&p.path, Why::Installed, who.speaks(&p.path) || (p.told && known));
+            // any program may write the user's own list: its word alone ticks nothing an administrator has to remove
+            let believed = p.told && known && !(who.entry.starts_with("HKCU") && self.world.is_machine(&p.path));
+            self.folder(&p.path, Why::Installed, who.speaks(&p.path) || believed);
         }
         let roots: Vec<String> = self.world.machine.iter().chain(&self.world.user).cloned().collect();
         let local = roots.iter().find(|r| r.ends_with(r"\local")).cloned();
