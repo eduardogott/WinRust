@@ -190,6 +190,10 @@ actions! {
     PhotoDetails, "photoview.details", PhotoView, false, (0, 0x49), ("Сведения о фото", "Picture details", "画像の詳細", "Detalhes da foto", "图片详细信息", "相片詳細資料", "Відомості про фото", "Detalles de la imagen");
     PhotoNextPage, "photoview.next_page", PhotoView, false, (C, 0x22), ("Следующая страница", "Next page", "次のページ", "Próxima página", "下一页", "下一頁", "Наступна сторінка", "Página siguiente");
     PhotoPrevPage, "photoview.prev_page", PhotoView, false, (C, 0x21), ("Предыдущая страница", "Previous page", "前のページ", "Página anterior", "上一页", "上一頁", "Попередня сторінка", "Página anterior");
+    PhotoCrop, "photoview.crop", PhotoView, false, (0, 0x58), ("Обрезать фото", "Crop the picture", "画像を切り抜く", "Cortar a foto", "裁剪图片", "裁剪相片", "Обрізати фото", "Recortar la imagen");
+    PhotoResize, "photoview.resize", PhotoView, false, (C, 0x52), ("Изменить размер фото", "Resize the picture", "画像のサイズを変更", "Redimensionar a foto", "调整图片大小", "調整相片大小", "Змінити розмір фото", "Cambiar el tamaño de la imagen");
+    PhotoSave, "photoview.save", PhotoView, false, (C, 0x53), ("Сохранить фото как", "Save the picture as", "画像に名前を付けて保存", "Salvar a foto como", "图片另存为", "相片另存新檔", "Зберегти фото як", "Guardar la imagen como");
+    PhotoCompare, "photoview.compare", PhotoView, false, (0, 0x43), ("Сравнить два фото", "Compare two pictures", "2 枚の画像を比較", "Comparar duas fotos", "并排比较图片", "並排比較相片", "Порівняти два фото", "Comparar dos imágenes");
     DiskUp, "wiztree.up", WizTree, false, (0, 0x08), ("На уровень вверх", "Up one level", "上の階層へ", "Subir um nível", "返回上级", "移至上一層", "На рівень угору", "Subir un nivel");
     DiskRefresh, "wiztree.refresh", WizTree, false, (0, 0x74), ("Сканировать заново", "Rescan", "再スキャン", "Examinar novamente", "重新扫描", "重新掃描", "Сканувати заново", "Volver a analizar");
     DiskNextDrive, "wiztree.next_drive", WizTree, false, (0, 0x09), ("Следующий диск", "Next drive", "次のドライブ", "Próxima unidade", "下一个驱动器", "下一個磁碟機", "Наступний диск", "Unidad siguiente");

@@ -27,9 +27,10 @@ pub struct Loaded {
     pub img: Img,
     pub pages: u32,                // of a TIFF, 1 for anything else
     pub film: Option<(Film, u32)>, // the rest of an animation, and how long its first frame stays (ms)
+    pub kind: GUID,                // the container format: the name of a file can lie
 }
 
-const MAX_PIXELS: u64 = 250_000_000; // 1 GB of pixels, past any camera; also keeps w * 4 and i32 sizes from overflowing
+pub const MAX_PIXELS: u64 = 250_000_000; // 1 GB of pixels, past any camera; also keeps w * 4 and i32 sizes from overflowing
 
 /// Call once on every thread that decodes.
 pub fn com_init() {
@@ -52,11 +53,15 @@ fn transform(orientation: u16) -> i32 {
     }
 }
 
-struct Opened { factory: IWICImagingFactory, decoder: IWICBitmapDecoder, format: GUID }
+pub struct Opened { pub factory: IWICImagingFactory, pub decoder: IWICBitmapDecoder, pub format: GUID }
+
+pub fn factory() -> Result<IWICImagingFactory> {
+    unsafe { CoCreateInstance(&CLSID_WICImagingFactory, None, CLSCTX_INPROC_SERVER) }
+}
 
 fn open(path: &Path) -> Result<Opened> {
     unsafe {
-        let factory: IWICImagingFactory = CoCreateInstance(&CLSID_WICImagingFactory, None, CLSCTX_INPROC_SERVER)?;
+        let factory = factory()?;
         let decoder = factory.CreateDecoderFromFilename(&HSTRING::from(path.as_os_str()), None, GENERIC_READ, WICDecodeMetadataCacheOnDemand)?;
         let format = decoder.GetContainerFormat()?;
         Ok(Opened { factory, decoder, format })
@@ -72,8 +77,12 @@ impl Opened {
         if self.format == GUID_ContainerFormatTiff { Ok(unsafe { self.decoder.GetFrameCount() }?.max(1)) } else { Ok(1) }
     }
 
+    pub fn frame(&self, page: u32) -> Result<IWICBitmapFrameDecode> {
+        unsafe { self.decoder.GetFrame(page.min(self.pages()? - 1)) }
+    }
+
     fn page(&self, page: u32) -> Result<(i32, i32, Vec<u8>)> {
-        still(&self.factory, &unsafe { self.decoder.GetFrame(page.min(self.pages()? - 1)) }?)
+        self.upright(&self.frame(page)?, &GUID_WICPixelFormat32bppPBGRA, 4)
     }
 }
 
@@ -83,12 +92,12 @@ pub fn load(path: &Path, page: u32, bg: [u8; 3]) -> Result<Loaded> {
     if o.can_be_animated() {
         if let Some(mut film) = animated(&o.factory, path) {
             if let Some((img, delay)) = film.first() {
-                return Ok(Loaded { img, pages: 1, film: Some((film, delay)).filter(|(m, _)| m.frames() > 1) });
+                return Ok(Loaded { img, pages: 1, film: Some((film, delay)).filter(|(m, _)| m.frames() > 1), kind: o.format });
             }
         }
     }
     let (w, h, px) = o.page(page)?;
-    Ok(Loaded { img: Img::over(w, h, px, bg), pages: o.pages()?, film: None })
+    Ok(Loaded { img: Img::over(w, h, px, bg), pages: o.pages()?, film: None, kind: o.format })
 }
 
 /// The same picture as premultiplied BGRA with its own transparency; `frame` of an animation.
@@ -110,38 +119,43 @@ fn animated(f: &IWICImagingFactory, path: &Path) -> Option<Film> {
     Film::open(f, &dec, file)
 }
 
-/// Width, height and the upright picture, premultiplied.
-fn still(f: &IWICImagingFactory, frame: &IWICBitmapFrameDecode) -> Result<(i32, i32, Vec<u8>)> {
-    unsafe {
-        let orientation = frame
-            .GetMetadataQueryReader()
-            .and_then(|q| {
-                let mut v = windows::Win32::System::Com::StructuredStorage::PROPVARIANT::default();
-                q.GetMetadataByName(w!("/app1/ifd/{ushort=274}"), &mut v)?;
-                u16::try_from(&v)
-            })
-            .unwrap_or(1);
-        let conv = f.CreateFormatConverter()?;
-        conv.Initialize(frame, &GUID_WICPixelFormat32bppPBGRA, WICBitmapDitherTypeNone, None, 0.0, WICBitmapPaletteTypeCustom)?;
-        let mut src: IWICBitmapSource = conv.cast()?;
-        let (mut w, mut h) = (0u32, 0u32);
-        src.GetSize(&mut w, &mut h)?;
-        if w as u64 * h as u64 > MAX_PIXELS {
-            // the release build aborts on a failed allocation: refuse instead
-            return Err(Error::from_hresult(windows::Win32::Foundation::E_OUTOFMEMORY));
+impl Opened {
+    /// Width, height and the pixels in `format` (`size` bytes each) of the picture turned as its EXIF says.
+    pub fn upright(&self, frame: &IWICBitmapFrameDecode, format: &GUID, size: usize) -> Result<(i32, i32, Vec<u8>)> {
+        unsafe {
+            let f = &self.factory;
+            // the decoder of TIFF does not turn the picture either; the one of HEIC does
+            let tag = if self.format == GUID_ContainerFormatTiff { w!("/ifd/{ushort=274}") } else { w!("/app1/ifd/{ushort=274}") };
+            let orientation = frame
+                .GetMetadataQueryReader()
+                .and_then(|q| {
+                    let mut v = windows::Win32::System::Com::StructuredStorage::PROPVARIANT::default();
+                    q.GetMetadataByName(tag, &mut v)?;
+                    u16::try_from(&v)
+                })
+                .unwrap_or(1);
+            let conv = f.CreateFormatConverter()?;
+            conv.Initialize(frame, format, WICBitmapDitherTypeNone, None, 0.0, WICBitmapPaletteTypeCustom)?;
+            let mut src: IWICBitmapSource = conv.cast()?;
+            let (mut w, mut h) = (0u32, 0u32);
+            src.GetSize(&mut w, &mut h)?;
+            if w as u64 * h as u64 > MAX_PIXELS || w as usize * size > i32::MAX as usize {
+                // the release build aborts on a failed allocation: refuse instead
+                return Err(Error::from_hresult(windows::Win32::Foundation::E_OUTOFMEMORY));
+            }
+            let t = transform(orientation);
+            if t != 0 {
+                // decoded once into memory: the rotator asks pixel by pixel, and straight from a decoder each can cost a whole line
+                let whole = f.CreateBitmapFromSource(&src, WICBitmapCacheOnLoad)?;
+                let r = f.CreateBitmapFlipRotator()?;
+                r.Initialize(&whole, WICBitmapTransformOptions(t))?;
+                src = r.cast()?;
+                src.GetSize(&mut w, &mut h)?; // a quarter turn swaps them
+            }
+            let mut px = vec![0u8; w as usize * h as usize * size];
+            src.CopyPixels(std::ptr::null(), w * size as u32, &mut px)?;
+            Ok((w as i32, h as i32, px))
         }
-        let t = transform(orientation);
-        if t != 0 {
-            // decoded once into memory: the rotator asks pixel by pixel, and straight from a decoder each can cost a whole line
-            let whole = f.CreateBitmapFromSource(&src, WICBitmapCacheOnLoad)?;
-            let r = f.CreateBitmapFlipRotator()?;
-            r.Initialize(&whole, WICBitmapTransformOptions(t))?;
-            src = r.cast()?;
-            src.GetSize(&mut w, &mut h)?; // a quarter turn swaps them
-        }
-        let mut bgra = vec![0u8; w as usize * h as usize * 4];
-        src.CopyPixels(std::ptr::null(), w * 4, &mut bgra)?;
-        Ok((w as i32, h as i32, bgra))
     }
 }
 
@@ -236,11 +250,15 @@ pub fn scaled(img: &Img, w: i32, h: i32) -> Option<Vec<u8>> {
 
 /// `img` turned a quarter clockwise (`cw`) or counter-clockwise: for a photo the camera saved the wrong way up.
 pub fn turned(img: &Img, cw: bool) -> Img {
-    let (w, h) = (img.w as usize, img.h as usize);
-    let mut out = vec![0u8; img.bgra.len()];
+    Img { w: img.h, h: img.w, bgra: quarter::<4>(&img.bgra, img.w as usize, img.h as usize, cw), alpha: img.alpha }
+}
+
+/// The pixels, `N` bytes each, turned a quarter.
+pub fn quarter<const N: usize>(px: &[u8], w: usize, h: usize, cw: bool) -> Vec<u8> {
+    let mut out = vec![0u8; px.len()];
     // Read four scanlines together to write four adjacent pixels per destination row.
-    let src = img.bgra.as_chunks::<4>().0;
-    let dst = out.as_chunks_mut::<4>().0;
+    let src = px.as_chunks::<N>().0;
+    let dst = out.as_chunks_mut::<N>().0;
     let end = h / 4 * 4;
     for y in (0..end).step_by(4) {
         let nx = if cw { h - y - 4 } else { y };
@@ -259,7 +277,7 @@ pub fn turned(img: &Img, cw: bool) -> Img {
             dst[ny * h + nx] = src[y * w + x];
         }
     }
-    Img { w: img.h, h: img.w, bgra: out, alpha: img.alpha }
+    out
 }
 
 /// `img` after `turns` quarter turns clockwise.

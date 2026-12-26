@@ -1,5 +1,5 @@
 //! Paints the panel and remembers where its rows went.
-use super::{CLOSE, PANEL, Row, width};
+use super::{CLOSE, PANEL, REMOVE, Row, width};
 use crate::{APP, buttons::round, wide};
 use std::ptr::null_mut;
 use windows_sys::Win32::{Foundation::RECT, Graphics::Gdi::*};
@@ -59,7 +59,9 @@ pub(crate) fn draw(dc: HDC, cw: i32, ch: i32) {
         let measure = |s: &str, f: &Font, how| write(dc, s, inner, f, p.text, how | DT_CALCRECT);
         let label_h = measure("I", &label, DT_SINGLELINE);
         let heights: Vec<i32> = d.rows.iter().map(|r| label_h + measure(&r.value, &value, WRAP) + px(12)).collect();
-        let whole = top + title_h + px(10) + heights.iter().sum::<i32>() + px(10);
+        let button = t!("Удалить сведения о месте…", "Remove location data…", ja: "位置情報を削除…", pt: "Remover localização…", zh: "删除位置信息…", es: "Quitar la ubicación…", de: "Standortdaten entfernen…", fr: "Supprimer la localisation…", tr: "Konum bilgisini sil…", tw: "移除位置資訊…", uk: "Видалити відомості про місце…");
+        let button_h = if d.located { measure(button, &value, WRAP) + px(16) } else { 0 };
+        let whole = top + title_h + px(10) + heights.iter().sum::<i32>() + button_h + px(20);
         d.longest = (whole - ch).max(0);
         d.scroll = d.scroll.min(d.longest); // the window grew
         let mut y = top - d.scroll;
@@ -71,6 +73,14 @@ pub(crate) fn draw(dc: HDC, cw: i32, ch: i32) {
         }
         write(dc, "\u{E711}", d.close, &icons, p.dim, DT_SINGLELINE | DT_NOPREFIX | DT_CENTER | DT_VCENTER);
         y += title_h + px(10);
+        d.remove = RECT::default();
+        if d.located {
+            d.remove = RECT { left: area.left + px(12), top: y, right: area.right - px(12), bottom: y + button_h };
+            let back = if d.hot != Some(REMOVE) { p.bg } else if d.pressed == d.hot { p.active } else { p.hover };
+            round(dc, d.remove, px(10), back, p.accent);
+            write(dc, button, RECT { top: y + px(8), bottom: y + button_h, ..inner }, &value, p.text, WRAP | DT_CENTER);
+            y += button_h + px(8);
+        }
         d.places.clear();
         for (i, (Row { label: name, value: text }, h)) in d.rows.iter().zip(heights).enumerate() {
             let r = RECT { left: area.left + px(8), top: y, right: area.right - px(8), bottom: y + h };

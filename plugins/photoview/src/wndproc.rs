@@ -1,6 +1,6 @@
 use crate::{
     APP, SCALE_GEN, TIMER_HQ, WM_IMG, WM_SCALED,
-    WM_COPIED, WM_DETAILS, anim, buttons, cache, copy, decode, details, frame, keys::{KeyAction, key_action}, loading::{self, go, load, open}, stage, title, toast, view, wide,
+    WM_COPIED, WM_DETAILS, WM_EDITED, WM_STORED, WM_COMPARE, anim, buttons, cache, compare, copy, decode, delete, details, edit, frame, keys::{KeyAction, key_action}, loading::{self, go, open}, location, menu, stage, title, toast, view, wide,
 };
 use crate::render::{cancel_hq, paint, spawn_hq_scale, wanted_scale, wheel_zoom_factor, zoomed};
 use std::{
@@ -14,41 +14,34 @@ use windows_sys::Win32::{
     UI::{
         HiDpi::GetDpiForSystem,
         Input::KeyboardAndMouse::*,
-        Shell::{DragAcceptFiles, DragFinish, DragQueryFileW, FOF_ALLOWUNDO, FO_DELETE, HDROP, SHFileOperationW, SHFILEOPSTRUCTW},
+        Shell::{DragAcceptFiles, DragFinish, DragQueryFileW, HDROP},
         WindowsAndMessaging::*,
     },
 };
 
-/// Moves the current file to the Recycle Bin (Explorer asks first) and shows the next picture.
-fn delete_current(hwnd: HWND) {
-    // the previous picture stays on screen while the next one decodes: never delete what was not shown yet
-    let Some(p) = APP.with_borrow(|a| a.files.get(a.idx).filter(|_| !a.loading()).cloned()) else { return };
-    let mut from = wide(&p.to_string_lossy());
-    from.push(0); // the list ends with a double NUL
-    let mut op: SHFILEOPSTRUCTW = unsafe { std::mem::zeroed() };
-    (op.hwnd, op.wFunc, op.pFrom, op.fFlags) = (hwnd, FO_DELETE, from.as_ptr(), FOF_ALLOWUNDO as u16);
-    if unsafe { SHFileOperationW(&mut op) } == 0 && op.fAnyOperationsAborted == 0 {
-        APP.with_borrow_mut(|a| {
-            a.files.remove(a.idx);
-            a.idx = a.idx.min(a.files.len().saturating_sub(1));
-            a.img = None;
-        });
-        load(hwnd);
-    }
-}
-
 /// Does what a key or an on-screen button asks for.
 pub(crate) fn run(hwnd: HWND, act: KeyAction) {
+    if compare::run(hwnd, act) {
+        return;
+    }
     match act {
-        KeyAction::Close => unsafe { DestroyWindow(hwnd); },
+        KeyAction::Close => unsafe { SendMessageW(hwnd, WM_CLOSE, 0, 0); },
         KeyAction::Next => go(hwnd, |i, n| (i + 1).min(n.saturating_sub(1))),
         KeyAction::Prev => go(hwnd, |i, _| i.saturating_sub(1)),
         KeyAction::First => go(hwnd, |_, _| 0),
         KeyAction::Last => go(hwnd, |_, n| n.saturating_sub(1)),
-        KeyAction::Delete => delete_current(hwnd),
+        KeyAction::Delete => delete::current(hwnd),
         KeyAction::Play => anim::toggle(hwnd),
         KeyAction::Copy => copy::picture(hwnd),
         KeyAction::Details => details::toggle(hwnd),
+        KeyAction::Crop => edit::crop(hwnd),
+        KeyAction::Resize => edit::resize(hwnd),
+        KeyAction::Save => edit::save(hwnd),
+        KeyAction::Undo => edit::undo(hwnd),
+        KeyAction::Menu => menu::show(hwnd, false),
+        KeyAction::Location => location::ask(hwnd),
+        KeyAction::Compare => compare::begin(hwnd),
+        KeyAction::Swap | KeyAction::Side => {} // of the comparison only
         KeyAction::Page(forward) => loading::turn_page(hwnd, forward),
         KeyAction::ActualSize | KeyAction::Fit => {
             let one = act == KeyAction::ActualSize;
@@ -60,6 +53,7 @@ pub(crate) fn run(hwnd: HWND, act: KeyAction) {
             unsafe { InvalidateRect(hwnd, null(), 0) };
             title(hwnd);
         }
+        KeyAction::Rotate(cw) if edit::changed() => edit::turn(hwnd, cw),
         KeyAction::Rotate(cw) => {
             // R: a quarter turn right (Shift: left); the view fits again
             cancel_hq(hwnd);
@@ -87,7 +81,7 @@ pub(crate) unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: 
             winrust_common::icons::apply(hwnd, 1);
             return 0;
         }
-        if let Some(r) = details::message(hwnd, msg, wp, lp).or_else(|| buttons::message(hwnd, msg, wp, lp)) {
+        if let Some(r) = compare::message(hwnd, msg, wp, lp).or_else(|| details::message(hwnd, msg, wp, lp)).or_else(|| edit::message(hwnd, msg, wp, lp)).or_else(|| buttons::message(hwnd, msg, wp, lp)) {
             return r;
         }
         let client = || {
@@ -124,7 +118,10 @@ pub(crate) unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: 
                 let mut buf = [0u16; 1024];
                 let n = DragQueryFileW(d, 0, buf.as_mut_ptr(), buf.len() as u32) as usize;
                 DragFinish(d);
-                open(hwnd, Path::new(&String::from_utf16_lossy(&buf[..n])));
+                if edit::leave(hwnd) {
+                    compare::leave();
+                    open(hwnd, Path::new(&String::from_utf16_lossy(&buf[..n])));
+                }
                 0
             }
             WM_IMG => {
@@ -142,6 +139,28 @@ pub(crate) unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: 
             }
             WM_DETAILS => {
                 details::found(hwnd, *Box::from_raw(lp as *mut details::Found));
+                0
+            }
+            WM_EDITED => {
+                edit::arrived(hwnd, *Box::from_raw(lp as *mut edit::Edited));
+                0
+            }
+            WM_STORED => {
+                edit::finished(hwnd, *Box::from_raw(lp as *mut edit::Finished));
+                0
+            }
+            WM_COMPARE => {
+                compare::arrived(hwnd, *Box::from_raw(lp as *mut compare::Arrival));
+                0
+            }
+            WM_CONTEXTMENU => {
+                menu::show(hwnd, lp == -1);
+                0
+            }
+            WM_CLOSE => {
+                if edit::may_close(hwnd) {
+                    DestroyWindow(hwnd);
+                }
                 0
             }
             WM_SCALED => {
@@ -248,7 +267,7 @@ pub(crate) unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: 
                 let animated = APP.with_borrow(|a| a.player.is_some());
                 let mods = current_mods();
                 match key_action(&snapshot(), wp as u32, mods, animated) {
-                    Some(KeyAction::Play | KeyAction::Copy | KeyAction::Details) if lp & (1 << 30) != 0 => {} // held down
+                    Some(KeyAction::Play | KeyAction::Copy | KeyAction::Details | KeyAction::Crop | KeyAction::Resize | KeyAction::Save | KeyAction::Menu | KeyAction::Location | KeyAction::Compare) if lp & (1 << 30) != 0 => {} // held down
                     Some(act) => run(hwnd, act),
                     None if details::key(hwnd, wp as u32, mods) => {}
                     None if msg == WM_SYSKEYDOWN && wp == VK_F4 as usize => return DefWindowProcW(hwnd, msg, wp, lp), // closes the window

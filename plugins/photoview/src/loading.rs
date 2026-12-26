@@ -1,5 +1,5 @@
 //! Opening a file, moving through its folder and the pages of a TIFF, and the threads that decode.
-use crate::{APP, App, BG, DECODING, EXTS, GEN, WM_IMG, album, anim::{self, Ask, Player}, decode::{self, Img}, details, render, title};
+use crate::{APP, App, BG, DECODING, EXTS, GEN, WM_IMG, album, anim::{self, Ask, Player}, decode::{self, Img}, details, edit, render, title};
 use std::{
     path::Path,
     ptr::null,
@@ -19,6 +19,7 @@ pub(crate) struct Arrival {
 struct Shown {
     img: Img,
     pages: u32,
+    kind: windows::core::GUID,
     film: Option<(mpsc::Sender<Ask>, u32)>,
 }
 
@@ -52,6 +53,7 @@ pub(crate) fn load(hwnd: HWND) {
 /// Decodes the current page; it is turned like the one before.
 fn reload(hwnd: HWND) {
     render::cancel_hq(hwnd);
+    edit::forget();
     let found = APP.with_borrow_mut(|a| {
         (a.zoom, a.off) = (None, (0.0, 0.0));
         a.small.clear();
@@ -95,7 +97,7 @@ fn start_decode(hwnd: HWND) {
             Ok(l) => {
                 let (tx, rx) = mpsc::channel();
                 let (film, delay) = l.film.unzip();
-                post(Ok(Shown { img: decode::turned_by(l.img, turns), pages: l.pages, film: delay.map(|d| (tx, d)) }));
+                post(Ok(Shown { img: decode::turned_by(l.img, turns), pages: l.pages, kind: l.kind, film: delay.map(|d| (tx, d)) }));
                 if let Some(film) = film {
                     film.serve(h, generation, rx); // this thread stays as long as the animation is shown
                 }
@@ -117,7 +119,7 @@ pub(crate) fn arrived(hwnd: HWND, got: Arrival) {
             a.img_gen = a.img_gen.wrapping_add(1); // new pixels: the scaled copy is stale even at the same size (#510)
             a.small.clear();
             a.immediate_hq = true;
-            (a.img, a.note, a.pages) = (Some(Arc::new(s.img)), String::new(), s.pages);
+            (a.img, a.note, a.pages, a.kind) = (Some(Arc::new(s.img)), String::new(), s.pages, s.kind);
             if let Some((asks, delay)) = s.film {
                 anim::begin(hwnd, a, Player::new(got.generation, asks, delay));
             }
@@ -130,11 +132,9 @@ pub(crate) fn arrived(hwnd: HWND, got: Arrival) {
 }
 
 pub(crate) fn go(hwnd: HWND, to: impl FnOnce(usize, usize) -> usize) {
-    let moved = APP.with_borrow_mut(|a| {
-        let n = to(a.idx, a.files.len());
-        (!a.files.is_empty() && n != a.idx).then(|| a.idx = n).is_some()
-    });
-    if moved {
+    let next = APP.with_borrow(|a| Some(to(a.idx, a.files.len())).filter(|&n| !a.files.is_empty() && n != a.idx));
+    if let Some(n) = next.filter(|_| edit::leave(hwnd)) {
+        APP.with_borrow_mut(|a| a.idx = n);
         load(hwnd);
     }
 }
@@ -142,11 +142,12 @@ pub(crate) fn go(hwnd: HWND, to: impl FnOnce(usize, usize) -> usize) {
 
 /// Another page of the same file.
 pub(crate) fn turn_page(hwnd: HWND, forward: bool) {
-    let moved = APP.with_borrow_mut(|a| {
+    let next = APP.with_borrow(|a| {
         let to = if forward { (a.page + 1).min(a.pages.saturating_sub(1)) } else { a.page.saturating_sub(1) };
-        std::mem::replace(&mut a.page, to) != to
+        (a.page != to).then_some(to)
     });
-    if moved {
+    if let Some(n) = next.filter(|_| edit::leave(hwnd)) {
+        APP.with_borrow_mut(|a| a.page = n);
         reload(hwnd);
     }
 }

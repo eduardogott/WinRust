@@ -1,6 +1,6 @@
 //! The on-screen buttons (#1743): previous, rotate, next and what the picture has besides. They come up over the bottom of the picture when the mouse moves
 //! and go again once it rests elsewhere. Each does what its key does.
-use crate::{APP, App, keys::KeyAction, stage, wide, wndproc::run};
+use crate::{APP, App, edit, keys::KeyAction, stage, wide, wndproc::run};
 use std::{cell::Cell, ptr::{null, null_mut}};
 use windows_sys::Win32::{
     Foundation::*,
@@ -40,8 +40,10 @@ fn buttons(n: Now, all: bool) -> Vec<Button> {
     }
     v.push(b(KeyAction::Rotate(true), Action::PhotoRotateCw, "\u{E7AD}", n.picture));
     if all {
+        v.push(b(KeyAction::Crop, Action::PhotoCrop, "\u{E7A8}", n.picture && n.playing.is_none()));
         v.push(Button { does: KeyAction::Copy, key: None, glyph: "\u{E8C8}", on: n.picture });
         v.push(b(KeyAction::Details, Action::PhotoDetails, "\u{E946}", n.count > 0));
+        v.push(Button { does: KeyAction::Menu, key: None, glyph: "\u{E712}", on: true });
     }
     v.push(b(KeyAction::Next, Action::PhotoNext, "\u{E76C}", n.idx + 1 < n.count));
     v
@@ -93,8 +95,15 @@ fn set(hwnd: HWND, b: Bar) {
     }
 }
 
+pub(crate) fn hide(hwnd: HWND) {
+    set(hwnd, Bar { at: BAR.get().at, ..Bar::default() });
+}
+
 /// Sees every message before the viewer does; Some = it was for the buttons.
 pub(crate) fn message(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> Option<LRESULT> {
+    if edit::cropping() {
+        return None; // it has buttons of its own
+    }
     let p = ((lp & 0xFFFF) as i16 as i32, (lp >> 16) as i16 as i32);
     let b = BAR.get();
     match msg {
@@ -158,6 +167,8 @@ fn hint(b: &Button) -> String {
         KeyAction::Play => t!("Анимация: пауза / дальше", "Pause / play the animation", ja: "アニメーションの一時停止 / 再生", pt: "Pausar / reproduzir a animação", zh: "暂停 / 播放动画", es: "Pausar / reproducir la animación", de: "Animation anhalten / abspielen", fr: "Suspendre / lire l’animation", tr: "Animasyonu duraklat / oynat", tw: "暫停 / 播放動畫", ko: "애니메이션 일시 정지 / 재생", uk: "Анімація: пауза / далі"),
         KeyAction::Copy => t!("Копировать", "Copy", ja: "コピー", pt: "Copiar", zh: "复制", cs: "Kopírovat", es: "Copiar", de: "Kopieren", fr: "Copier", tr: "Kopyala", tw: "複製", ko: "복사", uk: "Копіювати"),
         KeyAction::Details => t!("Сведения", "Details", ja: "詳細", pt: "Detalhes", zh: "详细信息", cs: "Podrobnosti", es: "Detalles", de: "Details", fr: "Détails", tr: "Ayrıntılar", tw: "詳細資料", ko: "자세히", uk: "Відомості"),
+        KeyAction::Crop => t!("Обрезать", "Crop", ja: "切り抜き", pt: "Cortar", zh: "裁剪", es: "Recortar", de: "Zuschneiden", fr: "Rogner", tr: "Kırp", tw: "裁剪", uk: "Обрізати"),
+        KeyAction::Menu => return t!("Ещё", "More", ja: "その他", pt: "Mais", zh: "更多", es: "Más", de: "Mehr", fr: "Plus", tr: "Diğer", tw: "更多", uk: "Ще").into(),
         _ => t!("Повернуть по часовой", "Rotate clockwise", ja: "右に回転", pt: "Girar no sentido horário", zh: "顺时针旋转", es: "Girar a la derecha", de: "Im Uhrzeigersinn drehen", fr: "Faire pivoter à droite", tr: "Sağa döndür", tw: "順時針旋轉", ko: "시계 방향으로 회전", uk: "Повернути за годинниковою"),
     };
     let key = match b.key.map(shortcuts::get) {
@@ -212,6 +223,9 @@ pub(crate) fn panel(dc: HDC, r: RECT, radius: i32, f: impl FnOnce(HDC)) {
 
 /// Draws the buttons over the painted picture, and the hint of the one under the mouse.
 pub(crate) fn draw(dc: HDC, cw: i32, ch: i32) {
+    if edit::cropping() {
+        return;
+    }
     let b = BAR.get();
     let Some((now, dpi, font)) = APP.with_borrow(|a| (b.shown && !a.files.is_empty()).then(|| (Now::of(a), a.dpi, a.font as HFONT))) else { return };
     let Some((v, rects)) = placed(now, cw, ch, dpi) else { return };
