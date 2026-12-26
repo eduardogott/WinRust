@@ -68,6 +68,12 @@ pub(super) unsafe fn paint_rows(mem: HDC, a: &App, t: Theme, view: RECT, scroll:
                     ink.body(14.5, title, RECT { right: inner.right - p(60), ..inner }, t.fg, DT_LEFT);
                     switch(i, inner, r, Some(*on));
                 }
+                Row::Check { title, sub, on, .. } => {
+                    let line = |top: i32, bottom: i32| RECT { top: r.top + p(top), right: inner.right - p(60), bottom: r.top + p(bottom), ..inner };
+                    ink.body(14.5, title, if sub.is_empty() { line(0, ROW_H) } else { line(7, 29) }, t.fg, DT_LEFT);
+                    ink.body(12.0, sub, line(27, ROW_H - 7), t.dim, DT_LEFT);
+                    switch(i, inner, r, Some(*on));
+                }
                 Row::Toggle { label, key, name, on_when, default } => {
                     ink.body(14.5, label, inner, t.fg, DT_LEFT);
                     switch(i, inner, r, value_switch(i, || Some(is_on(sys::dword(HKEY_CURRENT_USER, key, name), *on_when, *default))));
@@ -81,7 +87,7 @@ pub(super) unsafe fn paint_rows(mem: HDC, a: &App, t: Theme, view: RECT, scroll:
                     // the label keeps what it needs (up to half the row), the value gets the rest
                     let most = if value.is_empty() { inner.right - inner.left } else { (inner.right - inner.left) / 2 };
                     let lw = text_width(mem, body, label).min(most);
-                    ink.body(14.5, label, RECT { right: inner.left + lw, ..inner }, t.fg, DT_LEFT);
+                    ink.body(14.5, label, RECT { right: if value.is_empty() { inner.right } else { inner.left + lw }, ..inner }, t.fg, DT_LEFT);
                     ink.body(14.5, value, RECT { left: inner.left + lw + p(16), ..inner }, t.dim, DT_RIGHT);
                 }
                 Row::State(label, value, tone) => {
@@ -90,9 +96,10 @@ pub(super) unsafe fn paint_rows(mem: HDC, a: &App, t: Theme, view: RECT, scroll:
                         Tone::Todo => (t.accent, false),
                         Tone::Off => (t.dim, false),
                     };
+                    let end = inner.right - if check { p(22) } else { 0 };
                     let lw = text_width(mem, body, label).min((inner.right - inner.left) / 2);
-                    ink.body(14.5, label, RECT { right: inner.left + lw, ..inner }, t.fg, DT_LEFT);
-                    ink.body(14.5, value, RECT { left: inner.left + lw + p(16), right: inner.right - if check { p(22) } else { 0 }, ..inner }, color, DT_RIGHT);
+                    ink.body(14.5, label, RECT { right: if value.is_empty() { end } else { inner.left + lw }, ..inner }, t.fg, DT_LEFT);
+                    ink.body(14.5, value, RECT { left: inner.left + lw + p(16), right: end, ..inner }, color, DT_RIGHT);
                     if check {
                         ink.icon(13.0, "\u{E73E}", inner, color, DT_RIGHT);
                     }

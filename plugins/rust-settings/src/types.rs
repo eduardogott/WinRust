@@ -1,6 +1,6 @@
 //! Shared UI row, command, action, prompt, theme, and geometry types for rust-settings.
 
-use crate::{audio, bright, ext, live, menu, net, overview, power, sidebar, stored, wifi};
+use crate::{audio, backup, bright, ext, live, menu, net, overview, power, sidebar, stored, wifi};
 use windows_sys::Win32::Foundation::RECT;
 
 pub(crate) enum Row {
@@ -32,6 +32,8 @@ pub(crate) enum Row {
     Menu(menu::Entry),
     /// An optional Windows update (id, title, picked): its switch picks it for "Install selected".
     Optional(String, String, bool),
+    /// A switch over a line of details (the page "Settings backup").
+    Check { title: String, sub: String, on: bool, what: backup::Do },
     /// One row of the style gallery; like `Arrange`, every row draws its part of a two-row line of cards.
     Styles(u8),
     /// The colour circles, over two rows.
@@ -195,6 +197,7 @@ pub(crate) enum Cmd {
     /// Removes a Defender path exclusion after a second click.
     RemoveExclusion(String),
     Stored(stored::Do),
+    Backup(backup::Do),
 }
 
 

@@ -13,6 +13,7 @@ pub mod audio;
 pub mod apps;
 pub mod assoc;
 pub mod backbuf;
+pub mod backup;
 pub mod bar_displays;
 pub mod brightness;
 pub mod crash;
