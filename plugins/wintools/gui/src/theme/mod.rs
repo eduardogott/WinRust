@@ -138,6 +138,11 @@ pub fn text_colour(edit: HWND, colour: u32) {
     send(edit, EM_SETMODIFY, dirty as usize, 0);
 }
 
+/// A control made after `attach` gets the look of the others, its scroll bars above all.
+pub fn style_control(h: HWND) {
+    unsafe { style_child(h, 0) };
+}
+
 unsafe extern "system" fn style_child(h: HWND, _: LPARAM) -> i32 {
     let p = pal();
     let mut name = [0u16; 64];

@@ -52,6 +52,7 @@ pub(super) fn open_big(p: PathBuf) -> bool {
 }
 
 fn add_tab(d: Doc) {
+    crate::theme::style_control(d.edit as HWND);
     let h = main_h();
     pub(super) static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(200);
     let tab = ctl(h, "BUTTON", "", BS_PUSHBUTTON as u32, 0, NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed));

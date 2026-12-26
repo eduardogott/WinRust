@@ -90,14 +90,15 @@ impl View {
     pub(super) fn scroll_bars(&self) {
         let (cx, page) = (client(self.h()).0, self.page());
         let (rows, wide) = (self.rows(), with_font(self.h(), |_, f| cx - self.gutter(f.digit)));
-        let bar = |bar, max: i32, page: i32, pos: i32| {
-            let i = SCROLLINFO { cbSize: size_of::<SCROLLINFO>() as u32, fMask: SIF_RANGE | SIF_PAGE | SIF_POS | SIF_DISABLENOSCROLL, nMin: 0, nMax: max, nPage: page.max(0) as u32, nPos: pos, nTrackPos: 0 };
+        let bar = |bar, max: i32, page: i32, pos: i32, always: u32| {
+            let i = SCROLLINFO { cbSize: size_of::<SCROLLINFO>() as u32, fMask: SIF_RANGE | SIF_PAGE | SIF_POS | always, nMin: 0, nMax: max, nPage: page.max(0) as u32, nPos: pos, nTrackPos: 0 };
             unsafe { SetScrollInfo(self.h(), bar, &i, 1) };
         };
         // the bar counts in 32 bits
         let part = scale(rows);
-        bar(SB_VERT, (rows.saturating_sub(1) / part) as i32, page as i32, (self.top.get() / part) as i32);
-        bar(SB_HORZ, self.wide.get() + px(24), wide, self.left.get());
+        bar(SB_VERT, (rows.saturating_sub(1) / part) as i32, page as i32, (self.top.get() / part) as i32, SIF_DISABLENOSCROLL);
+        let most = self.wide.get() + px(24);
+        bar(SB_HORZ, if most > wide || self.left.get() > 0 { most } else { 0 }, wide, self.left.get(), 0);
     }
 
     pub(super) fn paint(&self) {

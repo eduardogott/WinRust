@@ -15,6 +15,9 @@ registry. Do not run those paths to try a change; test pure logic only. Every re
 | `../gui/src/gui/` (crate `winrust-gui`, also used by rust-network, rust-apps, rust-startup, rust-color) | the Win32 wrappers every tool uses: window, controls (`controls.rs`), dialogs (`dialogs.rs`) |
 | `../gui/src/theme/`, `anim.rs`, `draw.rs`, `look_order.rs` | painting in the style from `common::style` (`theme/mod.rs`, `theme/paint.rs`); motion; hand-painted surfaces; RichEdit look order |
 | `notepad/`, `../gui/src/richedit.rs` | tabbed RichEdit editor (`mod.rs`, `actions.rs`, `codec.rs`, `conflict.rs`, `state.rs`, `tabs.rs`) and the declarations `windows-sys` lacks |
+| `notepad/look.rs`, `gutter.rs`, `lines.rs`, `syntax/`, `tom.rs` | colours and line numbers: `syntax/langs.rs` is the table of formats, `look.rs` colours only what is seen, through the Text Object Model with Undo suspended (`EM_SETCHARFORMAT` for a part is refused in plain-text mode, "temporary" colours do nothing) |
+| `notepad/big/` | files over 50 MB: read from the disk as they are looked at (`rows.rs` index, `find.rs` search in bytes). `Doc::big` tabs have no text control: `save` must never write from them |
+| `notepad/window_tests.rs` | the real window; `WINRUST_SHOTS=<folder>` keeps pictures of it |
 | `calc/` | standard, scientific, programmer, converter (`mod.rs`, `eval.rs`, `num.rs`: whole numbers kept exact, `ui.rs`) |
 | `regedit/`, `regsearch.rs`, `regperm.rs` | registry editor (`mod.rs`, `ops.rs`, `value.rs`, `multi.rs`), search, permissions |
 | `events.rs` | event log viewer |

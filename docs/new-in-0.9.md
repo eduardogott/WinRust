@@ -44,9 +44,9 @@ what password managers copy, and removing the mod deletes its data.
   password asks for it.
 - **Compare and synchronize folders:** Ctrl+Shift+K with two folders selected or in split view, or the menu of a folder. Each
   difference shows what will be done to it: mirror one side, update both, or choose row by row (Space changes the action).
-  Nothing happens before a summary and your yes. Replaced and deleted files go to the Recycle Bin; on drives without one, such
+  A click on a column header sorts. Nothing happens before a summary and your yes. Replaced and deleted files go to the Recycle Bin; on drives without one, such
   as network drives, the question says that they are gone for good.
-- **Tags:** Ctrl+Shift+E, or **Tags…** in the menu, puts words on files. They show beside the name, `tag:work` finds them, and
+- **Tags:** Ctrl+Shift+E, or **Tags…** in the menu, puts words on files. They show beside the name (as coloured dots in the icon views), `tag:work` finds them, and
   the left pane lists them all. On NTFS drives they are kept inside the file and move with it; its date does not change.
 - Files opened straight from an archive are copied to `%TEMP%\WinRust-zip` first, unencrypted, and removed after a day.
 
@@ -56,12 +56,22 @@ GIF, animated WebP and TIFF pages play or turn: P or Space pauses, Ctrl+Page Up 
 picture. `I` or Alt+Enter shows the details, Ctrl+Shift+C copies them.
 
 - **Edit:** `X` crops, Ctrl+R resizes, Ctrl+S saves, also in another format, Ctrl+Z undoes. A replaced original goes to the
-  Recycle Bin. The video inside a "motion photo" is not kept in the new file;
-  replacing such a photo asks first.
+  Recycle Bin. The video inside a "motion photo" is not kept in the new file; replacing such a photo asks first.
 - **Remove location data:** in the right-click menu and the details panel, as a cleaned copy or in the file itself. For JPEG,
   PNG, TIFF, WebP, GIF, HEIC and AVIF. What camera makers write in their own notes is not looked at.
 - **Side by side:** `C` shows two pictures with the same zoom. Tab changes the side, the arrows step through it, `S` swaps
   them, Del deletes the chosen one.
+
+## Notepad
+
+- **View > Word wrap** (Alt+Z), **Line numbers** and **Syntax colours** are switches and stay as you leave them. A click on a
+  number selects its line.
+- **Colours** come with the file's name: JSON, XML and HTML, INI, TOML, YAML, Markdown, patches, PowerShell, batch, shell,
+  Rust, C and C++, C#, Java, JavaScript, Go, Python, Ruby, PHP, Lua, SQL and CSS. Texts over 2 million characters and lines
+  over 20,000 stay plain. Colours are never printed, copied or saved.
+- **Ctrl+G** goes to a line. Lines are counted as the file has them, however the window breaks them.
+- **Files over 50 MB** open at once, whatever their size, for reading: search, go to a line, select and copy (64 MB at a
+  time). They are read from the disk as you scroll and cannot be changed there.
 
 ## Disk tools
 

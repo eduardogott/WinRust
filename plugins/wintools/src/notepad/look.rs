@@ -40,6 +40,7 @@ const NEW: Track = Track { text: vec![], starts: vec![], open: vec![], lang: Non
 thread_local! {
     static TRACKS: RefCell<HashMap<isize, Track>> = RefCell::new(HashMap::new());
     static ASKED: Cell<isize> = const { Cell::new(0) };
+    static COMPOSING: Cell<bool> = const { Cell::new(false) }; // an input method has text open: colours would end it
 }
 
 fn with<T>(e: HWND, f: impl FnOnce(&mut Track) -> T) -> T {
@@ -84,6 +85,8 @@ unsafe extern "system" fn edit_proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM, _
     }
     let r = unsafe { DefSubclassProc(h, msg, wp, lp) };
     match msg {
+        WM_IME_STARTCOMPOSITION => COMPOSING.set(true),
+        WM_IME_ENDCOMPOSITION | WM_KILLFOCUS if COMPOSING.replace(false) => soon(h),
         WM_PAINT | WM_VSCROLL | WM_MOUSEWHEEL | WM_KEYDOWN | WM_SIZE => {
             super::gutter::redraw();
             let shown = seen(h);
@@ -186,6 +189,9 @@ impl Track {
 /// WM_LOOK, and the timer of large texts.
 pub(super) fn look(e: HWND) {
     ASKED.set(0);
+    if COMPOSING.get() {
+        return;
+    }
     let Some((path, false)) = DOCS.with_borrow(|d| d.iter().find(|d| d.edit == e as isize).map(|d| (d.path.clone(), d.big))) else { return };
     if with(e, |t| t.dirty) {
         read(e);
