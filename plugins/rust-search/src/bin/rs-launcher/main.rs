@@ -192,7 +192,7 @@ fn main() {
         winrust_common::records::keep_tidy();
         run_startups(&st(|s| s.mods.clone()));
         // SearchHost is started by svchost as a packaged app, which ignores the IFEO block the installer sets: end it whenever it appears.
-        // Only when the installer's block is present (an uninstalled / unblocked setup must get its search back).
+        // Only when the installer's block is present: it is set only while Windows Search is switched off in the settings.
         let blocked = winrust_common::reg::exists(r"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\SearchHost.exe", Some("Debugger"));
         if blocked {
             std::thread::spawn(search_host_guard);

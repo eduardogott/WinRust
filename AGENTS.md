@@ -35,7 +35,7 @@ powershell -ExecutionPolicy Bypass -File scripts\shot-window.ps1 rust-settings o
 ## Never without a person asking
 
 These change the live system: `plugin-launcher install | uninstall | update | rollback`, `scripts\update-plugin.ps1`, starting `topbar` or `smooth`
-(hide the taskbar), `rs` (replaces Windows Search) or `rust-explorer --desktop`. Do not bypass UAC.
+(hide the taskbar), `rs` (scans every drive) or `rust-explorer --desktop`. Do not bypass UAC.
 
 To see what installing a plugin touches, read the source: `scripts\install-touches.ps1 topbar`, or `plugin-launcher install topbar --dry-run --json`
 for the component list. Before changing system state in `src/install/`, save the old value so that uninstall restores it.

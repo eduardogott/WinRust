@@ -11,7 +11,7 @@ What each plugin changes in Windows and how that is undone. Used by the window a
 | `journal.rs` | `Journal`: writes the old value down before every change (`set_reg`, services, files); uninstall replays it |
 | `session.rs` | whose HKCU to write when UAC was answered by another administrator |
 | `put.rs` | copies an unpacked exe into place (test target) |
-| `search.rs` | rust-search: service task, Alt+Space launcher, disables Windows Search unless its switch (`KeepWindowsSearch`) keeps it |
+| `search.rs` | rust-search: service task, Alt+Space launcher; Windows Search stays on unless its switch (`KeepWindowsSearch` = 0, decided in `search_mode.rs`) switches it off |
 | `taskmgr.rs` | rtaskmgr-win32: IFEO Debugger for `taskmgr.exe`, rs-du next to it |
 | `topbar.rs` | topbar, reshell hotkeys, PowerShell profile block (`profile.ps1`) |
 | `explorer/` | rust-explorer as folder handler and (with rs-shell) shell (`mod.rs`, `service_trim.rs`, `folder_bindings.rs`, `folder_backup.rs`, `service_control.rs`, `service_state.rs`, `dword_snapshot.rs`, `guests.rs`, `ime.rs`: Microsoft Pinyin's older engine on Windows 10) |

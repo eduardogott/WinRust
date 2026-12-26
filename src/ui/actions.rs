@@ -50,7 +50,7 @@ pub(crate) fn switch_windows_search(hwnd: HWND) {
     }
     let h = hwnd as isize;
     thread::spawn(move || {
-        *MSG.lock().unwrap() = match set_keep_windows_search(!keep_windows_search()) {
+        *MSG.lock().unwrap() = match set_keep_windows_search(!windows_search_on()) {
             Ok(()) => (String::new(), true),
             Err(e) => (tf!("Ошибка: {e}", "Error: {e}", ja: "エラー: {e}", pt: "Erro: {e}", zh: "错误：{e}", es: "Error: {e}", de: "Fehler: {e}", fr: "Erreur : {e}", tr: "Hata: {e}", tw: "錯誤：{e}", uk: "Помилка: {e}"), false),
         };

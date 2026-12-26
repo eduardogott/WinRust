@@ -36,7 +36,7 @@ fn install_preview(args: Result<Vec<&str>, ()>) -> i32 {
 
     let document = preview::json(indices.into_iter().map(|i| {
         let plugin = &PLUGINS[i];
-        let warning = if plugin.actions.is_some() { kept_text(plugin.name).unwrap_or(plugin.warn.get()) } else { plugin.desc.get() };
+        let warning = if plugin.actions.is_some() { off_text(plugin.name).unwrap_or(plugin.warn.get()) } else { plugin.desc.get() };
         (plugin.name, warning)
     }));
     let mut stdout = std::io::stdout().lock();
@@ -128,7 +128,7 @@ pub(crate) fn cli(args: &[String]) -> i32 {
             };
             if !yes {
                 for &i in &idx {
-                    say(&format!("{}: {}", PLUGINS[i].name, kept_text(PLUGINS[i].name).unwrap_or(PLUGINS[i].warn.get())));
+                    say(&format!("{}: {}", PLUGINS[i].name, off_text(PLUGINS[i].name).unwrap_or(PLUGINS[i].warn.get())));
                     if let Some(note) = (PLUGINS[i].name == RUST_EXPLORER).then(rx_guests_note).flatten() {
                         say(&note);
                     }
@@ -171,7 +171,7 @@ pub(crate) fn cli(args: &[String]) -> i32 {
             Some(i) if !(PLUGINS[i].installed)() => return { say(&tf!("{n} не установлен (используйте install)", "{n} is not installed (use install)", ja: "{n} はインストールされていません (install を使用してください)", pt: "{n} não está instalado (use install)", zh: "{n} 未安装（请使用 install）", es: "{n} no está instalado (usa install)", de: "{n} ist nicht installiert (install verwenden)", fr: "{n} n’est pas installé (utilisez install)", tr: "{n} inik değil (indirmeyi kullansana :( )", tw: "{n} 尚未安裝（請使用 install）", uk: "{n} не встановлено (використовуйте install)")); 2 },
             Some(i) => match update_action(n, PLUGINS[i].bulk, yes) {
                 UpdateAction::Confirm => {
-                    say(&format!("{}: {}", PLUGINS[i].name, PLUGINS[i].warn.get()));
+                    say(&format!("{}: {}", PLUGINS[i].name, off_text(PLUGINS[i].name).unwrap_or(PLUGINS[i].warn.get())));
                     return { say(t!("Ничего не изменено. Повторите с --yes, чтобы обновить.", "Nothing changed. Repeat with --yes to update.", ja: "何も変更していません。--yes を付けてやり直してください。", pt: "Nada foi alterado. Repita com --yes para atualizar.", zh: "没有任何更改。请加上 --yes 重新执行以更新。", es: "No se cambió nada. Repite con --yes para actualizar.", de: "Nichts geändert. Zum Aktualisieren mit --yes wiederholen.", fr: "Aucune modification. Relancez avec --yes pour mettre à jour.", tr: "Hiçbir şey değiştirilmedi. Güncellemek için --yes ile tekrar deneyin.", tw: "沒有任何變更。請加上 --yes 重新執行以更新。", uk: "Нічого не змінено. Повторіть із --yes, щоб оновити.")); 2 };
                 }
                 UpdateAction::RefreshPurge => tool_install("purge.exe", &pu_dir(), None).map(|_| n.to_string()),

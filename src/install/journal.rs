@@ -58,6 +58,11 @@ impl Journal {
         Ok(!self.entries()?.is_empty())
     }
 
+    /// Whether this plugin changed the service `name`: only then is it ours to start again.
+    pub(crate) fn changed_svc(&self, name: &str) -> Result<bool, String> {
+        Ok(self.entries()?.iter().any(|e| matches!(e, Entry::Svc { name: n, .. } if n.eq_ignore_ascii_case(name))))
+    }
+
     /// Writes `e` down before the change it describes; a value already in the journal keeps its original.
     fn record(&self, e: Entry) -> Result<(), String> {
         if self.entries()?.iter().any(|x| x.same(&e)) {

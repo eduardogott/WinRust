@@ -45,6 +45,10 @@ name = "install-pinyin"
 path = "src/install/explorer/ime_rule.rs"
 
 [[test]]
+name = "install-search"
+path = "src/install/search_mode.rs"
+
+[[test]]
 name = "install-put"
 path = "src/install/put.rs"
 
