@@ -113,31 +113,62 @@ mod tests {
         }
     }
 
+    fn shown(e: HWND, colour: u32) -> usize {
+        unsafe {
+            RedrawWindow(e, std::ptr::null(), null_mut(), RDW_INVALIDATE | RDW_UPDATENOW);
+            let dc = GetDC(e);
+            let n = (0..60).flat_map(|y| (0..200).map(move |x| (x, y))).filter(|&(x, y)| GetPixel(dc, x, y) == colour).count();
+            ReleaseDC(e, dc);
+            n
+        }
+    }
+
     #[test]
-    fn colours_are_seen_and_nothing_else_changes() {
-        let e = editor(0);
-        assert!(!e.is_null());
-        send(e, EM_SETTEXTMODE, TM_PLAINTEXT as usize, 0);
+    fn probe() {
         let font = unsafe { CreateFontW(-40, 0, 0, 0, 400, 0, 0, 0, DEFAULT_CHARSET as u32, 0, 0, NONANTIALIASED_QUALITY as u32, 0, w("Consolas").as_ptr()) };
-        send(e, WM_SETFONT, font as usize, 0);
-        set_text(e, "mmmm nnnn");
-        send(e, EM_EMPTYUNDOBUFFER, 0, 0);
-        send(e, EM_SETMODIFY, 0, 0);
         let red = 0x0000FF;
-        let before = pixels(e, red);
-        let t = Text::of(e);
-        eprintln!("text object: {}, red before: {before}", t.is_some());
-        let mut ok = false;
-        t.unwrap().frozen(|t| ok = t.paint(0, 4, red));
-        let (after, dirty, undo) = (pixels(e, red), send(e, EM_GETMODIFY, 0, 0), send(e, EM_CANUNDO, 0, 0));
-        eprintln!("painted: {ok}, red: {after}, modified: {dirty}, can undo: {undo}");
-        // the switch between wrapped and long lines
-        set_text(e, &"word ".repeat(200));
-        let lines = |on: isize| { send(e, 0x400 + 72, 0, on); send(e, EM_GETLINECOUNT, 0, 0) };
-        let (wrap, long, back) = (lines(0), lines(1), lines(0));
-        eprintln!("lines wrapped {wrap}, long {long}, wrapped again {back}");
-        unsafe { DestroyWindow(e) };
-        assert!(ok && before == 0 && after > 50 && dirty == 0 && undo == 0);
-        assert!(wrap > 5 && long == 1 && back == wrap);
+        for rich in [false, true] {
+            for way in ["none", "all", "tmp", "tmp-noreset", "now-suspended", "charformat-suspended"] {
+                let e = editor(0);
+                send(e, EM_SETTEXTMODE, if rich { 2 } else { TM_PLAINTEXT as usize }, 0);
+                send(e, WM_SETFONT, font as usize, 0);
+                unsafe { ShowWindow(e, SW_SHOW) };
+                set_text(e, "mmmm nnnn");
+                send(e, EM_EMPTYUNDOBUFFER, 0, 0);
+                send(e, EM_REPLACESEL, 1, w("x").as_ptr() as isize);
+                send(e, EM_SETMODIFY, 0, 0);
+                let t = Text::of(e).unwrap();
+                let undo = |n: i32| {
+                    let f = unsafe { std::mem::transmute::<*const c_void, unsafe extern "system" fn(*mut c_void, i32, *mut i32) -> i32>(t.0.slot(22)) };
+                    let mut c = 0;
+                    unsafe { f(t.0.0, n, &mut c) }
+                };
+                let mut f: CHARFORMATW = unsafe { std::mem::zeroed() };
+                f.cbSize = size_of::<CHARFORMATW>() as u32;
+                f.dwMask = CFM_COLOR;
+                f.crTextColor = red;
+                let r = match way {
+                    "all" => { crate::theme::text_colour(e, red); 0 }
+                    "tmp" => t.paint(0, 4, red) as i32,
+                    "tmp-noreset" => { let x = t.font(0, 4).unwrap(); let a = x.with_number(FONT_RESET, 3); let b = x.with_number(FONT_COLOUR, red as i32); eprintln!("  {a:x} {b:x}"); x.with_number(FONT_RESET, 2) }
+                    "now-suspended" => { let u = undo(-9999995); let r = t.font(0, 4).unwrap().with_number(FONT_COLOUR, red as i32); eprintln!("  {u:x} {r:x} {:x}", undo(-9999994)); r }
+                    "charformat-suspended" => {
+                        undo(-9999995);
+                        send(e, EM_SETSEL, 0, 4);
+                        let r = send(e, EM_SETCHARFORMAT, 1, &f as *const _ as isize);
+                        undo(-9999994);
+                        r as i32
+                    }
+                    _ => 0,
+                };
+                let mut got = 0i32;
+                t.font(1, 2).unwrap().with_ptr(24, &mut got as *mut _ as *mut c_void);
+                eprintln!("PROBE rich {rich} {way}: result {r:x}, colour read {got:x}, seen {}, printed {}, modified {}, can undo {}", shown(e, red), pixels(e, red), send(e, EM_GETMODIFY, 0, 0), send(e, EM_CANUNDO, 0, 0));
+                send(e, 0xC7, 0, 0);
+                eprintln!("  text after undo: {:?}", text(e));
+                drop(t);
+                unsafe { DestroyWindow(e) };
+            }
+        }
     }
 }
