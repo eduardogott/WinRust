@@ -2,7 +2,8 @@ use super::codec::replace_all;
 use super::print::print;
 use super::session::{enabled as session_enabled, on_session_sync, persist_session, schedule_save, toggle_restore_session};
 use super::state::*;
-use super::tabs::{WM_SHOW_ME, close_all, close_tab, new_tab, open, open_request, save, switch};
+use super::one_window::{WM_SHOW_ME, open_request};
+use super::tabs::{close_all, close_tab, new_tab, open, save, switch};
 use crate::{gui::*, richedit::*};
 use std::path::PathBuf;
 use windows_sys::Win32::{
@@ -20,6 +21,9 @@ pub(super) fn find_next() -> bool {
         return false;
     }
     let e = edit();
+    if super::big::is(e) {
+        return super::big::find_next(e, &FIND.with_borrow(|f| f.0.clone()));
+    }
     let mut sel: CHARRANGE = unsafe { std::mem::zeroed() };
     send(e, EM_EXGETSEL, 0, &mut sel as *mut _ as isize);
     for from in [sel.cpMax, 0] {
@@ -34,6 +38,26 @@ pub(super) fn find_next() -> bool {
         }
     }
     false
+}
+
+pub(super) fn not_found() -> &'static str {
+    t!("Не найдено", "Not found", tw: "找不到", uk: "Не знайдено", es: "No encontrado", ja: "見つかりません", pt: "Não encontrado", zh: "未找到", de: "Nicht gefunden", fr: "Introuvable", tr: "Bulunamadı", ko: "찾을 수 없음")
+}
+
+fn go_to_line() {
+    let e = edit();
+    let big = super::big::is(e);
+    let lines = if big { super::big::lines(e) } else { super::look::count(e) as u64 };
+    let title = tf!("Перейти к строке (1–{lines})", "Go to line (1–{lines})", tw: "跳至行 (1–{lines})", uk: "Перейти до рядка (1–{lines})", es: "Ir a la línea (1–{lines})", ja: "行へ移動 (1–{lines})", pt: "Ir para a linha (1–{lines})", zh: "转到行 (1–{lines})", de: "Gehe zu Zeile (1–{lines})", fr: "Atteindre la ligne (1–{lines})", tr: "Satıra git (1–{lines})", ko: "줄 이동 (1–{lines})");
+    // a file that is still being read may have more lines than are known
+    let most = if big { u64::MAX } else { lines };
+    let Some(line) = prompt(main_h(), &title, "").and_then(|s| super::lines::wanted(&s, most)) else { return };
+    if big {
+        super::big::go_to(e, line - 1);
+    } else {
+        super::look::go_to(e, line as usize - 1);
+    }
+    unsafe { SetFocus(e) };
 }
 
 pub(super) fn ask_find() -> bool {
@@ -54,7 +78,7 @@ pub(super) fn replace() {
     let old = text(e).replace("\r\n", "\n").replace('\r', "\n");
     let (new, n) = replace_all(&old, &FIND.with_borrow(|f| f.0.clone()), &with);
     if n == 0 {
-        return info(main_h(), t!("Не найдено", "Not found", tw: "找不到", uk: "Не знайдено", es: "No encontrado"));
+        return info(main_h(), not_found());
     }
     if confirm(main_h(), &tf!("Заменить совпадений: {n}?", "Replace {n} matches?", tw: "要取代 {n} 個符合項目嗎？", uk: "Замінити збігів: {n}?", es: "¿Reemplazar las {n} coincidencias?")) {
         // one replacement of everything, so one Ctrl+Z takes it all back
@@ -86,18 +110,27 @@ pub(super) fn choose_font() {
 pub(super) fn zoom(step: i32) {
     ZOOM.set(if step == 0 { 100 } else { (ZOOM.get() as i32 + step).clamp(20, 500) as u32 });
     for d in DOCS.with_borrow(Clone::clone) {
-        send(d.edit as HWND, EM_SETZOOM, ZOOM.get() as usize, 100);
+        if d.big {
+            super::big::restyle(d.edit as HWND);
+        } else {
+            send(d.edit as HWND, EM_SETZOOM, ZOOM.get() as usize, 100);
+        }
     }
-    status_redraw();
+    layout();
 }
 
 fn sync_restore_menu() {
+    super::view::sync_menu();
     let flag = if session_enabled() { MF_CHECKED } else { MF_UNCHECKED };
     unsafe { CheckMenuItem(BAR.get() as HMENU, 19, MF_BYCOMMAND | flag) };
 }
 
 pub(super) fn command(id: usize) {
+    let big = doc().big;
     match id {
+        3 | 4 | 9 | 13 if big => read_only(),
+        8 if big => super::big::select_all(edit()),
+        11 | 12 if big => {}
         1 => new_tab(),
         2 => {
             if let Some(p) = open_file(main_h(), "*.txt|*.txt|*.*|*.*|") {
@@ -113,12 +146,12 @@ pub(super) fn command(id: usize) {
         5 => close_all(),
         6 => {
             if ask_find() && !find_next() {
-                info(main_h(), t!("Не найдено", "Not found", tw: "找不到", uk: "Не знайдено", es: "No encontrado"));
+                info(main_h(), not_found());
             }
         }
         7 => {
             if !find_next() {
-                info(main_h(), t!("Не найдено", "Not found", tw: "找不到", uk: "Не знайдено", es: "No encontrado"));
+                info(main_h(), not_found());
             }
         }
         8 => {
@@ -145,6 +178,8 @@ pub(super) fn command(id: usize) {
             toggle_restore_session();
             sync_restore_menu();
         }
+        20..=22 => super::view::toggle(id),
+        23 => go_to_line(),
         _ => {}
     }
 }
@@ -157,8 +192,8 @@ pub(super) unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPA
             unsafe { SetPropW(h, w("wr-strip").as_ptr(), 1 as HANDLE) };
             menu(h, &[
                 (t!("Файл", "File", tw: "檔案", uk: "Файл", es: "Archivo"), &[(1, t!("Новая вкладка\tCtrl+N", "New tab\tCtrl+N", tw: "新增索引標籤\tCtrl+N", uk: "Нова вкладка\tCtrl+N", es: "Nueva pestaña\tCtrl+N")), (2, t!("Открыть…\tCtrl+O", "Open…\tCtrl+O", tw: "開啟…\tCtrl+O", uk: "Відкрити…\tCtrl+O", es: "Abrir…\tCtrl+O")), (3, t!("Сохранить\tCtrl+S", "Save\tCtrl+S", tw: "儲存\tCtrl+S", uk: "Зберегти\tCtrl+S", es: "Guardar\tCtrl+S")), (4, t!("Сохранить как…", "Save as…", tw: "另存新檔…", uk: "Зберегти як…", es: "Guardar como…")), (9, t!("Печать…\tCtrl+P", "Print…\tCtrl+P", tw: "列印…\tCtrl+P", uk: "Друк…\tCtrl+P", es: "Imprimir…\tCtrl+P")), (0, ""), (10, t!("Закрыть вкладку\tCtrl+W", "Close tab\tCtrl+W", tw: "關閉索引標籤\tCtrl+W", uk: "Закрити вкладку\tCtrl+W", es: "Cerrar pestaña\tCtrl+W")), (5, t!("Выход", "Exit", tw: "結束", uk: "Вихід", es: "Salir"))]),
-                (t!("Правка", "Edit", tw: "編輯", uk: "Редагування", es: "Editar"), &[(11, t!("Отменить\tCtrl+Z", "Undo\tCtrl+Z", tw: "復原\tCtrl+Z", uk: "Скасувати\tCtrl+Z", es: "Deshacer\tCtrl+Z")), (12, t!("Повторить\tCtrl+Y", "Redo\tCtrl+Y", tw: "重做\tCtrl+Y", uk: "Повторити\tCtrl+Y", es: "Rehacer\tCtrl+Y")), (0, ""), (6, t!("Найти…\tCtrl+F", "Find…\tCtrl+F", tw: "尋找…\tCtrl+F", uk: "Знайти…\tCtrl+F", es: "Buscar…\tCtrl+F")), (7, t!("Найти далее\tF3", "Find next\tF3", tw: "找下一個\tF3", uk: "Знайти далі\tF3", es: "Buscar siguiente\tF3")), (13, t!("Заменить…\tCtrl+H", "Replace…\tCtrl+H", tw: "取代…\tCtrl+H", uk: "Замінити…\tCtrl+H", es: "Reemplazar…\tCtrl+H")), (8, t!("Выделить всё\tCtrl+A", "Select all\tCtrl+A", tw: "全選\tCtrl+A", uk: "Виділити все\tCtrl+A", es: "Seleccionar todo\tCtrl+A"))]),
-                (t!("Вид", "View", tw: "檢視", uk: "Вигляд", es: "Ver"), &[(14, t!("Шрифт…", "Font…", tw: "字型…", uk: "Шрифт…", es: "Fuente…")), (15, t!("Крупнее\tCtrl++", "Zoom in\tCtrl++", tw: "放大\tCtrl++", uk: "Збільшити\tCtrl++", es: "Acercar\tCtrl++")), (16, t!("Мельче\tCtrl+-", "Zoom out\tCtrl+-", tw: "縮小\tCtrl+-", uk: "Зменшити\tCtrl+-", es: "Alejar\tCtrl+-")), (17, t!("Обычный размер\tCtrl+0", "Reset zoom\tCtrl+0", tw: "重設縮放\tCtrl+0", uk: "Звичайний розмір\tCtrl+0", es: "Restablecer zoom\tCtrl+0")), (0, ""), (19, t!("Восстанавливать предыдущую сессию", "Restore previous session", tw: "還原上一次的工作階段", uk: "Відновлювати попередню сесію", es: "Restaurar sesión anterior"))]),
+                (t!("Правка", "Edit", tw: "編輯", uk: "Редагування", es: "Editar"), &[(11, t!("Отменить\tCtrl+Z", "Undo\tCtrl+Z", tw: "復原\tCtrl+Z", uk: "Скасувати\tCtrl+Z", es: "Deshacer\tCtrl+Z")), (12, t!("Повторить\tCtrl+Y", "Redo\tCtrl+Y", tw: "重做\tCtrl+Y", uk: "Повторити\tCtrl+Y", es: "Rehacer\tCtrl+Y")), (0, ""), (6, t!("Найти…\tCtrl+F", "Find…\tCtrl+F", tw: "尋找…\tCtrl+F", uk: "Знайти…\tCtrl+F", es: "Buscar…\tCtrl+F")), (7, t!("Найти далее\tF3", "Find next\tF3", tw: "找下一個\tF3", uk: "Знайти далі\tF3", es: "Buscar siguiente\tF3")), (13, t!("Заменить…\tCtrl+H", "Replace…\tCtrl+H", tw: "取代…\tCtrl+H", uk: "Замінити…\tCtrl+H", es: "Reemplazar…\tCtrl+H")), (8, t!("Выделить всё\tCtrl+A", "Select all\tCtrl+A", tw: "全選\tCtrl+A", uk: "Виділити все\tCtrl+A", es: "Seleccionar todo\tCtrl+A")), (23, t!("Перейти к строке…\tCtrl+G", "Go to line…\tCtrl+G", tw: "跳至行…\tCtrl+G", uk: "Перейти до рядка…\tCtrl+G", es: "Ir a la línea…\tCtrl+G", ja: "行へ移動…\tCtrl+G", pt: "Ir para a linha…\tCtrl+G", zh: "转到行…\tCtrl+G", de: "Gehe zu Zeile…\tCtrl+G", fr: "Atteindre la ligne…\tCtrl+G", tr: "Satıra git…\tCtrl+G", ko: "줄 이동…\tCtrl+G"))]),
+                (t!("Вид", "View", tw: "檢視", uk: "Вигляд", es: "Ver"), &[(14, t!("Шрифт…", "Font…", tw: "字型…", uk: "Шрифт…", es: "Fuente…")), (15, t!("Крупнее\tCtrl++", "Zoom in\tCtrl++", tw: "放大\tCtrl++", uk: "Збільшити\tCtrl++", es: "Acercar\tCtrl++")), (16, t!("Мельче\tCtrl+-", "Zoom out\tCtrl+-", tw: "縮小\tCtrl+-", uk: "Зменшити\tCtrl+-", es: "Alejar\tCtrl+-")), (17, t!("Обычный размер\tCtrl+0", "Reset zoom\tCtrl+0", tw: "重設縮放\tCtrl+0", uk: "Звичайний розмір\tCtrl+0", es: "Restablecer zoom\tCtrl+0")), (0, ""), (20, t!("Перенос по словам\tAlt+Z", "Word wrap\tAlt+Z", tw: "自動換行\tAlt+Z", uk: "Перенесення слів\tAlt+Z", es: "Ajuste de línea\tAlt+Z", ja: "右端で折り返す\tAlt+Z", pt: "Quebra automática de linha\tAlt+Z", zh: "自动换行\tAlt+Z", de: "Zeilenumbruch\tAlt+Z", fr: "Retour automatique à la ligne\tAlt+Z", tr: "Sözcük kaydır\tAlt+Z", ko: "자동 줄 바꿈\tAlt+Z")), (21, t!("Номера строк", "Line numbers", tw: "行號", uk: "Номери рядків", es: "Números de línea", ja: "行番号", pt: "Números de linha", zh: "行号", de: "Zeilennummern", fr: "Numéros de ligne", tr: "Satır numaraları", ko: "줄 번호")), (22, t!("Подсветка синтаксиса", "Syntax colours", tw: "語法醒目提示", uk: "Підсвічування синтаксису", es: "Resaltado de sintaxis", ja: "構文の強調表示", pt: "Realce de sintaxe", zh: "语法高亮", de: "Syntaxhervorhebung", fr: "Coloration syntaxique", tr: "Söz dizimi vurgulama", ko: "구문 강조")), (0, ""), (19, t!("Восстанавливать предыдущую сессию", "Restore previous session", tw: "還原上一次的工作階段", uk: "Відновлювати попередню сесію", es: "Restaurar sesión anterior"))]),
             ]);
             // the menus open from buttons under the tabs, not from a bar above them
             unsafe {
@@ -170,6 +205,7 @@ pub(super) unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPA
             for (i, name) in [t!("Файл", "File", tw: "檔案", uk: "Файл", es: "Archivo"), t!("Правка", "Edit", tw: "編輯", uk: "Редагування", es: "Editar"), t!("Вид", "View", tw: "檢視", uk: "Вигляд", es: "Ver")].into_iter().enumerate() {
                 set_kind(ctl(h, "BUTTON", name, BS_PUSHBUTTON as u32, 0, MENUS + i), KIND_FLAT);
             }
+            super::gutter::make(h);
             unsafe { DragAcceptFiles(h, 1) };
         }
         WM_SIZE => layout(),
@@ -182,6 +218,7 @@ pub(super) unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPA
             let (id, code) = (wp & 0xffff, (wp >> 16) as u32);
             if code == EN_CHANGE && id == 1 {
                 DOCS.with_borrow_mut(|all| if let Some(d) = all.iter_mut().find(|d| d.edit == lp) { d.text_id = 0; });
+                super::look::changed(lp as HWND);
                 titles();
                 schedule_save();
             } else if code == BN_CLICKED && id == 90 {
@@ -208,6 +245,11 @@ pub(super) unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPA
         }
         WM_COMMAND => command(wp & 0xffff),
         WM_COPYDATA => return open_request(h, lp),
+        super::look::WM_LOOK => super::look::look(lp as HWND),
+        WM_TIMER if wp == super::look::LOOK_TIMER => {
+            unsafe { KillTimer(h, wp) };
+            super::look::look(edit());
+        }
         WM_SHOW_ME => winrust_common::fg::force_restore(h),
         WM_SESSION_SYNC => on_session_sync(wp != 0),
         WM_DROPFILES => {

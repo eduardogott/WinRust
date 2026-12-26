@@ -11,9 +11,11 @@ pub const EM_FORMATRANGE: u32 = WM_USER + 57;
 pub const EM_SETBKGNDCOLOR: u32 = WM_USER + 67;
 pub const EM_SETCHARFORMAT: u32 = WM_USER + 68;
 pub const EM_SETEVENTMASK: u32 = WM_USER + 69;
+pub const EM_SETTARGETDEVICE: u32 = WM_USER + 72;
 pub const EM_SETUNDOLIMIT: u32 = WM_USER + 82;
 pub const EM_REDO: u32 = WM_USER + 84;
 pub const EM_SETTEXTMODE: u32 = WM_USER + 89;
+pub const EM_GETTEXTEX: u32 = WM_USER + 94;
 pub const EM_GETTEXTLENGTHEX: u32 = WM_USER + 95;
 pub const EM_FINDTEXTEXW: u32 = WM_USER + 124;
 pub const EM_GETSCROLLPOS: u32 = WM_USER + 221;
@@ -57,6 +59,15 @@ pub struct FORMATRANGE {
 pub struct GETTEXTLENGTHEX {
     pub flags: u32,
     pub codepage: u32,
+}
+
+#[repr(C)]
+pub struct GETTEXTEX {
+    pub cb: u32,
+    pub flags: u32,
+    pub codepage: u32,
+    pub lpDefaultChar: *const u8,
+    pub lpUsedDefChar: *mut i32,
 }
 
 #[repr(C)]

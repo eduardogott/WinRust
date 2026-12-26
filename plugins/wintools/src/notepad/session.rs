@@ -28,7 +28,7 @@ impl Drop for SessionIoLock {
 }
 
 fn dir_hash(dir: &std::path::Path) -> u64 {
-    super::tabs::norm_key(&dir.to_string_lossy())
+    super::one_window::norm_key(&dir.to_string_lossy())
         .bytes()
         .fold(0xcbf2_9ce4_8422_2325, |h, b| (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3))
 }
@@ -130,7 +130,9 @@ pub(super) fn schedule_save() {
     if RESTORING.get() || !OWNS_SESSION.get() || !enabled() {
         return;
     }
-    unsafe { SetTimer(main_h(), SAVE_TIMER, 1500, None) };
+    // the whole text is written each time: a long one less often
+    let long = unsafe { GetWindowTextLengthW(edit()) } > 5_000_000;
+    unsafe { SetTimer(main_h(), SAVE_TIMER, if long { 15_000 } else { 1500 }, None) };
 }
 
 pub(super) fn toggle_restore_session() {
@@ -186,6 +188,7 @@ fn push_restored_tab(text: &str, is_mod: bool, path: Option<PathBuf>, enc: super
         let d = &mut all[CUR.get()];
         (d.path, d.enc, d.lf, d.disk, d.text_id, d.base_id) = (path, enc, lf, disk.map(Into::into), text_id, base_id);
     });
+    super::look::soon(e);
 }
 
 pub(super) fn restore_session() -> bool {
@@ -221,7 +224,10 @@ pub(super) fn restore_session() -> bool {
                 continue;
             };
             let Ok(meta) = fs::metadata(&p) else { continue };
-            if meta.len() > MAX { continue; }
+            if meta.len() > MAX {
+                if super::big::readable(&p) && super::tabs::open_big(p) && idx == saved.active { restored_active = DOCS.with_borrow(Vec::len) - 1; }
+                continue;
+            }
             let Ok(bytes) = fs::read(&p) else { continue };
             let Some((s, enc)) = decode(&bytes) else { continue };
             let lf = s.contains('\n') && !s.contains("\r\n");

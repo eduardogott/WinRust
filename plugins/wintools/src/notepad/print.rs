@@ -7,6 +7,9 @@ use windows_sys::Win32::{
 };
 
 pub(super) fn print() {
+    if doc().big {
+        return read_only();
+    }
     let e = edit();
     let mut pd: PRINTDLGW = unsafe { std::mem::zeroed() };
     pd.lStructSize = size_of::<PRINTDLGW>() as u32;
@@ -63,6 +66,7 @@ fn print_pages(e: HWND, dc: HDC, area: RECT) {
         }
         send(e, EM_FORMATRANGE, 0, 0);
         crate::theme::colour(e);
+        super::look::forget(e);
         // the new colour scrolled to the caret; the text must be laid out down to the old line before it can scroll back there
         send(e, EM_LINEINDEX, line as usize, 0);
         send(e, EM_SETSCROLLPOS, 0, &scroll as *const _ as isize);

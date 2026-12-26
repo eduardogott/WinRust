@@ -1,9 +1,10 @@
 use super::codec::{Enc, MAX, decode, encode, nul_preview, write_atomic};
 use super::conflict::{Choice, compare_view, external_choice, read_only_view, reload};
 use super::session::{clear_session, enabled as session_enabled, persist_session, schedule_save};
+use super::one_window::tab_of;
 use super::state::*;
 use crate::{gui::*, richedit::*};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use windows_sys::Win32::Graphics::Gdi::InvalidateRect;
 use winrust_common::{t, tf};
 
@@ -17,23 +18,45 @@ pub(super) fn switch(i: usize) {
         }
     }
     titles();
+    layout();
+    super::look::soon(edit());
     unsafe { SetFocus(edit()) };
     schedule_save();
 }
 
 pub(super) fn new_tab() {
     let h = main_h();
-    let e = ctl(h, "RICHEDIT50W", "", WS_VSCROLL | (ES_MULTILINE | ES_AUTOVSCROLL | ES_NOHIDESEL | ES_WANTRETURN) as u32, 0, 1);
+    let e = ctl(h, "RICHEDIT50W", "", WS_VSCROLL | WS_HSCROLL | (ES_MULTILINE | ES_AUTOVSCROLL | ES_AUTOHSCROLL | ES_NOHIDESEL | ES_WANTRETURN) as u32, 0, 1);
     send(e, EM_SETTEXTMODE, TM_PLAINTEXT as usize, 0);
     send(e, EM_EXLIMITTEXT, 0, 0x7FFF_FFFE);
     send(e, EM_SETUNDOLIMIT, 1000, 0);
     send(e, EM_SETEVENTMASK, 0, (ENM_CHANGE | ENM_SELCHANGE) as isize);
     send(e, 0xD3 /* EM_SETMARGINS */, 3, (px(14) | px(14) << 16) as isize);
     apply_font(e); // sets the colour too, after the font
+    super::view::wrap(e);
+    super::look::follow(e);
+    add_tab(Doc { edit: e as isize, tab: 0, path: None, enc: Enc::Utf8, lf: false, disk: None, text_id: 0, base_id: 0, big: false });
+}
+
+/// A file too large to edit: a tab that shows it from the disk.
+pub(super) fn open_big(p: PathBuf) -> bool {
+    let (e, enc, lf) = match super::big::open(main_h(), &p) {
+        Ok(v) => v,
+        Err(e) => {
+            info(main_h(), &e.map_or_else(|| no_text(&p.display().to_string()), |e| format!("{}: {e}", p.display())));
+            return false;
+        }
+    };
+    add_tab(Doc { edit: e as isize, tab: 0, path: Some(p), enc, lf, disk: None, text_id: 0, base_id: 0, big: true });
+    true
+}
+
+fn add_tab(d: Doc) {
+    let h = main_h();
     pub(super) static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(200);
     let tab = ctl(h, "BUTTON", "", BS_PUSHBUTTON as u32, 0, NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed));
     set_kind(tab, KIND_TAB);
-    DOCS.with_borrow_mut(|d| d.push(Doc { edit: e as isize, tab: tab as isize, path: None, enc: Enc::Utf8, lf: false, disk: None, text_id: 0, base_id: 0 }));
+    DOCS.with_borrow_mut(|all| all.push(Doc { tab: tab as isize, ..d }));
     layout();
     switch(DOCS.with_borrow(Vec::len) - 1);
 }
@@ -99,6 +122,10 @@ pub(super) fn close_all() {
 pub(super) fn save(ask: bool) -> bool {
     let main = main_h();
     let mut d = doc();
+    if d.big {
+        read_only(); // its control holds no text: nothing may be written from it
+        return false;
+    }
     let picked = ask || d.path.is_none();
     if picked {
         let initial = d.path.as_ref().map_or(String::new(), |p| p.display().to_string());
@@ -124,7 +151,7 @@ pub(super) fn save(ask: bool) -> bool {
                             let norm = |s: &str| s.replace("\r\n", "\n").replace('\r', "\n");
                             compare_view(main, &name(&d), &norm(&old), &norm(&text(d.edit as HWND)));
                         } else {
-                            info(main, &tf!("{}: это не текстовый файл", "{}: not a text file", tw: "{}: 這不是文字檔案", uk: "{}: це не текстовий файл", es: "{}: no es un archivo de texto", name(&d)));
+                            info(main, &no_text(&name(&d)));
                         }
                         return false;
                     }
@@ -164,75 +191,19 @@ pub(super) fn save(ask: bool) -> bool {
     send(e, EM_SETMODIFY, 0, 0);
     titles();
     unsafe { KillTimer(main_h(), SAVE_TIMER) };
+    super::look::soon(e); // the name may say another format now
     persist_session();
     true
 }
 
-/// A path as it is compared: Windows file names ignore case, and `/`, `\\?\` and a trailing slash change nothing.
-pub(super) fn norm_key(s: &str) -> String {
-    let s = s.replace('/', "\\");
-    let s = match s.strip_prefix("\\\\?\\UNC\\") {
-        Some(rest) => format!("\\\\{rest}"),
-        None => s.strip_prefix("\\\\?\\").unwrap_or(&s).to_string(),
-    };
-    s.trim_end_matches('\\').to_lowercase()
+fn no_text(name: &str) -> String {
+    tf!("{}: это не текстовый файл", "{}: not a text file", tw: "{}: 這不是文字檔案", uk: "{}: це не текстовий файл", es: "{}: no es un archivo de texto", name)
 }
 
-/// Made absolute (and spelled as the disk spells it, when the file exists) before it is compared.
-pub(super) fn same_key(p: &Path) -> String {
-    norm_key(&std::fs::canonicalize(p).or_else(|_| std::path::absolute(p)).unwrap_or_else(|_| p.to_path_buf()).to_string_lossy())
-}
-
-/// The tab of this window that has `p` open.
-pub(super) fn tab_of(p: &Path) -> Option<usize> {
-    let key = same_key(p);
-    DOCS.with_borrow(|d| d.iter().position(|d| d.path.as_deref().is_some_and(|q| same_key(q) == key)))
-}
-
-/// WM_COPYDATA's dwData: "open this file" from a notepad that was just started (#685).
-pub(super) const OPEN_MAGIC: usize = 0x5752_4E50;
-pub(super) const WM_SHOW_ME: u32 = WM_APP + 21; // posted to ourselves: come to the front after the sender got its answer
-
-/// Another notepad window asks whether `p` is open here: switch to its tab and come forward (1), or say no (0).
-pub(super) fn open_request(h: HWND, lp: LPARAM) -> LRESULT {
-    let c = unsafe { &*(lp as *const windows_sys::Win32::System::DataExchange::COPYDATASTRUCT) };
-    if c.dwData != OPEN_MAGIC || c.lpData.is_null() {
-        return 0;
-    }
-    // a modal box ("Save changes?") is up: switching tabs under it would make its answer act on another tab
-    if unsafe { windows_sys::Win32::UI::Input::KeyboardAndMouse::IsWindowEnabled(h) } == 0 {
-        return 0;
-    }
-    let bytes = unsafe { std::slice::from_raw_parts(c.lpData as *const u8, c.cbData as usize) };
-    let u: Vec<u16> = bytes.chunks_exact(2).map(|b| u16::from_le_bytes([b[0], b[1]])).collect();
-    let Some(i) = tab_of(Path::new(&from_w(&u))) else { return 0 };
-    switch(i);
-    unsafe { PostMessageW(h, WM_SHOW_ME, 0, 0) };
-    1
-}
-
-/// Asks the running notepad windows whether one has `p` open (in any tab). true = it does and has come forward.
-pub(super) fn hand_over(p: &Path) -> bool {
-    use windows_sys::Win32::System::DataExchange::COPYDATASTRUCT;
-    let text = w(&std::path::absolute(p).unwrap_or_else(|_| p.to_path_buf()).to_string_lossy());
-    let class = w("wintools-notepad");
-    let mut prev: HWND = std::ptr::null_mut();
-    loop {
-        unsafe {
-            prev = FindWindowExW(std::ptr::null_mut(), prev, class.as_ptr(), std::ptr::null());
-            if prev.is_null() {
-                return false;
-            }
-            let mut pid = 0;
-            GetWindowThreadProcessId(prev, &mut pid);
-            AllowSetForegroundWindow(pid);
-            let c = COPYDATASTRUCT { dwData: OPEN_MAGIC, cbData: (text.len() * 2) as u32, lpData: text.as_ptr() as *mut _ };
-            let mut r = 0usize;
-            if SendMessageTimeoutW(prev, WM_COPYDATA, 0, &c as *const _ as isize, SMTO_ABORTIFHUNG, 2000, &mut r) != 0 && r == 1 {
-                return true;
-            }
-        }
-    }
+/// The current tab is new and empty.
+fn untouched() -> bool {
+    let d = doc();
+    d.path.is_none() && !modified(d.edit as HWND) && unsafe { GetWindowTextLengthW(d.edit as HWND) } == 0
 }
 
 /// Into the current tab when it is new and untouched, else into a new one.
@@ -241,8 +212,21 @@ pub(super) fn open(p: PathBuf) {
     if let Some(i) = tab_of(&p) {
         return switch(i);
     }
-    let read = std::fs::metadata(&p).and_then(|m| if m.len() > MAX { Err(std::io::Error::other("> 50 MB")) } else { std::fs::read(&p) });
-    let bytes = match read {
+    if std::fs::metadata(&p).is_ok_and(|m| m.len() > MAX) {
+        // an untouched new tab makes way
+        let spare = untouched().then_some(CUR.get());
+        if open_big(p) {
+            if let Some(i) = spare {
+                let shown = CUR.get();
+                CUR.set(i);
+                close_tab();
+                switch(shown - 1);
+            }
+            persist_session();
+        }
+        return;
+    }
+    let bytes = match std::fs::read(&p) {
         Ok(b) => b,
         Err(e) => return info(main, &format!("{}: {e}", p.display())),
     };
@@ -252,10 +236,9 @@ pub(super) fn open(p: PathBuf) {
             let title = tf!("Только чтение (␀ = NUL) - {file}", "Read-only preview (␀ = NUL) - {file}", tw: "唯讀預覽（␀ = NUL） - {file}", uk: "Лише читання (␀ = NUL) - {file}", es: "Vista previa de solo lectura (␀ = NUL) - {file}");
             return read_only_view(main, &title, &preview);
         }
-        return info(main, &tf!("{}: это не текстовый файл", "{}: not a text file", tw: "{}: 這不是文字檔案", uk: "{}: це не текстовий файл", es: "{}: no es un archivo de texto", p.display()));
+        return info(main, &no_text(&p.display().to_string()));
     };
-    let d = doc();
-    if d.path.is_some() || modified(d.edit as HWND) || !text(d.edit as HWND).is_empty() {
+    if !untouched() {
         new_tab();
     }
     let e = edit();
@@ -268,6 +251,7 @@ pub(super) fn open(p: PathBuf) {
         let d = &mut all[CUR.get()];
         (d.path, d.enc, d.lf, d.disk, d.text_id, d.base_id) = (Some(p), enc, lf, Some(bytes.into()), 0, 0);
     });
+    super::look::soon(e);
     titles();
     persist_session();
 }

@@ -1,20 +1,30 @@
 //! Tabs of RichEdit controls in plain-text mode: many-step undo and redo, find and replace, zoom, font and printing.
 mod actions;
+mod big;
 mod codec;
 mod conflict;
+mod gutter;
+mod lines;
+mod look;
+mod one_window;
 mod print;
 mod session;
 mod session_store;
 mod state;
+mod syntax;
 mod tabs;
 mod tom;
+mod view;
+#[cfg(all(test, windows))]
+mod window_tests;
 
 pub use codec::{decode, write_atomic};
 
 use actions::proc;
 use session::{enabled as session_enabled, restore_session};
 use state::{DOCS, OWNS_SESSION, RESTORING, titles};
-use tabs::{hand_over, new_tab, open, switch, tab_of};
+use one_window::{hand_over, tab_of};
+use tabs::{new_tab, open, switch};
 use crate::gui::*;
 use windows_sys::Win32::System::LibraryLoader::LoadLibraryW;
 use std::path::PathBuf;
@@ -56,7 +66,7 @@ pub fn run(path: Option<PathBuf>) {
     let ctrl = |k: u16, id| (true, k, id);
     crate::gui::run(h, &[
         ctrl(b'N' as u16, 1), ctrl(b'O' as u16, 2), ctrl(b'S' as u16, 3), ctrl(b'F' as u16, 6), (false, VK_F3, 7), ctrl(b'A' as u16, 8), ctrl(b'P' as u16, 9),
-        ctrl(b'W' as u16, 10), ctrl(b'H' as u16, 13), ctrl(b'Y' as u16, 12), ctrl(VK_OEM_PLUS, 15), ctrl(VK_OEM_MINUS, 16), ctrl(b'0' as u16, 17), ctrl(VK_TAB, 18),
+        ctrl(b'W' as u16, 10), ctrl(b'H' as u16, 13), ctrl(b'Y' as u16, 12), ctrl(VK_OEM_PLUS, 15), ctrl(VK_OEM_MINUS, 16), ctrl(b'0' as u16, 17), ctrl(VK_TAB, 18), ctrl(b'G' as u16, 23),
     ]);
 }
 
@@ -67,7 +77,7 @@ mod tests {
     use super::conflict::{Change, diff};
     use super::state::Doc;
     use std::path::PathBuf;
-    use super::tabs::{norm_key, same_key};
+    use super::one_window::{norm_key, same_key};
 
     #[test]
     fn every_encoding_survives_a_round_trip() {
@@ -110,7 +120,7 @@ mod tests {
     #[test]
     fn cloning_a_tab_shares_its_disk_bytes_instead_of_copying_them() {
         let bytes = vec![b'x'; 1 << 20];
-        let d = Doc { edit: 0, tab: 0, path: None, enc: Enc::Utf8, lf: false, disk: Some(bytes.clone().into()), text_id: 0, base_id: 0 };
+        let d = Doc { edit: 0, tab: 0, path: None, enc: Enc::Utf8, lf: false, disk: Some(bytes.clone().into()), text_id: 0, base_id: 0, big: false };
         let copy = d.clone();
         assert!(std::rc::Rc::ptr_eq(d.disk.as_ref().unwrap(), copy.disk.as_ref().unwrap()));
         assert_eq!(copy.disk.as_deref(), Some(bytes.as_slice()));

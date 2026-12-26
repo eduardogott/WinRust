@@ -18,6 +18,8 @@ pub(super) struct Doc {
     // Immutable session payload IDs currently persisted on disk; 0 means unwritten/dirty.
     pub(super) text_id: u64,
     pub(super) base_id: u64,
+    /// The control is a view of a file that is too large to edit (`big`), not a text control.
+    pub(super) big: bool,
 }
 
 pub(super) const SAVE_TIMER: usize = 3;
@@ -88,7 +90,27 @@ pub(super) fn titles() {
     status_redraw();
 }
 
+/// The font of the text at its size on the screen.
+pub(super) fn text_font() -> Font {
+    let mut lf: LOGFONTW = FACE.with_borrow(|f| *f).unwrap_or_else(|| {
+        let mut lf: LOGFONTW = unsafe { std::mem::zeroed() };
+        let f = Font(crate::gui::font("Consolas", 11));
+        unsafe { GetObjectW(f.0, size_of::<LOGFONTW>() as i32, (&mut lf as *mut LOGFONTW).cast()) };
+        lf
+    });
+    lf.lfHeight = lf.lfHeight * ZOOM.get() as i32 / 100;
+    Font(unsafe { CreateFontIndirectW(&lf) })
+}
+
+/// Said when something would change or print a file that is only shown.
+pub(super) fn read_only() {
+    info(main_h(), t!("Файл больше 50 МБ открыт только для чтения: можно искать, переходить к строке и копировать.", "Files over 50 MB are open for reading only: you can search, go to a line and copy.", tw: "超過 50 MB 的檔案僅供讀取：可以搜尋、跳至指定行及複製。", uk: "Файл понад 50 МБ відкрито лише для читання: можна шукати, переходити до рядка й копіювати.", es: "Los archivos de más de 50 MB se abren solo para lectura: puedes buscar, ir a una línea y copiar.", ja: "50 MB を超えるファイルは読み取り専用で開きます。検索、行への移動、コピーができます。", pt: "Arquivos com mais de 50 MB abrem somente para leitura: dá para pesquisar, ir para uma linha e copiar.", zh: "超过 50 MB 的文件以只读方式打开：可以搜索、转到指定行和复制。", de: "Dateien über 50 MB werden nur zum Lesen geöffnet: Suchen, Gehe zu Zeile und Kopieren sind möglich.", fr: "Les fichiers de plus de 50 Mo sont ouverts en lecture seule : recherche, accès à une ligne et copie sont possibles.", tr: "50 MB'den büyük dosyalar salt okunur açılır: arama yapabilir, satıra gidebilir ve kopyalayabilirsiniz.", ko: "50MB가 넘는 파일은 읽기 전용으로 열립니다. 검색, 줄 이동, 복사는 할 수 있습니다."));
+}
+
 pub(super) fn apply_font(e: HWND) {
+    if super::big::is(e) {
+        return super::big::restyle(e);
+    }
     let f = FACE.with_borrow(|f| *f);
     let font = f.map_or_else(|| crate::gui::font("Consolas", 11), |lf| unsafe { CreateFontIndirectW(&lf) });
     let dirty = send(e, EM_GETMODIFY, 0, 0);
@@ -116,9 +138,12 @@ pub(super) fn layout() {
     let (strip, row, status) = (px(STRIP), px(ROW), px(STATUS));
     let plus = px(36);
     let width = ((cx - plus - px(16)) / docs.len().max(1) as i32).min(px(220));
+    let (top, high) = (strip + row + 1, cy - strip - row - 1 - status);
+    let numbers = if docs.is_empty() { 0 } else { super::gutter::arrange(top, high) };
     for (i, d) in docs.iter().enumerate() {
         place(d.tab as HWND, px(8) + i as i32 * width, px(8), width - px(2), strip - px(8));
-        place(d.edit as HWND, 0, strip + row + 1, cx, cy - strip - row - 1 - status);
+        let left = if d.big { 0 } else { numbers };
+        place(d.edit as HWND, left, top, cx - left, high);
     }
     place(unsafe { GetDlgItem(h, 90) }, px(10) + docs.len() as i32 * width, px(10), plus - px(4), strip - px(14));
     for i in 0..3 {
@@ -144,8 +169,7 @@ pub(super) fn status_parts() -> Option<[String; 5]> {
     let e = d.edit as HWND;
     let mut sel: CHARRANGE = unsafe { std::mem::zeroed() };
     send(e, EM_EXGETSEL, 0, &mut sel as *mut _ as isize);
-    let line = send(e, EM_EXLINEFROMCHAR, 0, sel.cpMax as isize);
-    let col = sel.cpMax as isize - send(e, EM_LINEINDEX, line as usize, 0);
+    let (line, col) = super::look::place_of(e, sel.cpMax);
     let mut q: GETTEXTLENGTHEX = unsafe { std::mem::zeroed() };
     (q.flags, q.codepage) = (GTL_NUMCHARS | GTL_PRECISE, 1200);
     let n = send(e, EM_GETTEXTLENGTHEX, &q as *const _ as usize, 0);
@@ -157,6 +181,9 @@ pub(super) fn status_parts() -> Option<[String; 5]> {
         Enc::Ansi => "ANSI",
     };
     let eol = if d.lf { "Unix (LF)" } else { "Windows (CRLF)" };
+    if let Some([place, size]) = super::big::status(e) {
+        return Some([place, size, format!("{}%", ZOOM.get()), eol.into(), enc.into()]);
+    }
     Some([tf!("Стр {}, стлб {}", "Ln {}, Col {}", tw: "第 {} 行，第 {} 欄", uk: "Ряд {}, стп {}", es: "Lín {}, Col {}", line + 1, col + 1), tf!("Символов: {n}", "{n} characters", tw: "{n} 個字元", uk: "Символів: {n}", es: "{n} caracteres"), format!("{}%", ZOOM.get()), eol.into(), enc.into()])
 }
 
