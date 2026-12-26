@@ -51,6 +51,8 @@ pub(super) fn read(p: &Path) -> io::Result<Vec<String>> {
 /// Puts `tags` into the file, or takes the stream away when there are none.
 pub(super) fn write(p: &Path, tags: &[String]) -> io::Result<()> {
     let before = holder(p)?;
+    // without streams the name would make a file of its own
+    if !volume_can(p) { return Err(io::ErrorKind::Unsupported.into()); }
     if tags.is_empty() {
         match fs::remove_file(stream(p)) { Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(e), _ => {} }
     } else {

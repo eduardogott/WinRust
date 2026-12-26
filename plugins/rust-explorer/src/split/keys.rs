@@ -30,6 +30,7 @@ pub(crate) unsafe fn key(m: &MSG) -> bool {
             Action::ExplorerCopyPath => if !paths.is_empty() { let _ = sh::clip_text(h, &path_text(&paths)); },
             Action::ExplorerPasteShortcut => if real { let made = paste_shortcuts(h, &here); reload(h); pick(&made); },
             Action::ExplorerTags => if !paths.is_empty() { crate::tags::start(h, paths.clone()) },
+            Action::ExplorerCompare => crate::sync::start(h, &paths),
             Action::ExplorerNewFolder => if real { create_entry(h, &here, true); },
             Action::ExplorerRefresh => read::again(list::selected_names()),
             _ => return handlers::handle_list_key(h, vk, mods), // tabs, search, the view: the window's

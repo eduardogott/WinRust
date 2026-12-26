@@ -256,6 +256,8 @@ pub use rename::rename_batch;
 pub use seven::seven;
 mod tags;
 pub use tags::{rename_tag, set_tags};
+mod sync;
+pub(crate) use sync::{Sync, has_bin, sync};
 pub(crate) use takeout::{materialize, wait_for};
 pub(crate) use delete::{recycle_modal};
 #[cfg(test)]
