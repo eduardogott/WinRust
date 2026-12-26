@@ -58,7 +58,7 @@ fn every_record_has_texts_an_own_id_and_no_way_out_of_its_folder() {
         for p in r.places {
             assert!(!p.dir.contains("..") && !p.dir.contains(':') && !p.dir.starts_with('\\') && !p.dir.contains('/'), "{}", r.id);
             if let Names::Any = p.names {
-                assert_eq!(p.dir, r"WinRust\mods\data", "only a folder that holds nothing else");
+                assert!([r"WinRust\mods\data", r"WinRust\startup-backup"].contains(&p.dir), "only a folder that holds nothing else");
             }
         }
     }

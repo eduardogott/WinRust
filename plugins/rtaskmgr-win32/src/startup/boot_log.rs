@@ -1,4 +1,5 @@
-use super::{Item, SERVICE, sources::{tag, xml_unescape}};
+use super::Item;
+use winrust_common::autostart::{Source, tag, xml_unescape};
 
 /// Из журнала Microsoft-Windows-Diagnostics-Performance (его ведёт сама Windows, читает только администратор).
 #[derive(Default, Debug, PartialEq)]
@@ -88,6 +89,6 @@ pub(super) fn events_xml(channel: &str, query: &str, max: usize) -> String {
 
 /// Насколько элемент автозагрузки замедлил загрузку (по журналу), мс.
 pub fn boot_impact(it: &Item, log: &BootLog) -> Option<u32> {
-    let key = if it.source == SERVICE { it.name.to_lowercase() } else { it.exe_name()? };
+    let key = if it.source == Source::Service { it.name.to_lowercase() } else { it.exe_name()? };
     log.slow.iter().find(|s| s.0 == key).map(|s| s.2)
 }

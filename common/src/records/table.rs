@@ -138,6 +138,9 @@ pub const RECORDS: &[Record] = &[
         at(Local, crate::backup::UNDO_DIR, Like("before ", ".winrust"), Dates::File),
         at(Local, crate::backup::UNDO_DIR, Like("undone ", ".winrust"), Dates::File),
     ]),
+    // without the list the note about new entries would have nothing to compare with
+    copies("startup-seen", Group::Tools, "rust-startup", &[at(Local, "WinRust", One("startup-seen.txt"), Dates::File)]),
+    copies("startup-backups", Group::Tools, "rust-startup", &[at(Local, r"WinRust\startup-backup", Any, Dates::File)]),
     Record {
         id: "mods-data", group: Group::Mods, program: "rs-launcher", switch: false, care: true, text: false,
         places: &[at(Roaming, r"WinRust\mods\data", Any, Dates::File)],

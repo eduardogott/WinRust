@@ -12,6 +12,7 @@ mod i18n;
 pub mod audio;
 pub mod apps;
 pub mod assoc;
+pub mod autostart;
 pub mod backbuf;
 pub mod backup;
 pub mod bar_displays;
