@@ -250,9 +250,33 @@ Yalnızca dosya ve kısayol eklenir. Win+I ve çubuk menüleri WinRust Ayarları
 
 ### rust-shortcuts
 
-Başlat menüsündeki **WinRust Shortcuts** ile kayıtlı altı aracın (`rust-search`, `topbar`, `rust-explorer`, `rtaskmgr-win32`, `photoview`, `wiztree`) genel ve pencere içi kısayollarını görüntüleyip değiştirebilirsiniz. Tuş birleşimlerini kaydetme, çakışma denetimi, değişiklikleri anında uygulama ve varsayılanlara dönme desteklenir.
+Başlat menüsündeki **WinRust Shortcuts** ile kayıtlı yedi aracın (`rust-search`, `topbar`, `rust-explorer`, `rtaskmgr-win32`, `photoview`, `wiztree`, `rust-color`) genel ve pencere içi kısayollarını görüntüleyip değiştirebilirsiniz. Tuş birleşimlerini kaydetme, çakışma denetimi, değişiklikleri anında uygulama ve varsayılanlara dönme desteklenir.
 
 Program dosyası, kısayol ve `%APPDATA%\WinRust\shortcuts.txt` eklenir. Standart Windows, iletişim kutusu ve kabuk kısayolları (`Ctrl+C`, `Ctrl+X`, `Ctrl+V`, `Ctrl+A`, `Esc`, `Shift+Delete`, `Alt+Tab`, `Win+1..9` vb.), `wintools`, `rust-settings` ve `rust-search` mod kısayolları bilinçli olarak bu dosyanın dışında tutulur.
+
+### rust-network
+
+Başlat menüsündeki **WinRust Network** ağ izleyicisidir: hangi programın nereye bağlandığını, ne kadar veri gönderip aldığını gösterir ve bir programı Windows Güvenlik Duvarı ile engeller.
+
+Program dosyası ve kısayol eklenir. `WinRust Network: …` adlı güvenlik duvarı kuralları yalnızca engellediğiniz programlar için oluşturulur; kaldırma sırasında silinir.
+
+### rust-apps
+
+Başlat menüsündeki **WinRust Uninstaller** uygulama kaldırıcıdır: programın kendi kaldırıcısını çalıştırır, ardından geride bıraktıklarını listeler.
+
+Program dosyası ve kısayol eklenir. Artıklar yalnızca siz onayladıktan sonra silinir: dosyalar Geri Dönüşüm Kutusu’na gider, kayıt defteri anahtarları ve görevler önce kaydedilir.
+
+### rust-startup
+
+Başlat menüsündeki **WinRust Startup** başlangıç yöneticisidir: Windows ile birlikte başlayan her şeyi açabilir, kapatabilir veya silebilirsiniz; bir program kendini eklediğinde size haber verebilir.
+
+Program dosyası ve kısayol eklenir. Yalnızca değiştirdiğiniz girdiler etkilenir; bildirimleri açtığınızda kendi başlangıç girdisini ekler.
+
+### rust-color
+
+Başlat menüsündeki **WinRust Color Picker** renk seçicidir: büyüteç, HEX / RGB / HSL ve başka biçimler, son 30 renk.
+
+Program dosyası ve kısayol eklenir.
 
 ### debloat
 
@@ -268,7 +292,7 @@ Tiny11 gibi Clipchamp, Haberler, Hava Durumu, Xbox ekran katmanları, Teams, Cor
 
 WinRust masaüstünde boş bir alana sağ tıklayıp **Simge menülerinde WinRust temasını kullan** seçeneğini etkinleştirin. Simge bağlam menülerinin üst düzeyi geçerli görünüme uyar. Varsayılan olarak kapalı olan bu seçenek menüyü bir sonraki açışınızda uygulanır. Kabuk komutları ve uzantı alt menüleri normal işleyişini korur. Kendi öğelerini çizen uzantılar bunu sürdürür.
 
-**v0.9.0 ile gelenler** ([kullanımı, İngilizce](docs/new-in-0.9.md)): aramada filtreler ve birim dönüştürme; dosya yöneticisinde birden çok dosyayı birlikte yeniden adlandırma, bölünmüş görünüm, ZIP parolaları ve 7z/TAR arşivlerini klasör gibi açma; gecikmeli ekran görüntüsü, metin ve numaralı adımlar, kayıtları GIF yapma; çubukta mikrofon ve kamera kullanımı, program başına ses düzeyi, yinelenen anımsatıcılar ve `.ics` takvimleri; fotoğraf görüntüleyicide hareketli resimler ve ayrıntılar paneli; disk araçlarında Geri Dönüşüm Kutusu ve geri alma; Ayarlar’da WinRust’ın sizinle ilgili kaydettiklerini gösteren, sınırlayan ve silen bir sayfa.
+**v0.9.0 ile gelenler** ([kullanımı, İngilizce](docs/new-in-0.9.md)): aramada filtreler ve birim dönüştürme; dosya yöneticisinde birden çok dosyayı birlikte yeniden adlandırma, bölünmüş görünüm, ZIP parolaları ve 7z/TAR arşivlerini klasör gibi açma; gecikmeli ekran görüntüsü, metin ve numaralı adımlar, kayıtları GIF yapma; çubukta mikrofon ve kamera kullanımı, program başına ses düzeyi, yinelenen anımsatıcılar ve `.ics` takvimleri; fotoğraf görüntüleyicide hareketli resimler ve ayrıntılar paneli; disk araçlarında Geri Dönüşüm Kutusu ve geri alma; Ayarlar’da WinRust’ın sizinle ilgili kaydettiklerini gösteren, sınırlayan ve silen bir sayfa. Dört yeni araç: ağ izleyicisi, uygulama kaldırıcı, başlangıç yöneticisi ve renk seçici. Ayrıca dosya yöneticisinde klasörleri karşılaştırma ve eşitleme, dosyalara etiket ve 7z parolaları; fotoğraf görüntüleyicide kırpma, yeniden boyutlandırma, dönüştürme, yan yana karşılaştırma ve konum bilgisini kaldırma; WinRust Disk’te yinelenen dosyalar ve geçen haftadan beri büyüyenler; bir de tüm ayarlar tek bir yedek dosyasında.
 
 Kaldırma işlemi değişikliklerden önce kaydedilen ayarları geri yükler. `purge` işlemi bunun dışındadır.
 
@@ -412,6 +436,7 @@ flowchart LR
     wintools["wintools"]
     settings["rust-settings"]
     shortcuts["rust-shortcuts"]
+    small["rust-network, rust-apps,\nrust-startup, rust-color"]
   end
 
   installer --> topbar
@@ -421,6 +446,7 @@ flowchart LR
   installer --> wintools
   installer --> settings
   installer --> shortcuts
+  installer --> small
 
   topbar --> reshell
   topbar --> rsdu

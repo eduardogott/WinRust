@@ -153,13 +153,17 @@ Windows 搜尋是可選項：在精簡過的 Windows 上（例如已移除 Windo
 | **photoview** | 快速相片檢視器 | 把它加到「開啟方式」裡（不會成為預設程式） |
 | **wintools** | 內建的記事本、計算機、登錄檔編輯器、事件檢視器、裝置管理員、磁碟管理、播放器和通知快顯視窗。只能格式化、調整大小和刪除非系統磁碟區；只顯示 WinRust 自己的通知 | 跟隨所選的 WinRust 樣式。透過 IFEO 替換記事本、計算機、regedit、事件檢視器、裝置管理員、磁碟管理和 Windows Media Player；解除安裝後還原 |
 | **rust-settings** | 以 Rust 撰寫的設定工具：顯示（解析度、更新頻率）、聲音（音量）、電源計畫和磁碟機空間、依應用程式調整音量並選擇裝置、夜間模式、拖曳排列顯示器、網路介面卡、各介面卡上的 Wi-Fi（密碼或 802.1X）、VPN 和代理伺服器、行動熱點（名稱、密碼）、藍牙、應用程式、Windows 更新、磁碟清理、主題、快速鍵概覽、關於。**右鍵選單** 頁面可以關閉各程式新增到右鍵選單的專案（可還原，檔案管理員重啟後生效）。藍牙檔案傳輸、各網路介面卡的收發流量、程式的大小和安裝日期。**安全**頁面顯示防毒軟體與防火牆狀態，可執行快速、完整或資料夾掃描、更新病毒定義，並顯示近期偵測紀錄以及 SmartScreen、記憶體完整性、安全開機和 TPM 的狀態；關閉保護會開啟 Windows 內建的視窗。 **動態桌布：**“個人化”頁面列出你在 Wallpaper Engine 訂閱的影片桌布，並在桌面圖示後方播放（可按顯示器分別設定，支援音量、速度、填充或適應、遊戲和全螢幕時暫停）；不支援場景和網頁桌布。也可以新增自己的影片（**「新增影片…」**）。 | 除了一個檔案和一個捷徑，什麼都不改。Win+I 和工作列上的選單會開啟這個視窗而不是 Windows 設定（只有少數罕見頁面仍然開啟系統內建的） |
-| **rust-shortcuts** | 快速鍵設定（開始功能表中的「WinRust Shortcuts」）：統一檢視與調整登錄檔中 6 個 WinRust 工具（`rust-search`、`topbar`、`rust-explorer`、`rtaskmgr-win32`、`photoview`、`wiztree`）的全域快速鍵和視窗內快速鍵，支援按鍵錄製、衝突檢測、即時套用變更與一鍵還原預設。刻意不包含在 `%APPDATA%\WinRust\shortcuts.txt` 中的內容：標準 Windows/對話方塊/系統外殼快速鍵（`Ctrl+C`/`X`/`V`/`A`、`Esc`、`Shift+Delete`、`Alt+Tab`、`Win+1..9` 等）、`wintools`、`rust-settings` 以及 `rust-search` 模組快速鍵。 | 除了一個檔案、一個捷徑和 `%APPDATA%\WinRust\shortcuts.txt`，什麼都不改。 |
+| **rust-shortcuts** | 快速鍵設定（開始功能表中的「WinRust Shortcuts」）：統一檢視與調整登錄檔中 7 個 WinRust 工具（`rust-search`、`topbar`、`rust-explorer`、`rtaskmgr-win32`、`photoview`、`wiztree`、`rust-color`）的全域快速鍵和視窗內快速鍵，支援按鍵錄製、衝突檢測、即時套用變更與一鍵還原預設。刻意不包含在 `%APPDATA%\WinRust\shortcuts.txt` 中的內容：標準 Windows/對話方塊/系統外殼快速鍵（`Ctrl+C`/`X`/`V`/`A`、`Esc`、`Shift+Delete`、`Alt+Tab`、`Win+1..9` 等）、`wintools`、`rust-settings` 以及 `rust-search` 模組快速鍵。 | 除了一個檔案、一個捷徑和 `%APPDATA%\WinRust\shortcuts.txt`，什麼都不改。 |
+| **rust-network** | 網路監視器（開始功能表中的「WinRust Network」）：查看哪些程式連到哪裡、傳送和接收多少資料；可用 Windows 防火牆封鎖某個程式 | 除了一個檔案和一個捷徑，什麼都不改。只有你封鎖的程式才會建立名為 `WinRust Network: …` 的防火牆規則；解除安裝時移除 |
+| **rust-apps** | 應用程式解除安裝工具（開始功能表中的「WinRust Uninstaller」）：執行程式自帶的解除安裝程式，然後列出它殘留的內容 | 除了一個檔案和一個捷徑，什麼都不改。殘留內容只有在你確認後才清除：檔案移到資源回收筒，登錄機碼和排程工作會先儲存 |
+| **rust-startup** | 啟動項目管理工具（開始功能表中的「WinRust Startup」）：所有隨 Windows 啟動的項目，可啟用、停用或刪除；有程式把自己加進去時可以通知你 | 除了一個檔案和一個捷徑，什麼都不改。只改你變更的項目；開啟通知時會加入它自己的啟動項目 |
+| **rust-color** | 色彩選擇器（開始功能表中的「WinRust Color Picker」）：放大鏡、HEX / RGB / HSL 等格式、最近 30 個顏色 | 除了一個檔案和一個捷徑，什麼都不改 |
 | **debloat** | 關閉遙測、診斷、Copilot、Recall、開始功能表廣告及背景執行的 Edge | 服務和登錄檔策略；舊值會被儲存，解除安裝時還原。**僅命令列：** `install debloat --yes` |
 | **purge** | 像 Tiny11 一樣移除預先安裝的軟體與不需要的元件：Clipchamp、新聞、天氣、Xbox 覆蓋層、Teams、Cortana、小工具、Skype 等等，外加遙測任務 | **不可逆，不可還原。** 應用程式會對所有使用者和映像一併移除；應用程式商店、設定、開始功能表和執行階段保留。先執行 `purge.exe`：它只會列出清單。**僅命令列：** `install purge --yes`（OneDrive 和 Edge：`purge.exe --apply --onedrive --edge`） |
 
 在 WinRust 桌面的空白處按一下滑鼠右鍵並啟用**圖示選單使用 WinRust 主題**，即可讓圖示右鍵選單的最上層選單與目前外觀一致。該選項預設關閉，下次開啟選單時生效。Shell 命令和擴充功能子選單保留原生行為；自繪選單項的擴充套件仍會自行繪製。
 
-**v0.9.0 新增**（[使用方式，英文](docs/new-in-0.9.md)）：搜尋支援篩選條件和單位換算；檔案管理員可批次重新命名、分割檢視、使用 ZIP 密碼，並像資料夾一樣開啟 7z/TAR；螢幕擷取支援延遲、文字和編號步驟，螢幕錄影可轉為 GIF；工作列顯示麥克風和相機的使用情況，可調整每個程式的音量，支援重複提醒和 `.ics` 行事曆；相片檢視器支援動畫圖片和詳細資料面板；磁碟工具支援資源回收筒和復原；設定中新增**儲存在這台電腦上**頁面，可檢視、限制和清除 WinRust 記錄的內容。
+**v0.9.0 新增**（[使用方式，英文](docs/new-in-0.9.md)）：搜尋支援篩選條件和單位換算；檔案管理員可批次重新命名、分割檢視、使用 ZIP 密碼，並像資料夾一樣開啟 7z/TAR；螢幕擷取支援延遲、文字和編號步驟，螢幕錄影可轉為 GIF；工作列顯示麥克風和相機的使用情況，可調整每個程式的音量，支援重複提醒和 `.ics` 行事曆；相片檢視器支援動畫圖片和詳細資料面板；磁碟工具支援資源回收筒和復原；設定中新增**儲存在這台電腦上**頁面，可檢視、限制和清除 WinRust 記錄的內容。四個新工具：網路監視器、應用程式解除安裝工具、啟動項目管理工具和色彩選擇器。另外，檔案管理員可比較和同步資料夾、為檔案加標籤、使用 7z 密碼；相片檢視器可裁剪、調整大小、轉換格式、並排比較和移除位置資訊；WinRust Disk 可尋找重複檔案、查看上週以來變大的內容；所有設定還可存進一個備份檔案。
 
 每一處改動都是可逆的：解除安裝會還原原始設定值。
 
@@ -298,6 +302,7 @@ flowchart LR
     wintools["wintools"]
     settings["rust-settings"]
     shortcuts["rust-shortcuts"]
+    small["rust-network, rust-apps,\nrust-startup, rust-color"]
   end
 
   installer --> topbar
@@ -307,6 +312,7 @@ flowchart LR
   installer --> wintools
   installer --> settings
   installer --> shortcuts
+  installer --> small
 
   topbar --> reshell
   topbar --> rsdu

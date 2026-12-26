@@ -153,13 +153,17 @@ UAC에서 **다른 관리자 계정**의 암호를 입력하더라도 시작 프
 | **photoview** | 빠른 사진 뷰어입니다. | "연결 프로그램" 목록에 추가되지만 기본 앱으로 바꾸지는 않습니다. |
 | **wintools** | 자체 메모장, 계산기, 레지스트리 편집기, 이벤트 뷰어, 장치 관리자, 디스크 관리, 플레이어, 알림 팝업. 포맷, 크기 조정, 삭제는 시스템이 아닌 볼륨만 가능하며 알림은 자체 알림만 | 선택한 WinRust 스타일을 따름. 메모장, 계산기, regedit, 이벤트 뷰어, 장치 관리자, 디스크 관리, Windows Media Player를 IFEO로 대체하며 제거하면 복원 |
 | **rust-settings** | Rust로 만든 설정 앱입니다. 디스플레이(해상도, 주사율), 사운드(볼륨), 전원 관리 옵션과 디스크 공간, 앱별 볼륨 및 장치 선택, 야간 모드, 드래그 방식 디스플레이 배치, 네트워크 어댑터, 모든 어댑터의 Wi-Fi(암호 또는 802.1X), VPN 및 프록시, 모바일 핫스팟(이름/암호), Bluetooth, 앱, Windows Update, 디스크 정리, 테마, 단축키 개요, 정보 등을 제공합니다. **Right-click menu** 페이지에서 프로그램이 우클릭 메뉴에 추가한 항목을 끌 수 있으며, 파일 관리자를 다시 시작하면 적용됩니다. Bluetooth 파일 전송, 어댑터별 송수신 데이터, 설치 크기/날짜가 포함된 프로그램 목록도 볼 수 있습니다. **보안** 페이지는 바이러스 백신과 방화벽 상태를 보여 주고 빠른 검사, 전체 검사, 폴더 검사와 바이러스 정의 업데이트를 실행하고 최근 탐지 항목과 SmartScreen, 메모리 무결성, 보안 부팅, TPM 상태를 보여 줍니다. 보호를 끄려면 Windows 창이 열립니다. **라이브 배경 화면:** 개인 설정 페이지에 Wallpaper Engine에서 구독한 동영상 배경이 표시되며, 선택한 영상이 바탕 화면 아이콘 뒤에서 재생됩니다(디스플레이별 지정, 음량, 속도, 채우기 또는 맞춤, 게임 및 전체 화면에서 일시 중지). 장면 및 웹 배경은 재생되지 않습니다. 직접 만든 동영상도 추가할 수 있습니다(**동영상 추가…**). | 프로그램 파일과 바로 가기 외에는 변경하지 않습니다. Win+I와 작업 표시줄 메뉴에서 Windows 설정 대신 이 창을 엽니다(일부 드문 페이지는 여전히 Windows 설정을 엽니다). |
-| **rust-shortcuts** | 단축키 설정(시작 메뉴의 `WinRust Shortcuts`): 레지스트리에 등록된 6개 WinRust 도구(`rust-search`, `topbar`, `rust-explorer`, `rtaskmgr-win32`, `photoview`, `wiztree`)의 전역 및 창 내부 단축키를 보고 사용자 지정할 수 있으며, 키 입력 녹화, 충돌 검사, 즉시 반영, 기본값 복원을 지원합니다. 표준 Windows/대화 상자/셸 키(`Ctrl+C`/`X`/`V`/`A`, `Esc`, `Shift+Delete`, `Alt+Tab`, `Win+1..9` 등), `wintools`, `rust-settings`, `rust-search` 모드 단축키는 `%APPDATA%\WinRust\shortcuts.txt`에서 의도적으로 제외됩니다. | 프로그램 파일, 바로 가기, `%APPDATA%\WinRust\shortcuts.txt` 외에는 변경하지 않습니다. |
+| **rust-shortcuts** | 단축키 설정(시작 메뉴의 `WinRust Shortcuts`): 레지스트리에 등록된 7개 WinRust 도구(`rust-search`, `topbar`, `rust-explorer`, `rtaskmgr-win32`, `photoview`, `wiztree`, `rust-color`)의 전역 및 창 내부 단축키를 보고 사용자 지정할 수 있으며, 키 입력 녹화, 충돌 검사, 즉시 반영, 기본값 복원을 지원합니다. 표준 Windows/대화 상자/셸 키(`Ctrl+C`/`X`/`V`/`A`, `Esc`, `Shift+Delete`, `Alt+Tab`, `Win+1..9` 등), `wintools`, `rust-settings`, `rust-search` 모드 단축키는 `%APPDATA%\WinRust\shortcuts.txt`에서 의도적으로 제외됩니다. | 프로그램 파일, 바로 가기, `%APPDATA%\WinRust\shortcuts.txt` 외에는 변경하지 않습니다. |
+| **rust-network** | 네트워크 모니터(시작 메뉴의 "WinRust Network")입니다. 어떤 프로그램이 어디에 연결하고 얼마나 보내고 받는지 보여 주며, Windows 방화벽으로 차단할 수 있습니다. | 프로그램 파일과 바로 가기 외에는 변경하지 않습니다. 차단한 프로그램에 대해서만 `WinRust Network: …` 이름의 방화벽 규칙을 만들며, 제거 시 삭제합니다. |
+| **rust-apps** | 앱 제거 도구(시작 메뉴의 "WinRust Uninstaller")입니다. 프로그램 자체의 제거 프로그램을 실행한 뒤 남은 항목을 나열합니다. | 프로그램 파일과 바로 가기 외에는 변경하지 않습니다. 남은 항목은 확인한 뒤에만 삭제합니다. 파일은 휴지통으로 보내고, 레지스트리 키와 작업은 먼저 저장합니다. |
+| **rust-startup** | 시작 프로그램 관리자(시작 메뉴의 "WinRust Startup")입니다. Windows와 함께 시작하는 모든 항목을 켜거나 끄거나 삭제하며, 프로그램이 자신을 추가하면 알려 줄 수 있습니다. | 프로그램 파일과 바로 가기 외에는 변경하지 않습니다. 직접 바꾼 항목만 변경하며, 알림을 켜면 자체 시작 항목을 추가합니다. |
+| **rust-color** | 색 선택 도구(시작 메뉴의 "WinRust Color Picker")입니다. 돋보기, HEX / RGB / HSL 등의 형식, 최근 색 30개를 지원합니다. | 프로그램 파일과 바로 가기 외에는 변경하지 않습니다. |
 | **debloat** | 원격 분석(예약된 작업 포함), 진단, Copilot, Recall, 시작 메뉴 광고, Edge 백그라운드 실행을 끕니다. | 서비스, 예약된 작업 및 레지스트리 정책을 변경하며 이전 값을 저장하고 제거 시 복원합니다. **명령줄 전용:** `install debloat --yes` |
 | **purge** | Tiny11처럼 Clipchamp, News, Weather, Xbox 오버레이, Teams, Cortana, Widgets, Skype 등 기본 제공 앱과 원격 분석 작업을 제거합니다. | **되돌릴 수 없습니다.** 모든 사용자와 Windows 이미지에서 앱을 제거하지만 Store, 설정, 시작 메뉴, 런타임은 유지합니다. 먼저 `purge.exe`를 실행하면 제거할 항목만 표시합니다. **명령줄 전용:** `install purge --yes` (OneDrive 및 Edge: `purge.exe --apply --onedrive --edge`) |
 
 WinRust 바탕 화면의 빈 공간을 마우스 오른쪽 버튼으로 클릭하고 **아이콘 메뉴에 WinRust 테마 사용**을 켜면 아이콘 컨텍스트 메뉴의 최상위 항목이 현재 스타일과 맞춰집니다. 기본값은 꺼짐이며 다음에 메뉴를 열 때부터 적용됩니다. 셸 명령과 확장 하위 메뉴는 기본 동작을 유지하고 직접 그리는 확장은 그대로 표시됩니다.
 
-**v0.9.0의 새 기능** ([사용 방법, 영어](docs/new-in-0.9.md)): 검색 필터와 단위 변환, 파일 관리자의 여러 파일 이름 한꺼번에 바꾸기, 분할 보기, ZIP 암호, 7z/TAR를 폴더처럼 열기, 지연 캡처와 텍스트·번호 단계, 녹화의 GIF 변환, 작업 표시줄의 마이크·카메라 사용 표시, 프로그램별 볼륨, 반복 알림, `.ics` 달력, 사진 뷰어의 움직이는 이미지와 세부 정보 패널, 디스크 도구의 휴지통과 실행 취소, 그리고 WinRust가 기록한 내용을 보고 제한하고 지우는 설정 페이지.
+**v0.9.0의 새 기능** ([사용 방법, 영어](docs/new-in-0.9.md)): 검색 필터와 단위 변환, 파일 관리자의 여러 파일 이름 한꺼번에 바꾸기, 분할 보기, ZIP 암호, 7z/TAR를 폴더처럼 열기, 지연 캡처와 텍스트·번호 단계, 녹화의 GIF 변환, 작업 표시줄의 마이크·카메라 사용 표시, 프로그램별 볼륨, 반복 알림, `.ics` 달력, 사진 뷰어의 움직이는 이미지와 세부 정보 패널, 디스크 도구의 휴지통과 실행 취소, 그리고 WinRust가 기록한 내용을 보고 제한하고 지우는 설정 페이지. 새 도구 네 가지: 네트워크 모니터, 앱 제거 도구, 시작 프로그램 관리자, 색 선택 도구. 또한 파일 관리자의 폴더 비교와 동기화, 파일 태그, 7z 암호, 사진 뷰어의 자르기, 크기 조정, 형식 변환, 나란히 비교, 위치 정보 제거, WinRust Disk의 중복 파일과 지난주 이후 늘어난 항목 보기, 그리고 모든 설정을 백업 파일 하나에 담기.
 
 모든 변경 사항은 되돌릴 수 있습니다. 제거하면 변경 전 값으로 복원합니다.
 
@@ -302,6 +306,7 @@ flowchart LR
     wintools["wintools"]
     settings["rust-settings"]
     shortcuts["rust-shortcuts"]
+    small["rust-network, rust-apps,\nrust-startup, rust-color"]
   end
 
   installer --> topbar
@@ -311,6 +316,7 @@ flowchart LR
   installer --> wintools
   installer --> settings
   installer --> shortcuts
+  installer --> small
 
   topbar --> reshell
   topbar --> rsdu

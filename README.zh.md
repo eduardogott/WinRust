@@ -153,13 +153,17 @@ Windows 搜索是可选项：在精简过的 Windows 上（例如去掉 Windows 
 | **photoview** | 一个很快的图片查看器 | 把它加到「打开方式」里（不会成为默认程序） |
 | **wintools** | 自带的记事本、计算器、注册表编辑器、事件查看器、设备管理器、磁盘管理、播放器和通知弹窗。只能格式化、调整大小和删除非系统卷；只显示自己的通知 | 跟随所选的 WinRust 样式。通过 IFEO 替换记事本、计算器、regedit、事件查看器、设备管理器、磁盘管理和 Windows Media Player；卸载后恢复 |
 | **rust-settings** | 用 Rust 写的设置：显示（分辨率、刷新率）、声音（音量）、电源计划和驱动器空间、按应用调音量和选设备、夜间模式、拖动排列显示器、网络适配器、每个适配器上的 Wi-Fi（密码或 802.1X）、VPN 和代理、移动热点（名称、密码）、蓝牙、应用、Windows 更新、磁盘清理、主题、快捷键概览、关于。**右键菜单** 页面可以关闭各程序添加到右键菜单的项目（可恢复，文件管理器重启后生效）。蓝牙文件传输、每个网卡的收发流量、程序的大小和安装日期。**安全**页面显示防病毒和防火墙状态，可运行快速、全面或文件夹扫描、更新病毒定义，并显示最近的检测记录以及 SmartScreen、内存完整性、安全启动和 TPM 的状态；关闭保护会打开 Windows 自带的窗口。 **动态壁纸：**“个性化”页面列出你在 Wallpaper Engine 订阅的视频壁纸，并在桌面图标后面播放（可按显示器分别设置，支持音量、速度、填充或适应、游戏和全屏时暂停）；不支持场景和网页壁纸。也可以添加自己的视频（**“添加视频…”**）。 | 除了一个文件和一个快捷方式，什么都不改。Win+I 和栏上的菜单会打开这个窗口而不是 Windows 设置（只有少数罕见页面仍然打开系统自带的） |
-| **rust-shortcuts** | 快捷键设置（开始菜单里的「WinRust Shortcuts」）：统一查看与调整注册表中 6 个 WinRust 工具（`rust-search`、`topbar`、`rust-explorer`、`rtaskmgr-win32`、`photoview`、`wiztree`）的全局热键和窗口内快捷键，支持按键录制、冲突检测、实时热生效与一键恢复默认。刻意不包含在 `%APPDATA%\WinRust\shortcuts.txt` 中的内容：标准 Windows/对话框/系统外壳快捷键（`Ctrl+C`/`X`/`V`/`A`、`Esc`、`Shift+Delete`、`Alt+Tab`、`Win+1..9` 等）、`wintools`、`rust-settings` 以及 `rust-search` 模组热键。 | 除了一个文件、一个快捷方式和 `%APPDATA%\WinRust\shortcuts.txt`，什么都不改。 |
+| **rust-shortcuts** | 快捷键设置（开始菜单里的「WinRust Shortcuts」）：统一查看与调整注册表中 7 个 WinRust 工具（`rust-search`、`topbar`、`rust-explorer`、`rtaskmgr-win32`、`photoview`、`wiztree`、`rust-color`）的全局热键和窗口内快捷键，支持按键录制、冲突检测、实时热生效与一键恢复默认。刻意不包含在 `%APPDATA%\WinRust\shortcuts.txt` 中的内容：标准 Windows/对话框/系统外壳快捷键（`Ctrl+C`/`X`/`V`/`A`、`Esc`、`Shift+Delete`、`Alt+Tab`、`Win+1..9` 等）、`wintools`、`rust-settings` 以及 `rust-search` 模组热键。 | 除了一个文件、一个快捷方式和 `%APPDATA%\WinRust\shortcuts.txt`，什么都不改。 |
+| **rust-network** | 网络监视器（开始菜单里的「WinRust Network」）：查看哪些程序连到哪里、发送和接收多少数据；可用 Windows 防火墙阻止某个程序 | 除了一个文件和一个快捷方式，什么都不改。只有你阻止的程序才会创建名为 `WinRust Network: …` 的防火墙规则；卸载时移除 |
+| **rust-apps** | 应用卸载工具（开始菜单里的「WinRust Uninstaller」）：运行程序自带的卸载程序，然后列出它残留的内容 | 除了一个文件和一个快捷方式，什么都不改。残留内容只有在你确认后才清除：文件移到回收站，注册表项和计划任务会先保存 |
+| **rust-startup** | 启动项管理器（开始菜单里的「WinRust Startup」）：所有随 Windows 启动的项目，可启用、停用或删除；有程序把自己加进去时可以通知你 | 除了一个文件和一个快捷方式，什么都不改。只改你改动的项目；打开通知时会添加它自己的启动项 |
+| **rust-color** | 取色器（开始菜单里的「WinRust Color Picker」）：放大镜、HEX / RGB / HSL 等格式、最近 30 个颜色 | 除了一个文件和一个快捷方式，什么都不改 |
 | **debloat** | 关闭：遥测（包括其计划任务）、诊断、Copilot、Recall、开始菜单广告、后台 Edge | 服务、计划任务和注册表策略；旧值会被保存，卸载时还原。**仅命令行：** `install debloat --yes` |
 | **purge** | 像 Tiny11 那样移除捆绑的垃圾：Clipchamp、新闻、天气、Xbox 覆盖层、Teams、Cortana、小组件、Skype 等等，外加遥测任务 | **不可逆，无法撤销。** 应用会对所有用户和镜像一并移除；应用商店、设置、开始菜单和运行库保留。先运行 `purge.exe`：它只列出清单。**仅命令行：** `install purge --yes`（OneDrive 和 Edge：`purge.exe --apply --onedrive --edge`） |
 
 在 WinRust 桌面的空白处右键单击并启用**图标菜单使用 WinRust 主题**，即可让图标右键菜单的顶层与当前外观一致。该选项默认关闭，下次打开菜单时生效。Shell 命令和扩展子菜单保留原生行为；自绘菜单项的扩展仍会自行绘制。
 
-**v0.9.0 新增**（[使用方法，英文](docs/new-in-0.9.md)）：搜索支持筛选条件和单位换算；文件管理器可批量重命名、分屏显示、使用 ZIP 密码，并像文件夹一样打开 7z/TAR；截图支持延时、文字和编号步骤，录屏可转为 GIF；任务栏显示麦克风和摄像头的使用情况，可调节每个程序的音量，支持重复提醒和 `.ics` 日历；图片查看器支持动图和详细信息面板；磁盘工具支持回收站和撤销；设置中新增一页，可查看、限制和清除 WinRust 记录的内容。
+**v0.9.0 新增**（[使用方法，英文](docs/new-in-0.9.md)）：搜索支持筛选条件和单位换算；文件管理器可批量重命名、分屏显示、使用 ZIP 密码，并像文件夹一样打开 7z/TAR；截图支持延时、文字和编号步骤，录屏可转为 GIF；任务栏显示麦克风和摄像头的使用情况，可调节每个程序的音量，支持重复提醒和 `.ics` 日历；图片查看器支持动图和详细信息面板；磁盘工具支持回收站和撤销；设置中新增一页，可查看、限制和清除 WinRust 记录的内容。四个新工具：网络监视器、应用卸载工具、启动项管理器和取色器。另外，文件管理器可比较和同步文件夹、给文件加标签、使用 7z 密码；图片查看器可裁剪、调整大小、转换格式、并排对比和删除位置信息；WinRust Disk 可查找重复文件、查看上周以来变大的内容；所有设置还可存进一个备份文件。
 
 每一处改动都是可逆的：卸载会把原来的值放回去。
 
@@ -285,6 +289,7 @@ flowchart LR
     wintools["wintools"]
     settings["rust-settings"]
     shortcuts["rust-shortcuts"]
+    small["rust-network, rust-apps,\nrust-startup, rust-color"]
   end
 
   installer --> topbar
@@ -294,6 +299,7 @@ flowchart LR
   installer --> wintools
   installer --> settings
   installer --> shortcuts
+  installer --> small
 
   topbar --> reshell
   topbar --> rsdu
