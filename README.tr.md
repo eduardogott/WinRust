@@ -237,7 +237,7 @@ Hızlı bir fotoğraf görüntüleyicisidir. **Birlikte aç** menüsüne eklenir
 
 ### wintools
 
-WinRust temasına uyan Not Defteri, Hesap Makinesi, Kayıt Defteri Düzenleyicisi, Olay Görüntüleyicisi, Aygıt Yöneticisi, Disk Yönetimi, medya oynatıcı ve açılır bildirimler sunar. Disk Yönetimi yalnızca sistem dışı birimleri biçimlendirir, yeniden boyutlandırır, oluşturur veya siler. Yalnızca kendi bildirimlerini gösterir.
+WinRust temasına uyan Not Defteri, Hesap Makinesi, Kayıt Defteri Düzenleyicisi, Olay Görüntüleyicisi, Aygıt Yöneticisi, Disk Yönetimi, medya oynatıcı, küçük bir Paint ve açılır bildirimler sunar. Disk Yönetimi yalnızca sistem dışı birimleri biçimlendirir, yeniden boyutlandırır, oluşturur veya siler. Yalnızca kendi bildirimlerini gösterir.
 
 IFEO üzerinden Not Defteri, Hesap Makinesi, regedit, Olay Görüntüleyicisi, Aygıt Yöneticisi, Disk Yönetimi ve Windows Media Player çağrıları bu araçlara yönlendirilir. Kaldırıldığında özgün uygulamalar geri gelir.
 

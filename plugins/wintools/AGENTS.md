@@ -1,8 +1,8 @@
 # wintools
 
 One exe (`wintools.exe`) that holds Notepad, Calculator, Registry Editor, Event Viewer, Device Manager, Disk Management, the media
-player and the notification card; the first argument picks the tool (`wintools <notepad|calc|regedit|events|devices|disks|player|notify> [args]`).
-The installer also registers it as the stand-in for the Windows programs through IFEO (`redirect.rs`; `mmc.exe` only for
+player, the notification card and Paint; the first argument picks the tool (`wintools <notepad|calc|regedit|events|devices|disks|player|notify|paint> [args]`).
+The installer also registers it (not Paint: Windows' own is a Store app) as the stand-in for the Windows programs through IFEO (`redirect.rs`; `mmc.exe` only for
 eventvwr/devmgmt/diskmgmt.msc, the rest passes through).
 Test with `scripts\check.ps1 -p wintools`.
 
@@ -21,4 +21,6 @@ registry. Do not run those paths to try a change; test pure logic only. Every re
 | `devices.rs`, `devices/menu.rs`, `disks/` | Device Manager and its right-click menu, Disk Management (`disks/mod.rs`, `disks/ops.rs`, the picture in `disks/map.rs`) |
 | `player/` | audio and video through Media Foundation (MFPlay): `mod.rs`, `gdip.rs`, `icons.rs`, `layout.rs`, `media.rs`, `paint.rs`, `playlist.rs`, `state.rs`, `wndproc.rs` |
 | `notify/` | `notify <title> <text> [--open <file or link>]` card and history (`mod.rs`, `centre.rs`, `history.rs`, `toast.rs`) |
+| `paint/` | the picture editor. Pure, with tests: `canvas.rs` (pixels, areas, blending), `layer.rs` (one action: tiles as they were and how much of each pixel is covered; every tool draws through it), `brush.rs`, `shapes.rs`, `fill.rs`, `history.rs` (undo), `transform.rs`, `selection.rs`, `view.rs` (zoom, scrolling, rendering), `sizes.rs`, `dib.rs`, `tools.rs` (names, letters, icons). The window: `state.rs`, `input.rs` (mouse), `sheet.rs` (the picture's window), `bar.rs`, `options.rs`, `commands.rs`, `texts.rs`, `text.rs`, `files.rs` (WIC), `clipboard.rs`, `window_tests.rs` |
+| `testing.rs` | `pump` and `shot` for tests that open a real window (pictures go to `WINRUST_SHOTS`) |
 | `redirect.rs` | standing in for Windows programs (IFEO) |

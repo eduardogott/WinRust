@@ -63,6 +63,15 @@ picture. `I` or Alt+Enter shows the details, Ctrl+Shift+C copies them.
 - **Side by side:** `C` shows two pictures with the same zoom. Tab changes the side, the arrows step through it, `S` swaps
   them, Del deletes the chosen one.
 
+## Paint
+
+**WinRust Paint** in Start (with the small tools), or `wintools paint picture.png`. It does not replace the Paint of Windows.
+
+- **Tools:** pencil, brush, eraser, fill, text, lines, arrows and shapes; point at one and the status line names it and its key. The right
+  mouse button uses the second colour, Shift keeps lines straight and sides equal, Alt picks a colour from the picture.
+- **Selection:** drag to move it, with Ctrl to copy it; Esc puts it down. A pasted picture and new text can be moved the same way.
+- **Sizes** are typed: `800 x 600`, `800 x` (the height follows) or `50%`. Files are saved as PNG, JPEG or BMP.
+
 ## Disk tools
 
 - **WinRust Disk:** Del moves a file or folder to the Recycle Bin, `T` shows what types of files fill the disk.
