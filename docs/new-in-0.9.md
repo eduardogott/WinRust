@@ -39,9 +39,15 @@ what password managers copy, and removing the mod deletes its data.
 - **Rename several files:** select them and press F2.
 - **Split view:** Ctrl+Shift+D. Tab or F6 switches sides, Ctrl+F5 copies and Ctrl+F6 moves the selection to the other side.
 - **ZIP with a password:** the archive asks when it is opened; **Compress with password…** makes one (AES-256). Names of files
-  inside a ZIP stay readable without the password: the format does not hide them.
+  inside a ZIP stay readable without the password: the format does not hide them. A 7z made there can hide them too.
 - **7z and TAR** (also `.tar.gz`, `.tar.xz` and the like) open like folders, to look inside and take files out. A 7z with a
-  password still opens in the default program.
+  password asks for it.
+- **Compare and synchronize folders:** Ctrl+Shift+K with two folders selected or in split view, or the menu of a folder. Each
+  difference shows what will be done to it: mirror one side, update both, or choose row by row (Space changes the action).
+  Nothing happens before a summary and your yes. Replaced and deleted files go to the Recycle Bin; on drives without one, such
+  as network drives, the question says that they are gone for good.
+- **Tags:** Ctrl+Shift+E, or **Tags…** in the menu, puts words on files. They show beside the name, `tag:work` finds them, and
+  the left pane lists them all. On NTFS drives they are kept inside the file and move with it; its date does not change.
 - Files opened straight from an archive are copied to `%TEMP%\WinRust-zip` first, unencrypted, and removed after a day.
 
 ## Photo viewer
@@ -49,11 +55,43 @@ what password managers copy, and removing the mod deletes its data.
 GIF, animated WebP and TIFF pages play or turn: P or Space pauses, Ctrl+Page Up / Page Down turns pages. Ctrl+C copies the
 picture. `I` or Alt+Enter shows the details, Ctrl+Shift+C copies them.
 
+- **Edit:** `X` crops, Ctrl+R resizes, Ctrl+S saves, also in another format, Ctrl+Z undoes. A replaced original goes to the
+  Recycle Bin. The video inside a "motion photo" is not kept in the new file.
+- **Remove location data:** in the right-click menu and the details panel, as a cleaned copy or in the file itself. For JPEG,
+  PNG, TIFF and WebP; not for HEIC and GIF. What camera makers write in their own notes is not looked at.
+- **Side by side:** `C` shows two pictures with the same zoom. Tab changes the side, the arrows step through it, `S` swaps
+  them, Del deletes the chosen one.
+
 ## Disk tools
 
 - **WinRust Disk:** Del moves a file or folder to the Recycle Bin, `T` shows what types of files fill the disk.
+- **Duplicates:** `D` in WinRust Disk, or `rs-du --dup D:\Photos`. One copy of each always stays, and every other one is compared with
+  it byte by byte right before it goes to the Recycle Bin.
+- **What grew:** `G` in WinRust Disk, or `rs-du --grew`. It compares with an earlier day, so there is something to see from the
+  second day you scan the drive on. Folders of 10 MB and more are noted once a day and kept for 5 weeks.
 - **rs-du:** what the cleaner takes from your own files waits 7 days in a quarantine. `u` in the cleaner or `rs-du --undo`
   brings it back; `rs-du --keep-days 30` changes the time.
+
+## Four new tools
+
+Install them from the WinRust window, or `plugin-launcher install rust-network rust-apps rust-startup rust-color`. They are in
+Start.
+
+- **WinRust Network:** which programs connect where, and how much they send and receive. **Block** adds a Windows Firewall rule
+  for the program (Windows asks for an administrator); unblock takes it away, and so does removing the tool.
+- **WinRust Uninstaller:** double-click a program to run its own uninstaller. Then it lists what was left. What surely belongs
+  to the program is ticked; look at the rest yourself. Files go to the Recycle Bin, registry keys and tasks are saved first in
+  `%LOCALAPPDATA%\WinRust\uninstaller-backup`.
+- **WinRust Startup:** everything that starts with Windows. Turn entries off and on, or delete them (a copy is kept in
+  `%LOCALAPPDATA%\WinRust\startup-backup`). **Tell me about new entries** is off until you switch it on.
+- **WinRust Color Picker:** takes a colour from anywhere on the screen, with a magnifier, and copies it in the format you
+  choose. Win+Shift+C works while it is running.
+
+## All settings in one file
+
+**Settings**, **Settings backup** saves the settings of all WinRust programs to one file and brings them back here or on another
+PC. You see what would change and tick what you want. Links to programs start unticked, because they can start something.
+**Undo** puts the old settings back. Not in the file: programs pinned to the bar, settings of mods, logs and tags on files.
 
 ## When an update misbehaves
 

@@ -14,6 +14,8 @@ How to use each of these: [docs/new-in-0.9.md](docs/new-in-0.9.md).
 - **Privacy** (*built, tests; not run on a live system*): Settings > "Stored on this PC" shows, limits and clears what WinRust writes about its user; mods need a permission of their own to see searches, never see what password managers copy, keep clipboard and search data encrypted, and lose their data when removed; removing search deletes its index.
 - **New, the bar** (*built, tests; not run on a live system*): microphone and camera use with a mute button, volume of each program, repeating reminders, `.ics` files in the calendar; screenshots after a delay, text and numbered steps on them, recordings as GIF.
 - **New, the rest** (*built, tests; not run on a live system*): filters and unit conversion in search; rust-explorer: renaming several files at once, split view, ZIP passwords, 7z and TAR as folders; photoview: moving pictures, Ctrl+C, a details panel; WinRust Disk: Recycle Bin and a view by file type; rs-du: undo of a cleaning.
+- **Four new tools** (*built, tests; not run on a live system*): rust-network (which programs connect where, blocking one with Windows Firewall), rust-apps (uninstaller that lists leftovers), rust-startup (everything that starts with Windows, optional notices about new entries), rust-color (colour picker).
+- **More for the tools that were there** (*built, tests; not run on a live system*): going back to the version before an update; all settings in one backup file; rust-explorer: comparing and synchronizing folders, 7z passwords, tags; photoview: crop, resize, convert, side by side, removing the location; WinRust Disk and rs-du: duplicates and what grew since an earlier day.
 
 ### v0.8.9
 
