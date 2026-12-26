@@ -135,7 +135,8 @@ pub(crate) unsafe fn draw_group_heading(dc: HDC, area: RECT, title: &str, folded
 pub(crate) unsafe fn grouped_icons_draw(lp: LPARAM) -> LRESULT {
     let cd = &*(lp as *const NMLVCUSTOMDRAW);
     match cd.nmcd.dwDrawStage {
-        CDDS_PREPAINT => CDRF_NOTIFYPOSTPAINT as isize,
+        CDDS_PREPAINT => (CDRF_NOTIFYITEMDRAW | CDRF_NOTIFYPOSTPAINT) as isize,
+        CDDS_ITEMPREPAINT | CDDS_ITEMPOSTPAINT => icon_tags(cd),
         CDDS_POSTPAINT => {
             let (list, dc) = (cd.nmcd.hdr.hwndFrom, cd.nmcd.hdc);
             let hot = HDRHOT.get();

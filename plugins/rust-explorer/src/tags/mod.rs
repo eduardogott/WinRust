@@ -9,6 +9,7 @@
 //! a tag is searched (`find.rs`).
 
 pub(crate) mod names;
+pub(crate) mod dots;
 pub(crate) mod index;
 mod store;
 mod stream;
@@ -58,12 +59,15 @@ pub(crate) unsafe fn changed(h: HWND, from: usize) {
     if let Some(text) = store::notice() { warn(h, &text); }
 }
 
-/// The tags of a row, for its name's cell and the details pane; "" for none.
-pub(crate) fn shown(dir: &Path, name: &str) -> String {
+/// The tags of a row, from the list in memory; no file is opened.
+pub(crate) fn of(dir: &Path, name: &str) -> Vec<String> {
     let index = store::now();
-    if index.len() == 0 { return String::new(); }
-    dir.join(name).to_str().map_or_else(String::new, |p| index.tags(p).join(" \u{00B7} ")) // a search hit's name is its whole path
+    if index.len() == 0 { return Vec::new(); }
+    dir.join(name).to_str().map_or_else(Vec::new, |p| index.tags(p).to_vec()) // a search hit's name is its whole path
 }
+
+/// The tags of a row, for its name's cell and the details pane; "" for none.
+pub(crate) fn shown(dir: &Path, name: &str) -> String { of(dir, name).join(" \u{00B7} ") }
 
 /// A file operation is done: the list follows it. `back`: it was undone.
 pub(crate) fn followed(action: &undo::UndoAction, back: bool) {
