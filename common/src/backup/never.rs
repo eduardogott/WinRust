@@ -42,6 +42,7 @@ pub const NEVER: &[Never] = &[
     no(Roaming, r"WinRust\rust-explorer-tags.txt*", ThisPc), // paths and file numbers; the tags are in the files, too
     no(Roaming, r"WinRust\Bar backups\", ThisPc), // copies of the bar's look the user makes by hand
     no(Local, r"WinRust\IconLayouts\", ThisPc),
+    no(Roaming, r"WinRust\env-backups\", ThisPc), // this PC's variables and hosts file
     no(Local, r"WinRust\gamma-base.bin", ThisPc),
     no(Local, r"WinRust\vulkan-crash.txt", ThisPc),
     no(Local, r"reshell\", ThisPc),

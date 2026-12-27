@@ -1,7 +1,7 @@
 # wintools
 
 One exe (`wintools.exe`) that holds Notepad, Calculator, Registry Editor, Event Viewer, Device Manager, Disk Management, the media
-player, the notification card, Paint and Keep awake; the first argument picks the tool (`wintools <notepad|calc|regedit|events|devices|disks|player|notify|paint|awake> [args]`).
+player, the notification card, Paint, Keep awake and the environment and hosts editor; the first argument picks the tool (`wintools <notepad|calc|regedit|events|devices|disks|player|notify|paint|awake|env> [args]`).
 The installer also registers it (not Paint: Windows' own is a Store app) as the stand-in for the Windows programs through IFEO (`redirect.rs`; `mmc.exe` only for
 eventvwr/devmgmt/diskmgmt.msc, the rest passes through).
 Test with `scripts\check.ps1 -p wintools`.
@@ -26,5 +26,6 @@ registry. Do not run those paths to try a change; test pure logic only. Every re
 | `notify/` | `notify <title> <text> [--open <file or link>]` card and history (`mod.rs`, `centre.rs`, `history.rs`, `toast.rs`) |
 | `paint/` | the picture editor. Pure, with tests: `canvas.rs` (pixels, areas, blending), `layer.rs` (one action: tiles as they were and how much of each pixel is covered; every tool draws through it), `brush.rs`, `shapes.rs`, `fill.rs`, `history.rs` (undo), `transform.rs`, `selection.rs`, `view.rs` (zoom, scrolling, rendering), `sizes.rs`, `dib.rs`, `tools.rs` (names, letters, icons). The window: `state.rs`, `input.rs` (mouse), `sheet.rs` (the picture's window), `bar.rs`, `options.rs`, `commands.rs`, `texts.rs`, `text.rs`, `files.rs` (WIC), `clipboard.rs`, `window_tests.rs` |
 | `awake/` | `awake [minutes\|off]`: keeps the PC from sleeping. `plan.rs` (pure: command line, times, the download watch, the choices file), `hold.rs` (power request, what ends it), `single.rs` (one per session, WM_COPYDATA), `tray.rs`, `ui.rs`, `mod.rs`. Choices in `%APPDATA%\WinRust\awake.txt` |
+| `env/` | `env`: environment variables and hosts. Pure with tests: `vars.rs`, `hosts.rs` (byte-for-byte lines, the debloat block is read only), `job.rs`. `store.rs` (registry, file), `apply.rs` (conflict checks; elevated copy `env --apply <file> <sha256>`), `backup.rs` (`%APPDATA%\WinRust\env-backups`), window: `mod.rs`, `view.rs`, `actions.rs`, `save.rs`, `editors.rs`, `paths.rs`, `modal.rs`. Never press Save on a real system to try a change: tests use keys and files of their own |
 | `testing.rs` | `pump` and `shot` for tests that open a real window (pictures go to `WINRUST_SHOTS`) |
 | `redirect.rs` | standing in for Windows programs (IFEO) |
