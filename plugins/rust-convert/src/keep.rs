@@ -11,6 +11,9 @@ pub struct Kept {
 }
 
 fn file(name: &str) -> Option<PathBuf> {
+    if cfg!(test) {
+        return None; // tests neither depend on the settings of the person at the computer nor change them
+    }
     Some(PathBuf::from(std::env::var_os("APPDATA")?).join("WinRust").join(name))
 }
 
