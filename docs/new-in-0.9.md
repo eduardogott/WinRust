@@ -99,6 +99,12 @@ picture. `I` or Alt+Enter shows the details, Ctrl+Shift+C copies them.
 - **rs-du:** what the cleaner takes from your own files waits 7 days in a quarantine. `u` in the cleaner or `rs-du --undo`
   brings it back; `rs-du --keep-days 30` changes the time.
 
+## Task Manager
+
+- **Last hour** (Performance page, or press H): CPU, memory, disk, network and GPU over the last 60 minutes. Point at or
+  click any moment to see which programs were busiest then. Kept in memory only, so it covers the time Task Manager has been
+  running (window or tray).
+
 ## Four new tools
 
 Install them from the WinRust window, or `plugin-launcher install rust-network rust-apps rust-startup rust-color`. They are in

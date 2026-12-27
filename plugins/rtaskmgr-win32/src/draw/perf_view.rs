@@ -4,6 +4,9 @@ use super::{PerfItem, device_width, graph::GraphBuffers, draw_vbar, graph_span, 
 
 impl App {
     pub fn draw_performance(&self, g: &G, ui: &Ui, d: &Data, lay: &Lay) {
+        if let Some(pinned) = ui.hour {
+            return self.draw_hour(g, ui, d, lay, pinned);
+        }
         let th = g.th;
         let items = perf_items_for(d, Some(ui.perf_sel)); // the other items need only what the list draws
         let mut buffers = GraphBuffers::default();

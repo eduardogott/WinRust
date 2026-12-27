@@ -3,6 +3,11 @@ use std::collections::{HashMap, VecDeque};
 use super::{Data, DiskState, EMA_SECS, Gathered, HistAcc, NicState, Proc, gather, push, timestamp};
 
 impl Data {
+    /// The clock of `hour`: seconds since this program started.
+    pub fn now(&self) -> f64 {
+        self.started.elapsed().as_secs_f64()
+    }
+
     /// Вносит готовый опрос. Возвращает сообщения от правил (их показывает интерфейс).
     pub fn apply(&mut self, Gathered { dt, sample, slow }: Gathered) -> Vec<String> {
         let src = self.src.clone();
@@ -134,6 +139,16 @@ impl Data {
             for (q, v) in s.core_kernel.iter_mut().zip(per_core_kernel) {
                 push(q, v);
             }
+        }
+
+        if !first {
+            let total = [self.cpu_total, self.mem_pct, self.sample.disk_active, (rx + tx) as f32, self.sample.gpu_total];
+            let now = self.now();
+            let procs = self.procs.iter().map(|p| (p.name.as_str(), [f64::from(p.cpu), p.mem as f64, p.disk, p.net, f64::from(p.gpu)]));
+            self.hour.feed(now, dt, total, procs, || {
+                let (_, _, _, h, m, s) = sys::local_time();
+                (h, m, s)
+            });
         }
 
         // ---- адаптеры, диски, сетевые интерфейсы: состояния и ряды ----

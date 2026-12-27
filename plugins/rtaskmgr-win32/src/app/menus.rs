@@ -95,6 +95,7 @@ impl App {
             v.push(MI::Check(t!("Показать время ядра", "Show kernel times", ja: "カーネル時間を表示", pt: "Mostrar tempos de kernel", zh: "显示内核时间", es: "Mostrar tiempos de kernel", de: "Kernelzeiten anzeigen", fr: "Afficher les temps du noyau", tr: "Çekirdek sürelerini göster", tw: "顯示核心時間", uk: "Показувати час ядра"), Act::ToggleKernelTimes, d.cfg.kernel_times));
             v.push(MI::Sep);
         }
+        v.push(MI::Check(t!("Последний час\tH", "Last hour\tH", ja: "過去 1 時間\tH", pt: "Última hora\tH", zh: "最近一小时\tH", es: "Última hora\tH", de: "Letzte Stunde\tH", fr: "Dernière heure\tH", tr: "Son bir saat\tH", tw: "最近一小時\tH", uk: "Остання година\tH"), Act::LastHour, self.ui.borrow().hour.is_some()));
         v.push(MI::Check(t!("Сводка графиков", "Graph summary view", ja: "グラフ概要ビュー", pt: "Exibição de resumo do gráfico", zh: "图表摘要视图", es: "Vista de resumen de gráficos", de: "Diagrammzusammenfassung", fr: "Vue résumée du graphique", tr: "Grafik özeti görünümü", tw: "圖表摘要檢視", uk: "Зведений перегляд графіків"), Act::ToggleSummary, d.cfg.summary));
         v.push(MI::Sub(t!("Вид", "View", ja: "表示", pt: "Exibir", zh: "查看", es: "Ver", de: "Ansicht", fr: "Affichage", tr: "Görünüm", tw: "檢視", uk: "Вигляд"), vec![
             MI::Item(t!("Обновить сейчас", "Refresh now", ja: "今すぐ更新", pt: "Atualizar agora", zh: "立即刷新", es: "Actualizar ahora", de: "Jetzt aktualisieren", fr: "Actualiser maintenant", tr: "Şimdi yenile", tw: "立即重新整理", uk: "Оновити зараз"), Act::RefreshNow),

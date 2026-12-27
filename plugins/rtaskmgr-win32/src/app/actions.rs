@@ -116,6 +116,7 @@ impl App {
                 self.save_settings();
                 return;
             }
+            Act::LastHour => return self.toggle_hour(),
             Act::CopyPerf => {
                 let text = self.perf_text();
                 nwg::Clipboard::set_data_text(&self.win, &text);
