@@ -149,7 +149,7 @@ fn expand(paths: Vec<PathBuf>) -> Vec<PathBuf> {
                 if deep > 0 {
                     walk(&p, deep - 1, v);
                 }
-            } else if p.extension().is_some_and(|e| KNOWN.contains(&e.to_string_lossy().to_lowercase().as_str())) {
+            } else if !p.to_string_lossy().contains(".unfinished.") && p.extension().is_some_and(|e| KNOWN.contains(&e.to_string_lossy().to_lowercase().as_str())) {
                 v.push(p);
             }
         }
