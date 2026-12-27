@@ -1,189 +1,189 @@
-~title WinRust Manual
-~apps All apps
-~manual Manual
-~missing Not installed yet
-~install Open the WinRust installer
-~absent This part of WinRust is not installed on this PC.
-~failed Could not start:
-~daily Every day
-~files Files and pictures
-~system Look after the PC
-~winrust WinRust itself
+~title WinRust Kılavuzu
+~apps Tüm uygulamalar
+~manual Kılavuz
+~missing Henüz yüklü değil
+~install WinRust yükleyicisini aç
+~absent WinRust'ın bu parçası bu bilgisayarda yüklü değil.
+~failed Başlatılamadı:
+~daily Her gün
+~files Dosyalar ve resimler
+~system Bilgisayar bakımı
+~winrust WinRust'ın kendisi
 
-@notepad | Notepad | Text and code, with tabs and very large files
-@calc | Calculator | Sums, graphs, dates and units
-@notes | Notes | Notebooks with pages that save themselves
-@markdown | Markdown | Writes .md files that look finished
-@paint | Paint | Light drawing and picture notes
-@player | Player | Music and video files
-@color | Colour picker | Takes a colour from anywhere on the screen
-@awake | Keep Awake | Stops the PC from falling asleep for a while
-@files | File manager | Folders with tabs, split view and tags
-@photo | Photo viewer | View, crop, compare and convert pictures
-@convert | Converter | Video, sound and pictures into other formats, or smaller
-@pdf | PDF and scanner | Read, sort, sign and scan
-@disk | Disk space | What fills the drive, and duplicate files
-@taskmgr | Task Manager | What runs, what slows the PC down, boosts
-@network | Network monitor | Which programs go online, and how much
-@uninstall | Uninstaller | Removes programs and what they leave behind
-@windows | Window tools | Keeps windows on top, see-through, and where you put them
-@startup | Startup manager | What starts together with Windows
-@health | Drive health | Is a drive getting old? In plain words
-@env | Variables and hosts | PATH, environment variables, hosts file
-@notify | Notifications | What programs have told you
-@events | Event Viewer | The log of Windows, easier to read
-@devices | Device Manager | The hardware and its drivers
-@disks | Disk Management | Partitions and drive letters
-@regedit | Registry Editor | For those who know what they change
-@settings | Settings | Windows and WinRust settings in one place
-@keys | Shortcuts | See and change every key combination
+@notepad | Not Defteri | Metin ve kod; sekmeler ve çok büyük dosyalar
+@calc | Hesap Makinesi | Hesaplar, grafikler, tarihler ve birimler
+@notes | Notlar | Sayfaları kendiliğinden kaydedilen defterler
+@markdown | Markdown | Bitmiş gibi görünen .md dosyaları yazar
+@paint | Paint | Hafif çizim ve resim notları
+@player | Oynatıcı | Müzik ve video dosyaları
+@color | Renk seçici | Ekranın herhangi bir yerinden renk alır
+@awake | Uyanık Tut | Bilgisayarın bir süre uykuya dalmasını engeller
+@files | Dosya yöneticisi | Sekmeli klasörler, bölünmüş görünüm ve etiketler
+@photo | Fotoğraf görüntüleyici | Resimleri görüntüle, kırp, karşılaştır ve dönüştür
+@convert | Dönüştürücü | Video, ses ve resimleri başka biçimlere ya da daha küçüğe
+@pdf | PDF ve tarayıcı | Oku, sırala, imzala ve tara
+@disk | Disk alanı | Diski ne dolduruyor, ve yinelenen dosyalar
+@taskmgr | Görev Yöneticisi | Ne çalışıyor, bilgisayarı ne yavaşlatıyor, hızlandırmalar
+@network | Ağ izleyicisi | Hangi programlar internete çıkıyor, ne kadar
+@uninstall | Uygulama kaldırıcı | Programları ve geride bıraktıklarını siler
+@windows | Pencere araçları | Pencereleri üstte, saydam ve koyduğun yerde tutar
+@startup | Başlangıç yöneticisi | Windows ile birlikte ne başlıyor
+@health | Disk Sağlığı | Disk yaşlanıyor mu? Sade sözlerle
+@env | Değişkenler ve hosts | PATH, ortam değişkenleri, hosts dosyası
+@notify | Bildirimler | Programların sana söyledikleri
+@events | Olay Görüntüleyicisi | Windows günlüğü, daha kolay okunur
+@devices | Aygıt Yöneticisi | Donanım ve sürücüleri
+@disks | Disk Yönetimi | Bölümler ve sürücü harfleri
+@regedit | Kayıt Defteri Düzenleyicisi | Neyi değiştirdiğini bilenler için
+@settings | Ayarlar | Windows ve WinRust ayarları tek yerde
+@keys | Kısayollar | Her tuş birleşimini gör ve değiştir
 
-== start | First steps
-WinRust replaces parts of Windows with small, fast programs. Some are apps, and you open them from the page “All apps”. Others have no window of their own: the bar, the search, the screenshots. This manual is about those.
-# Try these five things first
-- Press {search.open} and type the name of a file or program. Enter opens it.
-- Press Win+V to see what you copied earlier.
-- Press Win+Shift+S to take a picture of a part of the screen.
-- Press Ctrl+Shift+Esc for the new Task Manager.
-- Open Settings and pick a look that you like.
-# What is installed
-You choose the parts in the WinRust installer, one by one. Topics on the left that are grey belong to parts you do not have. You can add or remove a part at any time.
-# Where the programs are
-All of them are in the Start menu, too: type WinRust. Windows' own Notepad, Calculator, Registry Editor and Task Manager open ours once these parts are installed. If one of ours crashes, the original opens instead with the same file.
-! install | Open the WinRust installer
+== start | İlk adımlar
+WinRust, Windows'un parçalarını küçük ve hızlı programlarla değiştirir. Bazıları uygulamadır; onları “Tüm uygulamalar” sayfasından açarsın. Diğerlerinin kendi penceresi yoktur: çubuk, arama, ekran görüntüleri. Bu kılavuz onları anlatır.
+# Önce şu beş şeyi dene
+- {search.open} tuşlarına bas ve bir dosya ya da program adı yaz. Enter açar.
+- Daha önce kopyaladıklarını görmek için Win+V'ye bas.
+- Ekranın bir bölümünü almak için Win+Shift+S'ye bas.
+- Yeni Görev Yöneticisi için Ctrl+Shift+Esc'ye bas.
+- Ayarlar'ı aç ve beğendiğin bir görünüm seç.
+# Neler yüklü
+Parçaları WinRust yükleyicisinde tek tek seçersin. Soldaki gri konular sende olmayan parçalara aittir. Bir parçayı istediğin zaman ekleyebilir ya da kaldırabilirsin.
+# Programlar nerede
+Hepsi Başlat menüsünde de var: WinRust yaz. Bu parçalar yüklüyken Windows'un Not Defteri, Hesap Makinesi, Kayıt Defteri Düzenleyicisi ve Görev Yöneticisi bizimkileri açar. Bizimkilerden biri çökerse aynı dosyayla aslı açılır.
+! install | WinRust yükleyicisini aç
 
-== smooth | The Smooth bar
-A bar of glass islands takes the place of the taskbar. In the middle is the pill: it shows what matters now, such as music, a timer or the volume. Windows itself is not changed; when Smooth ends, your old taskbar comes back.
-# Try this
-- Press the Windows key: Start and search. Type a name, a sum or a few words.
-- Click the pill: player, timer, to-do list, calendar and the last things you copied.
-- Point at an app on the bar to see its windows live.
-- Drag files onto the pill to keep them at hand, then drag them out into another program.
-- Click with the right mouse button on almost anything for its menu.
-# Keys
-> Win | Start and search
-> Win+1 … Win+9 | That app on the bar; with Shift a new window
-> Win+A | Quick settings: Wi-Fi, Bluetooth, sound, brightness
-> Win+N | Notifications
-> Win+V | What you copied. Enter pastes, Ctrl+P keeps an entry
-> Win+Ctrl+V | The volume of each program
-> Win+Shift+S | Screenshot
-> Win+Shift+R | Screen recording
-> Alt+Tab | Windows. Type to filter, Delete closes one
-# Good to know
-- To move an island or an app, drag it.
-- Smooth has settings of its own: click with the right mouse button on the bar.
-- The other bar of WinRust and Smooth cannot be installed together.
-- If the taskbar is ever missing, run this in a terminal: "C:\Program Files\smooth\smooth.exe" --restore
+== smooth | Smooth çubuğu
+Görev çubuğunun yerini cam adacıklardan oluşan bir çubuk alır. Ortada hap vardır: müzik, zamanlayıcı ya da ses düzeyi gibi o an önemli olanı gösterir. Windows'un kendisi değişmez; Smooth kapanınca eski görev çubuğun geri gelir.
+# Bunu dene
+- Windows tuşuna bas: Başlat ve arama. Bir ad, bir işlem ya da birkaç sözcük yaz.
+- Hapa tıkla: oynatıcı, zamanlayıcı, yapılacaklar listesi, takvim ve son kopyaladıkların.
+- Pencerelerini canlı görmek için çubuktaki bir uygulamanın üzerine gel.
+- Dosyaları elinin altında tutmak için hapa sürükle, sonra başka bir programa sürükle.
+- Menüsü için hemen her şeye sağ tıkla.
+# Tuşlar
+> Win | Başlat ve arama
+> Win+1 … Win+9 | Çubuktaki o uygulama; Shift ile yeni pencere
+> Win+A | Hızlı ayarlar: Wi-Fi, Bluetooth, ses, parlaklık
+> Win+N | Bildirimler
+> Win+V | Kopyaladıkların. Enter yapıştırır, Ctrl+P bir girdiyi saklar
+> Win+Ctrl+V | Her programın ses düzeyi
+> Win+Shift+S | Ekran görüntüsü
+> Win+Shift+R | Ekran kaydı
+> Alt+Tab | Pencereler. Süzmek için yaz, Delete birini kapatır
+# Bilmekte fayda var
+- Bir adacığı ya da uygulamayı taşımak için sürükle.
+- Smooth'un kendi ayarları var: çubuğa sağ tıkla.
+- WinRust'ın diğer çubuğu ile Smooth birlikte yüklenemez.
+- Görev çubuğu bir gün kaybolursa bir terminalde şunu çalıştır: "C:\Program Files\smooth\smooth.exe" --restore
 
-== topbar | The WinRust bar
-This bar takes the place of the Windows taskbar. It shows your programs, the clock and the icons of programs in the background. It can sit at any edge of the screen.
-# Try this
-- Click the gear at the left end of the bar: Bar settings. Position, size, hiding and the look are there.
-- Click with the right mouse button on a program for its menu; there you can pin it.
-- Click the network, sound or battery icon for the quick settings. The button beside the volume slider sets the volume of each program.
-- Click the clock for the calendar. You can add reminders there, also repeating ones.
-- While a program uses the microphone or the camera, an icon appears on the bar. A click on the microphone mutes it.
-# Keys
-> {topbar.clipboard} | What you copied
-> {topbar.snip} | Screenshot of a part of the screen
-> {topbar.screenshot} | Screenshot
-> {topbar.record} | Screen recording
-> {topbar.emoji} | Emoji and symbols
-> {topbar.mic_mute} | Microphone on or off
-> {topbar.power_menu} | Tools of Windows for advanced users
-> {topbar.tile} | Put all open windows side by side
-> {topbar.snap_left}, {topbar.snap_right} | Window to the left or right half
-> {shell.desktop_1}, {shell.desktop_2}, {shell.desktop_3} | Go to that desktop
-# Good to know
-- Removing the bar in the installer brings the Windows taskbar back.
-- To only try it, use the button “Try for 15 minutes” in the installer while nothing is installed.
-! settings | Open Settings
+== topbar | WinRust çubuğu
+Bu çubuk Windows görev çubuğunun yerini alır. Programlarını, saati ve arka plandaki programların simgelerini gösterir. Ekranın herhangi bir kenarında durabilir.
+# Bunu dene
+- Çubuğun sol ucundaki dişliye tıkla: Çubuk ayarları. Konum, boyut, gizleme ve görünüm orada.
+- Menüsü için bir programa sağ tıkla; oradan sabitleyebilirsin.
+- Hızlı ayarlar için ağ, ses ya da pil simgesine tıkla. Ses kaydırıcısının yanındaki düğme her programın ses düzeyini ayarlar.
+- Takvim için saate tıkla. Orada yinelenenler de dahil hatırlatıcı ekleyebilirsin.
+- Bir program mikrofonu ya da kamerayı kullanırken çubukta bir simge görünür. Mikrofona tıklamak onu sessize alır.
+# Tuşlar
+> {topbar.clipboard} | Kopyaladıkların
+> {topbar.snip} | Ekranın bir bölümünün görüntüsü
+> {topbar.screenshot} | Ekran görüntüsü
+> {topbar.record} | Ekran kaydı
+> {topbar.emoji} | Emoji ve simgeler
+> {topbar.mic_mute} | Mikrofon açık ya da kapalı
+> {topbar.power_menu} | İleri düzey kullanıcılar için Windows araçları
+> {topbar.tile} | Açık tüm pencereleri yan yana diz
+> {topbar.snap_left}, {topbar.snap_right} | Pencere sol ya da sağ yarıya
+> {shell.desktop_1}, {shell.desktop_2}, {shell.desktop_3} | O masaüstüne git
+# Bilmekte fayda var
+- Çubuğu yükleyicide kaldırmak Windows görev çubuğunu geri getirir.
+- Sadece denemek için, hiçbir şey yüklü değilken yükleyicideki “Yüklemeden 15 dakika dene” düğmesini kullan.
+! settings | Ayarlar'ı aç
 
-== search | Search
-Press {search.open} anywhere and type. Results come at once, because the search keeps a list of all file names on your NTFS drives. Enter opens the first one.
-# More than file names
-> 12*7+3 | Works out a sum
-> 5 kg to lb | Converts units. Enter copies the result
-> text:invoice | Looks inside files. {search.inside} does the same for what you have typed
-> report size:>10mb | Only large files
-> modified:week | Changed in the last week
-> folder:downloads | Only in folders with that name
-> type:image | Pictures. Also video, audio, documents, archives
-> ext:pdf | Only that kind of file
-> "two words" -draft | Exactly these words, without “draft”
-> mods | The shop for small additions
-# Good to know
-- Click with the right mouse button on a result for more: open its folder, copy its path and so on.
-- Windows Search stays on beside it. You can switch it off in the installer, behind the gear of “File search”.
-- The key can be changed in Shortcuts.
-- What is found inside a file is shown with the line it is in. PDF, Word, Excel, PowerPoint, OpenDocument, e-books, e-mails and code are read; text in pictures is not.
-! keys | Change the keys
+== search | Arama
+Her yerde {search.open} tuşlarına bas ve yaz. Sonuçlar anında gelir, çünkü arama NTFS sürücülerindeki tüm dosya adlarının listesini tutar. Enter ilkini açar.
+# Dosya adlarından fazlası
+> 12*7+3 | İşlem yapar
+> 5 kg to lb | Birim çevirir. Enter sonucu kopyalar
+> text:invoice | Dosyaların içine bakar. {search.inside} yazdıkların için aynısını yapar
+> report size:>10mb | Yalnızca büyük dosyalar
+> modified:week | Son bir haftada değişenler
+> folder:downloads | Yalnızca o adlı klasörlerde
+> type:image | Resimler. Ayrıca video, ses, belge, arşiv
+> ext:pdf | Yalnızca bu tür dosya
+> "two words" -draft | Tam bu sözcükler, “draft” olmadan
+> mods | Küçük eklentiler dükkânı
+# Bilmekte fayda var
+- Daha fazlası için bir sonuca sağ tıkla: klasörünü aç, yolunu kopyala ve benzeri.
+- Windows Arama yanında açık kalır. Yükleyicide “Dosya arama” dişlisinin arkasından kapatabilirsin.
+- Tuş, Kısayollar'dan değiştirilebilir.
+- Dosyanın içinde bulunan, bulunduğu satırla gösterilir. PDF, Word, Excel, PowerPoint, OpenDocument, e-kitaplar, e-postalar ve kod okunur; resimlerdeki yazı okunmaz.
+! keys | Tuşları değiştir
 
-== explorer | Folders and the desktop
-There are two ways to use the file manager. As an app it opens beside Windows' own Explorer. As “Explorer replacement” every folder opens in it, and it draws the desktop, too; that needs the WinRust bar.
-# Keys
-> {explorer.new_tab} | New tab
-> {explorer.split} | Two folders side by side
-> {explorer.copy_other}, {explorer.move_other} | Copy or move to the other side
-> {explorer.quick_look} | A quick look at a file without opening it
-> {explorer.rename} | Rename, also many files at once
-> {explorer.search} | Search in this folder
-> {explorer.tags} | Put a tag on files; tag:work finds them again
-> {explorer.compare} | Compare two folders and make them equal
-> {explorer.undo} | Undo
-# In the menu of the right mouse button
-- Compress, also with a password. ZIP, 7z and TAR files open like folders.
-- Checksums: shows whether a download is complete and genuine.
-- Secure delete: overwrites the file first. It says honestly when that cannot help, as on an SSD.
-! files | Open the file manager
+== explorer | Klasörler ve masaüstü
+Dosya yöneticisini kullanmanın iki yolu var. Uygulama olarak Windows Gezgini'nin yanında açılır. “Explorer değişimi” olarak her klasör onda açılır ve masaüstünü de o çizer; bunun için WinRust çubuğu gerekir.
+# Tuşlar
+> {explorer.new_tab} | Yeni sekme
+> {explorer.split} | İki klasör yan yana
+> {explorer.copy_other}, {explorer.move_other} | Diğer tarafa kopyala ya da taşı
+> {explorer.quick_look} | Dosyayı açmadan hızlı bakış
+> {explorer.rename} | Yeniden adlandır, birçok dosyayı birden de
+> {explorer.search} | Bu klasörde ara
+> {explorer.tags} | Dosyalara etiket koy; tag:work onları yine bulur
+> {explorer.compare} | İki klasörü karşılaştır ve eşitle
+> {explorer.undo} | Geri al
+# Sağ tık menüsünde
+- Sıkıştır, parolayla da. ZIP, 7z ve TAR dosyaları klasör gibi açılır.
+- Sağlama toplamları: indirilenin eksiksiz ve gerçek olup olmadığını gösterir.
+- Güvenli silme: önce dosyanın üzerine yazar. SSD'de olduğu gibi bunun işe yaramadığı durumları dürüstçe söyler.
+! files | Dosya yöneticisini aç
 
-== shots | Screenshots and recordings
-They come with either bar, WinRust's or Smooth. Press Win+Shift+S, then drag over the part you want.
-# In the picture
-- Pen, box, arrow, blur and text are in the small toolbar at the selection. “Steps” numbers your clicks 1, 2, 3.
-- D waits 3, 5 or 10 seconds, for menus that would close.
-- S takes a whole page that has to be scrolled.
-- QR codes on the screen are read by themselves: Q copies what is in it, O opens the address.
-- Pin keeps the picture on top of all windows.
-# Recording
-Win+Shift+R records the screen as a video. The notice afterwards has a button that makes a GIF of it.
+== shots | Ekran görüntüleri ve kayıtlar
+Her iki çubukla da gelir, WinRust'ınki ya da Smooth. Win+Shift+S'ye bas, sonra istediğin bölümün üzerinde sürükle.
+# Görüntüde
+- Kalem, kutu, ok, bulanıklaştırma ve metin, seçimin yanındaki küçük araç çubuğunda. “Adımlar” tıklamalarını 1, 2, 3 diye numaralar.
+- D, kapanacak menüler için 3, 5 ya da 10 saniye bekler.
+- S, kaydırılması gereken tüm sayfayı alır.
+- Ekrandaki QR kodları kendiliğinden okunur: Q içeriğini kopyalar, O adresi açar.
+- Pin, resmi tüm pencerelerin üstünde tutar.
+# Kayıt
+Win+Shift+R ekranı video olarak kaydeder. Ardından gelen bildirimde bundan GIF yapan bir düğme vardır.
 
-== clipboard | What you copied
-Win+V shows the texts and pictures you copied earlier. Choose one and press Enter to paste it.
-# Good to know
-- The list is encrypted for your Windows account. Another user of this PC cannot read it.
-- What password managers copy is left out.
-- You can empty it or let it forget by itself after some days: Settings, “Stored on this PC”.
-! settings | Open Settings
+== clipboard | Kopyaladıkların
+Win+V daha önce kopyaladığın metin ve resimleri gösterir. Birini seç ve yapıştırmak için Enter'a bas.
+# Bilmekte fayda var
+- Liste Windows hesabın için şifrelenir. Bu bilgisayardaki başka bir kullanıcı okuyamaz.
+- Parola yöneticilerinin kopyaladıkları listeye alınmaz.
+- Listeyi boşaltabilir ya da birkaç gün sonra kendiliğinden unutmasını sağlayabilirsin: Ayarlar, “Stored on this PC”.
+! settings | Ayarlar'ı aç
 
-== looks | Looks and languages
-All WinRust programs share one look. You change it once and every open program follows at once.
-- With the WinRust bar: the gear on the bar, then Theme.
-- Without it: Settings, Personalization.
-There are calm ones like Normal and Floating dock, and special ones like Terminal, Windows 98 and the glass of Oxid. You can save looks of your own and let them change with the light and dark mode of Windows.
-The language is on the same pages.
-# Take your settings with you
-Settings, “Settings backup” saves the settings of all WinRust programs in one file and brings them back, here or on another PC.
-! settings | Open Settings
+== looks | Görünümler ve diller
+Tüm WinRust programları aynı görünümü paylaşır. Bir kez değiştirirsin, açık her program hemen uyar.
+- WinRust çubuğu varsa: çubuktaki dişli, sonra Tema.
+- Yoksa: Ayarlar, Kişiselleştirme.
+Normal ve Yüzen dock gibi sakin olanlar ile Terminal, Windows 98 ve Oxid camı gibi özel olanlar var. Kendi görünümlerini kaydedip Windows'un açık ve koyu moduyla değişmelerini sağlayabilirsin.
+Dil de aynı sayfalarda.
+# Ayarlarını yanında götür
+Ayarlar, “Settings backup” tüm WinRust programlarının ayarlarını tek dosyaya kaydeder ve burada ya da başka bir bilgisayarda geri yükler.
+! settings | Ayarlar'ı aç
 
-== privacy | Your data
-WinRust has no account, no advertising and does not report what you do.
-- “Stored on this PC” in Settings lists everything it writes down about you, such as launches, searches and visited folders. Each row can be cleared, switched off or forgotten after some days.
-- Once an hour it asks GitHub whether there is a new version. You can switch that off in Settings.
-- Some functions use the internet only when you ask for them, such as updates of other programs.
-! settings | Open Settings
+== privacy | Verilerin
+WinRust'ın hesabı ve reklamı yoktur, ne yaptığını da bildirmez.
+- Ayarlar'daki “Stored on this PC”, hakkında yazdığı her şeyi listeler: başlatmalar, aramalar, gezilen klasörler. Her satır silinebilir, kapatılabilir ya da birkaç gün sonra unutulabilir.
+- Saatte bir GitHub'a yeni sürüm olup olmadığını sorar. Bunu Ayarlar'da kapatabilirsin.
+- Bazı işlevler interneti yalnızca sen istediğinde kullanır, örneğin diğer programların güncellemeleri.
+! settings | Ayarlar'ı aç
 
-== help | If something goes wrong
-# The taskbar or the desktop is missing
-- Press Ctrl+Alt+Del, choose Task Manager, then “Run new task”, and type explorer.exe.
-- Then open the WinRust installer and remove the part that caused it.
-# A program misbehaves after an update
-Settings, WinRust Updates, “Go back to v…” brings back the version before. Your settings stay.
-# One of our programs crashes
-The program of Windows opens instead, with the same file. After three crashes Windows' program is used until the next update.
-# Your antivirus complains
-The programs are not signed with a paid certificate, so some antivirus programs are suspicious. If one deletes a program, bring it back from the quarantine or install the part again.
-# Put Windows back as it was
-Open the WinRust installer and choose “Restore Windows”, or Windows Settings, Apps, WinRust, Uninstall. Windows gets its own taskbar, Explorer and Task Manager back, then WinRust checks that nothing of it is left. Your files stay. Apps that you removed with “Remove apps” do not come back; they are in the Microsoft Store.
-! install | Open the WinRust installer
+== help | Bir şeyler ters giderse
+# Görev çubuğu ya da masaüstü kayboldu
+- Ctrl+Alt+Del'e bas, Görev Yöneticisi'ni seç, sonra “Yeni görev çalıştır” ve explorer.exe yaz.
+- Ardından WinRust yükleyicisini aç ve buna yol açan parçayı kaldır.
+# Bir program güncellemeden sonra yaramazlık yapıyor
+Ayarlar, WinRust Güncellemeleri, “v… sürümüne dön” önceki sürümü geri getirir. Ayarların kalır.
+# Programlarımızdan biri çöküyor
+Yerine aynı dosyayla Windows'un programı açılır. Üç çökmeden sonra bir sonraki güncellemeye kadar Windows'un programı kullanılır.
+# Antivirüsün şikâyet ediyor
+Programlar ücretli bir sertifikayla imzalı değil, bu yüzden bazı antivirüsler kuşkulanır. Biri bir programı silerse karantinadan geri al ya da parçayı yeniden yükle.
+# Windows'u eski haline döndür
+WinRust yükleyicisini açıp “Windows'u geri yükle”yi seç ya da Windows Ayarlar, Uygulamalar, WinRust, Kaldır. Windows kendi görev çubuğunu, Gezgin'i ve Görev Yöneticisi'ni geri alır, sonra WinRust ondan hiçbir şey kalmadığını denetler. Dosyaların kalır. “Remove apps” ile kaldırdığın uygulamalar geri gelmez; Microsoft Store'da bulunurlar.
+! install | WinRust yükleyicisini aç

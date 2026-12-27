@@ -1,189 +1,189 @@
-~title WinRust Manual
-~apps All apps
-~manual Manual
-~missing Not installed yet
-~install Open the WinRust installer
-~absent This part of WinRust is not installed on this PC.
-~failed Could not start:
-~daily Every day
-~files Files and pictures
-~system Look after the PC
-~winrust WinRust itself
+~title WinRust マニュアル
+~apps すべてのアプリ
+~manual マニュアル
+~missing まだインストールされていません
+~install WinRust インストーラーを開く
+~absent WinRust のこの部分は、この PC にインストールされていません。
+~failed 起動できませんでした:
+~daily 毎日使う
+~files ファイルと画像
+~system PC の手入れ
+~winrust WinRust 本体
 
-@notepad | Notepad | Text and code, with tabs and very large files
-@calc | Calculator | Sums, graphs, dates and units
-@notes | Notes | Notebooks with pages that save themselves
-@markdown | Markdown | Writes .md files that look finished
-@paint | Paint | Light drawing and picture notes
-@player | Player | Music and video files
-@color | Colour picker | Takes a colour from anywhere on the screen
-@awake | Keep Awake | Stops the PC from falling asleep for a while
-@files | File manager | Folders with tabs, split view and tags
-@photo | Photo viewer | View, crop, compare and convert pictures
-@convert | Converter | Video, sound and pictures into other formats, or smaller
-@pdf | PDF and scanner | Read, sort, sign and scan
-@disk | Disk space | What fills the drive, and duplicate files
-@taskmgr | Task Manager | What runs, what slows the PC down, boosts
-@network | Network monitor | Which programs go online, and how much
-@uninstall | Uninstaller | Removes programs and what they leave behind
-@windows | Window tools | Keeps windows on top, see-through, and where you put them
-@startup | Startup manager | What starts together with Windows
-@health | Drive health | Is a drive getting old? In plain words
-@env | Variables and hosts | PATH, environment variables, hosts file
-@notify | Notifications | What programs have told you
-@events | Event Viewer | The log of Windows, easier to read
-@devices | Device Manager | The hardware and its drivers
-@disks | Disk Management | Partitions and drive letters
-@regedit | Registry Editor | For those who know what they change
-@settings | Settings | Windows and WinRust settings in one place
-@keys | Shortcuts | See and change every key combination
+@notepad | メモ帳 | テキストとコード。タブと非常に大きいファイルに対応
+@calc | 電卓 | 計算、グラフ、日付と単位
+@notes | ノート | ページが自動保存されるノートブック
+@markdown | Markdown | 仕上がった見た目の .md ファイルを書く
+@paint | ペイント | 軽い描画と画像へのメモ
+@player | プレーヤー | 音楽と動画ファイル
+@color | カラー ピッカー | 画面のどこからでも色を取る
+@awake | スリープ防止 | しばらく PC がスリープしないようにする
+@files | ファイル マネージャー | タブ、分割表示、タグ付きのフォルダー
+@photo | フォト ビューアー | 画像の表示、切り抜き、比較、変換
+@convert | コンバーター | 動画・音声・画像を別の形式や小さいサイズに
+@pdf | PDF とスキャナー | 読む、並べ替える、署名する、スキャンする
+@disk | ディスク容量 | 何がドライブを埋めているか、重複ファイル
+@taskmgr | タスク マネージャー | 動いているもの、PC を遅くするもの、ブースト
+@network | ネットワーク モニター | どのプログラムがどれだけ通信しているか
+@uninstall | アンインストーラー | プログラムとその残りかすを削除
+@windows | ウィンドウ ツール | ウィンドウを最前面に、半透明に、置いた場所に保つ
+@startup | スタートアップ管理 | Windows と一緒に起動するもの
+@health | ドライブの健康状態 | ドライブは古くなっていないか。やさしい言葉で
+@env | 環境変数と hosts | PATH、環境変数、hosts ファイル
+@notify | 通知 | プログラムが知らせてきたこと
+@events | イベント ビューアー | Windows のログを読みやすく
+@devices | デバイス マネージャー | ハードウェアとドライバー
+@disks | ディスクの管理 | パーティションとドライブ文字
+@regedit | レジストリ エディター | 何を変えるか分かっている人向け
+@settings | 設定 | Windows と WinRust の設定を一か所に
+@keys | ショートカット | すべてのキー操作を確認・変更
 
-== start | First steps
-WinRust replaces parts of Windows with small, fast programs. Some are apps, and you open them from the page “All apps”. Others have no window of their own: the bar, the search, the screenshots. This manual is about those.
-# Try these five things first
-- Press {search.open} and type the name of a file or program. Enter opens it.
-- Press Win+V to see what you copied earlier.
-- Press Win+Shift+S to take a picture of a part of the screen.
-- Press Ctrl+Shift+Esc for the new Task Manager.
-- Open Settings and pick a look that you like.
-# What is installed
-You choose the parts in the WinRust installer, one by one. Topics on the left that are grey belong to parts you do not have. You can add or remove a part at any time.
-# Where the programs are
-All of them are in the Start menu, too: type WinRust. Windows' own Notepad, Calculator, Registry Editor and Task Manager open ours once these parts are installed. If one of ours crashes, the original opens instead with the same file.
-! install | Open the WinRust installer
+== start | はじめの一歩
+WinRust は Windows の一部を、小さくて速いプログラムに置き換えます。アプリは「すべてのアプリ」ページから開けます。自分のウィンドウを持たないものもあります。バー、検索、スクリーンショットです。このマニュアルはそれらの説明です。
+# まずこの 5 つを試してください
+- {search.open} を押してファイル名やプログラム名を入力します。Enter で開きます。
+- Win+V を押すと、前にコピーしたものが見られます。
+- Win+Shift+S を押すと、画面の一部を撮れます。
+- Ctrl+Shift+Esc で新しいタスク マネージャーが開きます。
+- 設定を開いて、気に入った見た目を選びましょう。
+# インストール済みのもの
+部品は WinRust インストーラーで一つずつ選びます。左側の灰色の項目は、入っていない部品のものです。部品はいつでも追加・削除できます。
+# プログラムの場所
+すべてスタート メニューにもあります。WinRust と入力してください。これらの部品を入れると、Windows のメモ帳、電卓、レジストリ エディター、タスク マネージャーは WinRust のものを開きます。WinRust のアプリが異常終了したら、同じファイルで元のアプリが開きます。
+! install | WinRust インストーラーを開く
 
-== smooth | The Smooth bar
-A bar of glass islands takes the place of the taskbar. In the middle is the pill: it shows what matters now, such as music, a timer or the volume. Windows itself is not changed; when Smooth ends, your old taskbar comes back.
-# Try this
-- Press the Windows key: Start and search. Type a name, a sum or a few words.
-- Click the pill: player, timer, to-do list, calendar and the last things you copied.
-- Point at an app on the bar to see its windows live.
-- Drag files onto the pill to keep them at hand, then drag them out into another program.
-- Click with the right mouse button on almost anything for its menu.
-# Keys
-> Win | Start and search
-> Win+1 … Win+9 | That app on the bar; with Shift a new window
-> Win+A | Quick settings: Wi-Fi, Bluetooth, sound, brightness
-> Win+N | Notifications
-> Win+V | What you copied. Enter pastes, Ctrl+P keeps an entry
-> Win+Ctrl+V | The volume of each program
-> Win+Shift+S | Screenshot
-> Win+Shift+R | Screen recording
-> Alt+Tab | Windows. Type to filter, Delete closes one
-# Good to know
-- To move an island or an app, drag it.
-- Smooth has settings of its own: click with the right mouse button on the bar.
-- The other bar of WinRust and Smooth cannot be installed together.
-- If the taskbar is ever missing, run this in a terminal: "C:\Program Files\smooth\smooth.exe" --restore
+== smooth | Smooth バー
+ガラスの島でできたバーがタスクバーの代わりになります。中央の「ピル」には、音楽、タイマー、音量など、今大事なものが表示されます。Windows 自体は変わりません。Smooth を終了すると、元のタスクバーが戻ります。
+# 試してみる
+- Windows キーを押すと、スタートと検索。名前、計算式、いくつかの言葉を入力します。
+- ピルをクリック: プレーヤー、タイマー、ToDo リスト、カレンダー、最近コピーしたもの。
+- バーのアプリにマウスを乗せると、そのウィンドウがライブで見えます。
+- ファイルをピルにドラッグして手元に置き、あとで別のプログラムへドラッグします。
+- たいていのものは右クリックするとメニューが出ます。
+# キー
+> Win | スタートと検索
+> Win+1 … Win+9 | バーのそのアプリ。Shift を押すと新しいウィンドウ
+> Win+A | クイック設定: Wi-Fi、Bluetooth、サウンド、明るさ
+> Win+N | 通知
+> Win+V | コピーしたもの。Enter で貼り付け、Ctrl+P で項目を残す
+> Win+Ctrl+V | プログラムごとの音量
+> Win+Shift+S | スクリーンショット
+> Win+Shift+R | 画面録画
+> Alt+Tab | ウィンドウ切り替え。入力で絞り込み、Delete で閉じる
+# 知っておくと便利
+- 島やアプリはドラッグで移動できます。
+- Smooth には専用の設定があります。バーを右クリックしてください。
+- WinRust のもう一つのバーと Smooth は同時にインストールできません。
+- タスクバーが消えてしまったら、ターミナルで次を実行してください: "C:\Program Files\smooth\smooth.exe" --restore
 
-== topbar | The WinRust bar
-This bar takes the place of the Windows taskbar. It shows your programs, the clock and the icons of programs in the background. It can sit at any edge of the screen.
-# Try this
-- Click the gear at the left end of the bar: Bar settings. Position, size, hiding and the look are there.
-- Click with the right mouse button on a program for its menu; there you can pin it.
-- Click the network, sound or battery icon for the quick settings. The button beside the volume slider sets the volume of each program.
-- Click the clock for the calendar. You can add reminders there, also repeating ones.
-- While a program uses the microphone or the camera, an icon appears on the bar. A click on the microphone mutes it.
-# Keys
-> {topbar.clipboard} | What you copied
-> {topbar.snip} | Screenshot of a part of the screen
-> {topbar.screenshot} | Screenshot
-> {topbar.record} | Screen recording
-> {topbar.emoji} | Emoji and symbols
-> {topbar.mic_mute} | Microphone on or off
-> {topbar.power_menu} | Tools of Windows for advanced users
-> {topbar.tile} | Put all open windows side by side
-> {topbar.snap_left}, {topbar.snap_right} | Window to the left or right half
-> {shell.desktop_1}, {shell.desktop_2}, {shell.desktop_3} | Go to that desktop
-# Good to know
-- Removing the bar in the installer brings the Windows taskbar back.
-- To only try it, use the button “Try for 15 minutes” in the installer while nothing is installed.
-! settings | Open Settings
+== topbar | WinRust バー
+このバーは Windows のタスクバーの代わりになります。プログラム、時計、バックグラウンドのアプリのアイコンが並びます。画面のどの端にも置けます。
+# 試してみる
+- バー左端の歯車をクリックすると「バーの設定」。位置、大きさ、自動的に隠す、見た目があります。
+- プログラムを右クリックするとメニューが出ます。ピン留めもそこからできます。
+- ネットワーク、音、バッテリーのアイコンをクリックするとクイック設定。音量スライダー横のボタンでアプリごとの音量を調整できます。
+- 時計をクリックするとカレンダー。繰り返しのリマインダーも追加できます。
+- プログラムがマイクやカメラを使っている間は、バーにアイコンが出ます。マイクをクリックするとミュートします。
+# キー
+> {topbar.clipboard} | コピーしたもの
+> {topbar.snip} | 画面の一部のスクリーンショット
+> {topbar.screenshot} | スクリーンショット
+> {topbar.record} | 画面録画
+> {topbar.emoji} | 絵文字と記号
+> {topbar.mic_mute} | マイクのオン/オフ
+> {topbar.power_menu} | 上級者向け Windows ツール
+> {topbar.tile} | 開いている全ウィンドウを並べる
+> {topbar.snap_left}, {topbar.snap_right} | ウィンドウを左半分か右半分へ
+> {shell.desktop_1}, {shell.desktop_2}, {shell.desktop_3} | そのデスクトップへ移動
+# 知っておくと便利
+- インストーラーでバーを削除すると、Windows のタスクバーが戻ります。
+- お試しだけなら、何もインストールしていない状態でインストーラーの「インストールせずに 15 分間試す」を使ってください。
+! settings | 設定を開く
 
-== search | Search
-Press {search.open} anywhere and type. Results come at once, because the search keeps a list of all file names on your NTFS drives. Enter opens the first one.
-# More than file names
-> 12*7+3 | Works out a sum
-> 5 kg to lb | Converts units. Enter copies the result
-> text:invoice | Looks inside files. {search.inside} does the same for what you have typed
-> report size:>10mb | Only large files
-> modified:week | Changed in the last week
-> folder:downloads | Only in folders with that name
-> type:image | Pictures. Also video, audio, documents, archives
-> ext:pdf | Only that kind of file
-> "two words" -draft | Exactly these words, without “draft”
-> mods | The shop for small additions
-# Good to know
-- Click with the right mouse button on a result for more: open its folder, copy its path and so on.
-- Windows Search stays on beside it. You can switch it off in the installer, behind the gear of “File search”.
-- The key can be changed in Shortcuts.
-- What is found inside a file is shown with the line it is in. PDF, Word, Excel, PowerPoint, OpenDocument, e-books, e-mails and code are read; text in pictures is not.
-! keys | Change the keys
+== search | 検索
+どこでも {search.open} を押して入力します。検索は NTFS ドライブの全ファイル名の一覧を持っているので、結果はすぐ出ます。Enter で最初の一つが開きます。
+# ファイル名だけではありません
+> 12*7+3 | 計算する
+> 5 kg to lb | 単位を換算。Enter で結果をコピー
+> text:invoice | ファイルの中を検索。{search.inside} は入力済みの言葉で同じことをする
+> report size:>10mb | 大きいファイルだけ
+> modified:week | 過去 1 週間に変更されたもの
+> folder:downloads | その名前のフォルダー内だけ
+> type:image | 画像。動画、音声、文書、圧縮ファイルも
+> ext:pdf | その種類のファイルだけ
+> "two words" -draft | この言葉そのもの。“draft” は除く
+> mods | 小さな追加機能のショップ
+# 知っておくと便利
+- 結果を右クリックすると、フォルダーを開く、パスをコピーするなどができます。
+- Windows の検索もそのまま動きます。インストーラーの「ファイル検索」の歯車からオフにできます。
+- キーは「ショートカット」で変えられます。
+- ファイル内で見つかったものは、その行と一緒に表示されます。PDF、Word、Excel、PowerPoint、OpenDocument、電子書籍、メール、コードを読みます。画像内の文字は読みません。
+! keys | キーを変更
 
-== explorer | Folders and the desktop
-There are two ways to use the file manager. As an app it opens beside Windows' own Explorer. As “Explorer replacement” every folder opens in it, and it draws the desktop, too; that needs the WinRust bar.
-# Keys
-> {explorer.new_tab} | New tab
-> {explorer.split} | Two folders side by side
-> {explorer.copy_other}, {explorer.move_other} | Copy or move to the other side
-> {explorer.quick_look} | A quick look at a file without opening it
-> {explorer.rename} | Rename, also many files at once
-> {explorer.search} | Search in this folder
-> {explorer.tags} | Put a tag on files; tag:work finds them again
-> {explorer.compare} | Compare two folders and make them equal
-> {explorer.undo} | Undo
-# In the menu of the right mouse button
-- Compress, also with a password. ZIP, 7z and TAR files open like folders.
-- Checksums: shows whether a download is complete and genuine.
-- Secure delete: overwrites the file first. It says honestly when that cannot help, as on an SSD.
-! files | Open the file manager
+== explorer | フォルダーとデスクトップ
+ファイル マネージャーの使い方は 2 つあります。アプリとしては Windows のエクスプローラーと並んで使います。「エクスプローラーの置き換え」にすると、すべてのフォルダーがこれで開き、デスクトップも描きます。これには WinRust バーが必要です。
+# キー
+> {explorer.new_tab} | 新しいタブ
+> {explorer.split} | 2 つのフォルダーを並べる
+> {explorer.copy_other}, {explorer.move_other} | 反対側へコピーまたは移動
+> {explorer.quick_look} | ファイルを開かずにのぞく
+> {explorer.rename} | 名前の変更。複数ファイルもまとめて
+> {explorer.search} | このフォルダー内を検索
+> {explorer.tags} | ファイルにタグを付ける。tag:work でまた見つかる
+> {explorer.compare} | 2 つのフォルダーを比べて同じにする
+> {explorer.undo} | 元に戻す
+# 右クリック メニュー
+- 圧縮(パスワード付きも可)。ZIP、7z、TAR はフォルダーのように開けます。
+- チェックサム: ダウンロードが完全で本物かを確認します。
+- 完全消去: 先にファイルを上書きします。SSD のように効果がない場合は正直に伝えます。
+! files | ファイル マネージャーを開く
 
-== shots | Screenshots and recordings
-They come with either bar, WinRust's or Smooth. Press Win+Shift+S, then drag over the part you want.
-# In the picture
-- Pen, box, arrow, blur and text are in the small toolbar at the selection. “Steps” numbers your clicks 1, 2, 3.
-- D waits 3, 5 or 10 seconds, for menus that would close.
-- S takes a whole page that has to be scrolled.
-- QR codes on the screen are read by themselves: Q copies what is in it, O opens the address.
-- Pin keeps the picture on top of all windows.
-# Recording
-Win+Shift+R records the screen as a video. The notice afterwards has a button that makes a GIF of it.
+== shots | スクリーンショットと録画
+WinRust のバーでも Smooth でも使えます。Win+Shift+S を押して、撮りたい範囲をドラッグします。
+# 画像の上で
+- ペン、枠、矢印、ぼかし、文字は選択範囲の小さなツールバーにあります。「番号」はクリックに 1、2、3 と番号を振ります。
+- D は閉じてしまうメニューのために 3、5、10 秒待ちます。
+- S はスクロールが必要なページ全体を撮ります。
+- 画面の QR コードは自動で読み取ります。Q で内容をコピー、O でアドレスを開きます。
+- Pin は画像をすべてのウィンドウの手前に固定します。
+# 録画
+Win+Shift+R で画面を動画として録画します。終了後の通知には、GIF を作るボタンがあります。
 
-== clipboard | What you copied
-Win+V shows the texts and pictures you copied earlier. Choose one and press Enter to paste it.
-# Good to know
-- The list is encrypted for your Windows account. Another user of this PC cannot read it.
-- What password managers copy is left out.
-- You can empty it or let it forget by itself after some days: Settings, “Stored on this PC”.
-! settings | Open Settings
+== clipboard | コピーしたもの
+Win+V で前にコピーしたテキストと画像が表示されます。選んで Enter を押すと貼り付けます。
+# 知っておくと便利
+- 一覧はあなたの Windows アカウント用に暗号化されます。この PC の他のユーザーは読めません。
+- パスワード マネージャーがコピーしたものは含まれません。
+- 一覧は空にすることも、数日後に自動で忘れさせることもできます: 設定の「Stored on this PC」。
+! settings | 設定を開く
 
-== looks | Looks and languages
-All WinRust programs share one look. You change it once and every open program follows at once.
-- With the WinRust bar: the gear on the bar, then Theme.
-- Without it: Settings, Personalization.
-There are calm ones like Normal and Floating dock, and special ones like Terminal, Windows 98 and the glass of Oxid. You can save looks of your own and let them change with the light and dark mode of Windows.
-The language is on the same pages.
-# Take your settings with you
-Settings, “Settings backup” saves the settings of all WinRust programs in one file and brings them back, here or on another PC.
-! settings | Open Settings
+== looks | 見た目と言語
+WinRust のプログラムは見た目が共通です。一度変えれば、開いているすべてのプログラムがすぐに従います。
+- WinRust バーがある場合: バーの歯車、次に「テーマ」。
+- ない場合: 設定の「個人用設定」。
+「通常」や「フローティング ドック」のような落ち着いたものと、「ターミナル」、Windows 98、Oxid のガラスのような特別なものがあります。自分の見た目を保存して、Windows のライト/ダーク モードに合わせて切り替えることもできます。
+言語も同じページにあります。
+# 設定を持ち運ぶ
+設定の「Settings backup」は、WinRust の全プログラムの設定を 1 つのファイルに保存し、この PC や別の PC で復元します。
+! settings | 設定を開く
 
-== privacy | Your data
-WinRust has no account, no advertising and does not report what you do.
-- “Stored on this PC” in Settings lists everything it writes down about you, such as launches, searches and visited folders. Each row can be cleared, switched off or forgotten after some days.
-- Once an hour it asks GitHub whether there is a new version. You can switch that off in Settings.
-- Some functions use the internet only when you ask for them, such as updates of other programs.
-! settings | Open Settings
+== privacy | あなたのデータ
+WinRust にはアカウントも広告もなく、あなたの操作を報告しません。
+- 設定の「Stored on this PC」には、起動、検索、開いたフォルダーなど、記録している内容がすべて並びます。行ごとに消去、オフ、数日後に忘れる、が選べます。
+- 1 時間に 1 回、GitHub に新しい版があるか問い合わせます。設定でオフにできます。
+- 他のプログラムの更新のように、頼んだときだけインターネットを使う機能もあります。
+! settings | 設定を開く
 
-== help | If something goes wrong
-# The taskbar or the desktop is missing
-- Press Ctrl+Alt+Del, choose Task Manager, then “Run new task”, and type explorer.exe.
-- Then open the WinRust installer and remove the part that caused it.
-# A program misbehaves after an update
-Settings, WinRust Updates, “Go back to v…” brings back the version before. Your settings stay.
-# One of our programs crashes
-The program of Windows opens instead, with the same file. After three crashes Windows' program is used until the next update.
-# Your antivirus complains
-The programs are not signed with a paid certificate, so some antivirus programs are suspicious. If one deletes a program, bring it back from the quarantine or install the part again.
-# Put Windows back as it was
-Open the WinRust installer and choose “Restore Windows”, or Windows Settings, Apps, WinRust, Uninstall. Windows gets its own taskbar, Explorer and Task Manager back, then WinRust checks that nothing of it is left. Your files stay. Apps that you removed with “Remove apps” do not come back; they are in the Microsoft Store.
-! install | Open the WinRust installer
+== help | 困ったときは
+# タスクバーやデスクトップが消えた
+- Ctrl+Alt+Del を押し、「タスク マネージャー」を選んで「新しいタスクを実行する」から explorer.exe と入力します。
+- その後 WinRust インストーラーを開き、原因の部品を削除します。
+# 更新後にプログラムの調子がおかしい
+設定の「WinRust 更新」にある「v… に戻す」で前の版に戻せます。設定は残ります。
+# WinRust のプログラムが異常終了する
+代わりに Windows のプログラムが同じファイルで開きます。3 回異常終了すると、次の更新まで Windows のプログラムを使います。
+# ウイルス対策ソフトが警告する
+プログラムは有料の証明書で署名されていないため、疑うウイルス対策ソフトがあります。削除された場合は、隔離から戻すか、部品を入れ直してください。
+# Windows を元に戻す
+WinRust インストーラーを開いて「Windows を元に戻す」を選ぶか、Windows の設定、アプリ、WinRust、アンインストール。Windows のタスクバー、エクスプローラー、タスク マネージャーが戻り、WinRust が何も残っていないことを確認します。ファイルはそのままです。「アプリを削除」で消したアプリは戻りません。Microsoft Store にあります。
+! install | WinRust インストーラーを開く

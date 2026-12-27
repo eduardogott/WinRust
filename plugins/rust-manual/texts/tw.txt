@@ -1,189 +1,189 @@
-~title WinRust Manual
-~apps All apps
-~manual Manual
-~missing Not installed yet
-~install Open the WinRust installer
-~absent This part of WinRust is not installed on this PC.
-~failed Could not start:
-~daily Every day
-~files Files and pictures
-~system Look after the PC
-~winrust WinRust itself
+~title WinRust 手冊
+~apps 所有應用程式
+~manual 手冊
+~missing 尚未安裝
+~install 開啟 WinRust 安裝程式
+~absent 這台電腦未安裝 WinRust 的這個部分。
+~failed 無法啟動：
+~daily 每天使用
+~files 檔案與圖片
+~system 照顧電腦
+~winrust WinRust 本身
 
-@notepad | Notepad | Text and code, with tabs and very large files
-@calc | Calculator | Sums, graphs, dates and units
-@notes | Notes | Notebooks with pages that save themselves
-@markdown | Markdown | Writes .md files that look finished
-@paint | Paint | Light drawing and picture notes
-@player | Player | Music and video files
-@color | Colour picker | Takes a colour from anywhere on the screen
-@awake | Keep Awake | Stops the PC from falling asleep for a while
-@files | File manager | Folders with tabs, split view and tags
-@photo | Photo viewer | View, crop, compare and convert pictures
-@convert | Converter | Video, sound and pictures into other formats, or smaller
-@pdf | PDF and scanner | Read, sort, sign and scan
-@disk | Disk space | What fills the drive, and duplicate files
-@taskmgr | Task Manager | What runs, what slows the PC down, boosts
-@network | Network monitor | Which programs go online, and how much
-@uninstall | Uninstaller | Removes programs and what they leave behind
-@windows | Window tools | Keeps windows on top, see-through, and where you put them
-@startup | Startup manager | What starts together with Windows
-@health | Drive health | Is a drive getting old? In plain words
-@env | Variables and hosts | PATH, environment variables, hosts file
-@notify | Notifications | What programs have told you
-@events | Event Viewer | The log of Windows, easier to read
-@devices | Device Manager | The hardware and its drivers
-@disks | Disk Management | Partitions and drive letters
-@regedit | Registry Editor | For those who know what they change
-@settings | Settings | Windows and WinRust settings in one place
-@keys | Shortcuts | See and change every key combination
+@notepad | 記事本 | 文字與程式碼，支援分頁與超大檔案
+@calc | 小算盤 | 運算、圖表、日期與單位
+@notes | 筆記 | 頁面會自動儲存的筆記本
+@markdown | Markdown | 寫出有成品感的 .md 檔案
+@paint | 小畫家 | 簡單繪圖與圖片註記
+@player | 播放器 | 音樂與影片檔案
+@color | 色彩選擇器 | 從螢幕任何位置取色
+@awake | 保持喚醒 | 讓電腦一段時間內不進入睡眠
+@files | 檔案管理員 | 具有分頁、分割畫面與標籤的資料夾
+@photo | 相片檢視器 | 檢視、裁剪、比較與轉換圖片
+@convert | 轉換器 | 把影片、聲音與圖片轉成其他格式或縮小
+@pdf | PDF 與掃描 | 閱讀、排序、簽名與掃描
+@disk | 磁碟空間 | 什麼佔滿了磁碟，以及重複的檔案
+@taskmgr | 工作管理員 | 什麼在執行、什麼拖慢電腦、加速
+@network | 網路監視器 | 哪些程式在連網，用了多少
+@uninstall | 應用程式解除安裝 | 移除程式和它們遺留的東西
+@windows | 視窗工具 | 讓視窗置頂、半透明，並停在你放的位置
+@startup | 啟動項目管理 | 哪些東西隨 Windows 一起啟動
+@health | 磁碟健康 | 磁碟老了嗎？用白話告訴你
+@env | 環境變數與 hosts | PATH、環境變數、hosts 檔案
+@notify | 通知 | 程式告訴過你的事
+@events | 事件檢視器 | Windows 記錄，更容易閱讀
+@devices | 裝置管理員 | 硬體與驅動程式
+@disks | 磁碟管理 | 分割區與磁碟機代號
+@regedit | 登錄編輯程式 | 給知道自己在改什麼的人
+@settings | 設定 | Windows 與 WinRust 的設定集中在一處
+@keys | 快速鍵 | 查看並變更所有按鍵組合
 
-== start | First steps
-WinRust replaces parts of Windows with small, fast programs. Some are apps, and you open them from the page “All apps”. Others have no window of their own: the bar, the search, the screenshots. This manual is about those.
-# Try these five things first
-- Press {search.open} and type the name of a file or program. Enter opens it.
-- Press Win+V to see what you copied earlier.
-- Press Win+Shift+S to take a picture of a part of the screen.
-- Press Ctrl+Shift+Esc for the new Task Manager.
-- Open Settings and pick a look that you like.
-# What is installed
-You choose the parts in the WinRust installer, one by one. Topics on the left that are grey belong to parts you do not have. You can add or remove a part at any time.
-# Where the programs are
-All of them are in the Start menu, too: type WinRust. Windows' own Notepad, Calculator, Registry Editor and Task Manager open ours once these parts are installed. If one of ours crashes, the original opens instead with the same file.
-! install | Open the WinRust installer
+== start | 入門
+WinRust 以小巧快速的程式取代 Windows 的部分功能。有些是應用程式，可在「所有應用程式」頁面開啟。有些沒有自己的視窗：工作列、搜尋、螢幕擷取。本手冊介紹的就是它們。
+# 先試試這五件事
+- 按 {search.open}，輸入檔案或程式名稱。按 Enter 開啟。
+- 按 Win+V 查看先前複製過的內容。
+- 按 Win+Shift+S 擷取螢幕的一部分。
+- 按 Ctrl+Shift+Esc 開啟新的工作管理員。
+- 開啟設定，挑一個喜歡的外觀。
+# 安裝了哪些
+你在 WinRust 安裝程式中逐一選擇元件。左側灰色的主題屬於你沒有安裝的元件。元件可隨時新增或移除。
+# 程式在哪裡
+它們也都在開始功能表：輸入 WinRust。安裝這些元件後，Windows 內建的記事本、小算盤、登錄編輯程式與工作管理員會開啟我們的版本。如果我們的程式當掉，原版會改開同一個檔案。
+! install | 開啟 WinRust 安裝程式
 
-== smooth | The Smooth bar
-A bar of glass islands takes the place of the taskbar. In the middle is the pill: it shows what matters now, such as music, a timer or the volume. Windows itself is not changed; when Smooth ends, your old taskbar comes back.
-# Try this
-- Press the Windows key: Start and search. Type a name, a sum or a few words.
-- Click the pill: player, timer, to-do list, calendar and the last things you copied.
-- Point at an app on the bar to see its windows live.
-- Drag files onto the pill to keep them at hand, then drag them out into another program.
-- Click with the right mouse button on almost anything for its menu.
-# Keys
-> Win | Start and search
-> Win+1 … Win+9 | That app on the bar; with Shift a new window
-> Win+A | Quick settings: Wi-Fi, Bluetooth, sound, brightness
-> Win+N | Notifications
-> Win+V | What you copied. Enter pastes, Ctrl+P keeps an entry
-> Win+Ctrl+V | The volume of each program
-> Win+Shift+S | Screenshot
-> Win+Shift+R | Screen recording
-> Alt+Tab | Windows. Type to filter, Delete closes one
-# Good to know
-- To move an island or an app, drag it.
-- Smooth has settings of its own: click with the right mouse button on the bar.
-- The other bar of WinRust and Smooth cannot be installed together.
-- If the taskbar is ever missing, run this in a terminal: "C:\Program Files\smooth\smooth.exe" --restore
+== smooth | Smooth 工作列
+由玻璃小島組成的列取代工作列。中間是「膠囊」：顯示當下重要的內容，例如音樂、計時器或音量。Windows 本身沒有改動；Smooth 結束後，原本的工作列會回來。
+# 試試看
+- 按 Windows 鍵：開始與搜尋。輸入名稱、算式或幾個字。
+- 按一下膠囊：播放器、計時器、待辦清單、行事曆與最近複製的內容。
+- 將滑鼠指向列上的應用程式，即可即時查看它的視窗。
+- 把檔案拖到膠囊上隨手放著，之後再拖進其他程式。
+- 幾乎任何東西都可以按右鍵叫出功能表。
+# 按鍵
+> Win | 開始與搜尋
+> Win+1 … Win+9 | 列上對應的應用程式；加 Shift 開新視窗
+> Win+A | 快速設定：Wi-Fi、藍牙、音效、亮度
+> Win+N | 通知
+> Win+V | 複製過的內容。Enter 貼上，Ctrl+P 保留項目
+> Win+Ctrl+V | 每個程式的音量
+> Win+Shift+S | 螢幕擷取
+> Win+Shift+R | 螢幕錄影
+> Alt+Tab | 視窗切換。輸入可篩選，Delete 關閉一個
+# 小知識
+- 拖曳即可移動小島或應用程式。
+- Smooth 有自己的設定：在列上按右鍵。
+- WinRust 的另一個工作列和 Smooth 無法同時安裝。
+- 如果工作列不見了，在終端機中執行："C:\Program Files\smooth\smooth.exe" --restore
 
-== topbar | The WinRust bar
-This bar takes the place of the Windows taskbar. It shows your programs, the clock and the icons of programs in the background. It can sit at any edge of the screen.
-# Try this
-- Click the gear at the left end of the bar: Bar settings. Position, size, hiding and the look are there.
-- Click with the right mouse button on a program for its menu; there you can pin it.
-- Click the network, sound or battery icon for the quick settings. The button beside the volume slider sets the volume of each program.
-- Click the clock for the calendar. You can add reminders there, also repeating ones.
-- While a program uses the microphone or the camera, an icon appears on the bar. A click on the microphone mutes it.
-# Keys
-> {topbar.clipboard} | What you copied
-> {topbar.snip} | Screenshot of a part of the screen
-> {topbar.screenshot} | Screenshot
-> {topbar.record} | Screen recording
-> {topbar.emoji} | Emoji and symbols
-> {topbar.mic_mute} | Microphone on or off
-> {topbar.power_menu} | Tools of Windows for advanced users
-> {topbar.tile} | Put all open windows side by side
-> {topbar.snap_left}, {topbar.snap_right} | Window to the left or right half
-> {shell.desktop_1}, {shell.desktop_2}, {shell.desktop_3} | Go to that desktop
-# Good to know
-- Removing the bar in the installer brings the Windows taskbar back.
-- To only try it, use the button “Try for 15 minutes” in the installer while nothing is installed.
-! settings | Open Settings
+== topbar | WinRust 工作列
+這個列取代 Windows 工作列。它顯示你的程式、時鐘與背景程式的圖示。可放在螢幕任一邊。
+# 試試看
+- 按一下列最左端的齒輪：工作列設定。位置、大小、隱藏與外觀都在那裡。
+- 在程式上按右鍵叫出功能表；可在那裡釘選它。
+- 按一下網路、音量或電池圖示開啟快速設定。音量滑桿旁的按鈕可設定每個程式的音量。
+- 按一下時鐘開啟行事曆。可新增提醒，也能設為重複。
+- 有程式使用麥克風或相機時，列上會出現圖示。按一下麥克風圖示即可靜音。
+# 按鍵
+> {topbar.clipboard} | 複製過的內容
+> {topbar.snip} | 擷取螢幕的一部分
+> {topbar.screenshot} | 螢幕擷取
+> {topbar.record} | 螢幕錄影
+> {topbar.emoji} | 表情符號與符號
+> {topbar.mic_mute} | 麥克風開啟或關閉
+> {topbar.power_menu} | 進階使用者的 Windows 工具
+> {topbar.tile} | 將所有開啟的視窗並排
+> {topbar.snap_left}, {topbar.snap_right} | 視窗靠左半邊或右半邊
+> {shell.desktop_1}, {shell.desktop_2}, {shell.desktop_3} | 切換到該桌面
+# 小知識
+- 在安裝程式中移除該列，Windows 工作列就會回來。
+- 只想試用的話，在尚未安裝任何東西時使用安裝程式中的「免安裝試用 15 分鐘」。
+! settings | 開啟設定
 
-== search | Search
-Press {search.open} anywhere and type. Results come at once, because the search keeps a list of all file names on your NTFS drives. Enter opens the first one.
-# More than file names
-> 12*7+3 | Works out a sum
-> 5 kg to lb | Converts units. Enter copies the result
-> text:invoice | Looks inside files. {search.inside} does the same for what you have typed
-> report size:>10mb | Only large files
-> modified:week | Changed in the last week
-> folder:downloads | Only in folders with that name
-> type:image | Pictures. Also video, audio, documents, archives
-> ext:pdf | Only that kind of file
-> "two words" -draft | Exactly these words, without “draft”
-> mods | The shop for small additions
-# Good to know
-- Click with the right mouse button on a result for more: open its folder, copy its path and so on.
-- Windows Search stays on beside it. You can switch it off in the installer, behind the gear of “File search”.
-- The key can be changed in Shortcuts.
-- What is found inside a file is shown with the line it is in. PDF, Word, Excel, PowerPoint, OpenDocument, e-books, e-mails and code are read; text in pictures is not.
-! keys | Change the keys
+== search | 搜尋
+在任何地方按 {search.open} 然後輸入。結果立刻出現，因為搜尋保存著 NTFS 磁碟上所有檔名的清單。按 Enter 開啟第一個。
+# 不只是檔名
+> 12*7+3 | 計算算式
+> 5 kg to lb | 單位換算。Enter 複製結果
+> text:invoice | 搜尋檔案內容。{search.inside} 對已輸入的內容做同樣的事
+> report size:>10mb | 只找大型檔案
+> modified:week | 最近一週變更過的
+> folder:downloads | 只在該名稱的資料夾中
+> type:image | 圖片。也有影片、音訊、文件、壓縮檔
+> ext:pdf | 只找這類檔案
+> "two words" -draft | 完全符合這些字，不含「draft」
+> mods | 小附加功能商店
+# 小知識
+- 在結果上按右鍵有更多操作：開啟所在資料夾、複製路徑等。
+- Windows 搜尋仍在一旁運作。可在安裝程式中「檔案搜尋」的齒輪裡關閉它。
+- 按鍵可在「快速鍵」中變更。
+- 在檔案內容中找到的結果會顯示所在行。可讀取 PDF、Word、Excel、PowerPoint、OpenDocument、電子書、電子郵件與程式碼；圖片中的文字則不讀。
+! keys | 變更按鍵
 
-== explorer | Folders and the desktop
-There are two ways to use the file manager. As an app it opens beside Windows' own Explorer. As “Explorer replacement” every folder opens in it, and it draws the desktop, too; that needs the WinRust bar.
-# Keys
-> {explorer.new_tab} | New tab
-> {explorer.split} | Two folders side by side
-> {explorer.copy_other}, {explorer.move_other} | Copy or move to the other side
-> {explorer.quick_look} | A quick look at a file without opening it
-> {explorer.rename} | Rename, also many files at once
-> {explorer.search} | Search in this folder
-> {explorer.tags} | Put a tag on files; tag:work finds them again
-> {explorer.compare} | Compare two folders and make them equal
-> {explorer.undo} | Undo
-# In the menu of the right mouse button
-- Compress, also with a password. ZIP, 7z and TAR files open like folders.
-- Checksums: shows whether a download is complete and genuine.
-- Secure delete: overwrites the file first. It says honestly when that cannot help, as on an SSD.
-! files | Open the file manager
+== explorer | 資料夾與桌面
+檔案管理員有兩種用法。作為應用程式，它和 Windows 檔案總管並存。作為「檔案總管取代程式」，所有資料夾都用它開啟，桌面也由它繪製；這需要 WinRust 工作列。
+# 按鍵
+> {explorer.new_tab} | 新增分頁
+> {explorer.split} | 兩個資料夾並排
+> {explorer.copy_other}, {explorer.move_other} | 複製或移到另一側
+> {explorer.quick_look} | 不開啟即可快速查看檔案
+> {explorer.rename} | 重新命名，也可批次處理
+> {explorer.search} | 在此資料夾中搜尋
+> {explorer.tags} | 為檔案加上標籤；tag:work 可再找到它們
+> {explorer.compare} | 比較兩個資料夾並使其一致
+> {explorer.undo} | 復原
+# 右鍵功能表中
+- 壓縮，可加密碼。ZIP、7z 與 TAR 檔像資料夾一樣開啟。
+- 總和檢查碼：查看下載的檔案是否完整、是否為原版。
+- 安全刪除：先覆寫檔案。當這樣做沒有用時（例如 SSD），會誠實告訴你。
+! files | 開啟檔案管理員
 
-== shots | Screenshots and recordings
-They come with either bar, WinRust's or Smooth. Press Win+Shift+S, then drag over the part you want.
-# In the picture
-- Pen, box, arrow, blur and text are in the small toolbar at the selection. “Steps” numbers your clicks 1, 2, 3.
-- D waits 3, 5 or 10 seconds, for menus that would close.
-- S takes a whole page that has to be scrolled.
-- QR codes on the screen are read by themselves: Q copies what is in it, O opens the address.
-- Pin keeps the picture on top of all windows.
-# Recording
-Win+Shift+R records the screen as a video. The notice afterwards has a button that makes a GIF of it.
+== shots | 螢幕擷取與錄影
+兩種工作列（WinRust 的或 Smooth）都內建。按 Win+Shift+S，然後拖曳選取需要的部分。
+# 在圖片上
+- 畫筆、方框、箭頭、模糊與文字在選取範圍旁的小工具列。「編號」會把你的點按標為 1、2、3。
+- D 會等待 3、5 或 10 秒，用於一點就關的功能表。
+- S 擷取需要捲動的整頁。
+- 螢幕上的 QR 碼會自動辨識：Q 複製內容，O 開啟網址。
+- 「釘選」讓圖片保持在所有視窗之上。
+# 錄影
+Win+Shift+R 將螢幕錄成影片。結束後的通知中有一個按鈕，可把它做成 GIF。
 
-== clipboard | What you copied
-Win+V shows the texts and pictures you copied earlier. Choose one and press Enter to paste it.
-# Good to know
-- The list is encrypted for your Windows account. Another user of this PC cannot read it.
-- What password managers copy is left out.
-- You can empty it or let it forget by itself after some days: Settings, “Stored on this PC”.
-! settings | Open Settings
+== clipboard | 複製過的內容
+Win+V 顯示先前複製過的文字與圖片。選一個，按 Enter 貼上。
+# 小知識
+- 清單已針對你的 Windows 帳戶加密。本機其他使用者無法讀取。
+- 密碼管理員複製的內容不會記錄。
+- 可以清空，或讓它幾天後自動遺忘：設定中的「儲存在這台電腦上」。
+! settings | 開啟設定
 
-== looks | Looks and languages
-All WinRust programs share one look. You change it once and every open program follows at once.
-- With the WinRust bar: the gear on the bar, then Theme.
-- Without it: Settings, Personalization.
-There are calm ones like Normal and Floating dock, and special ones like Terminal, Windows 98 and the glass of Oxid. You can save looks of your own and let them change with the light and dark mode of Windows.
-The language is on the same pages.
-# Take your settings with you
-Settings, “Settings backup” saves the settings of all WinRust programs in one file and brings them back, here or on another PC.
-! settings | Open Settings
+== looks | 外觀與語言
+所有 WinRust 程式共用一套外觀。改一次，所有開啟中的程式立刻跟著變。
+- 有 WinRust 工作列時：按列上的齒輪，再選「佈景主題」。
+- 沒有時：設定，「個人化」。
+有「標準」「浮動 Dock」這類素雅的，也有「終端機」、Windows 98 與 Oxid 玻璃這類特別的。可儲存自己的外觀，並讓它們隨 Windows 的淺色與深色模式切換。
+語言也在這些頁面。
+# 帶著你的設定走
+設定中的「設定備份」把所有 WinRust 程式的設定存成一個檔案，可在本機或另一台電腦上還原。
+! settings | 開啟設定
 
-== privacy | Your data
-WinRust has no account, no advertising and does not report what you do.
-- “Stored on this PC” in Settings lists everything it writes down about you, such as launches, searches and visited folders. Each row can be cleared, switched off or forgotten after some days.
-- Once an hour it asks GitHub whether there is a new version. You can switch that off in Settings.
-- Some functions use the internet only when you ask for them, such as updates of other programs.
-! settings | Open Settings
+== privacy | 你的資料
+WinRust 沒有帳戶、沒有廣告，也不回報你的行為。
+- 設定中的「儲存在這台電腦上」列出它記錄的所有內容，例如啟動、搜尋與造訪過的資料夾。每一項都可以清除、關閉或幾天後遺忘。
+- 它每小時向 GitHub 查詢一次是否有新版本。可在設定中關閉。
+- 有些功能只在你要求時才連網，例如更新其他程式。
+! settings | 開啟設定
 
-== help | If something goes wrong
-# The taskbar or the desktop is missing
-- Press Ctrl+Alt+Del, choose Task Manager, then “Run new task”, and type explorer.exe.
-- Then open the WinRust installer and remove the part that caused it.
-# A program misbehaves after an update
-Settings, WinRust Updates, “Go back to v…” brings back the version before. Your settings stay.
-# One of our programs crashes
-The program of Windows opens instead, with the same file. After three crashes Windows' program is used until the next update.
-# Your antivirus complains
-The programs are not signed with a paid certificate, so some antivirus programs are suspicious. If one deletes a program, bring it back from the quarantine or install the part again.
-# Put Windows back as it was
-Open the WinRust installer and choose “Restore Windows”, or Windows Settings, Apps, WinRust, Uninstall. Windows gets its own taskbar, Explorer and Task Manager back, then WinRust checks that nothing of it is left. Your files stay. Apps that you removed with “Remove apps” do not come back; they are in the Microsoft Store.
-! install | Open the WinRust installer
+== help | 出問題時
+# 工作列或桌面不見了
+- 按 Ctrl+Alt+Del，選擇工作管理員，再選「執行新工作」，輸入 explorer.exe。
+- 接著開啟 WinRust 安裝程式，移除造成問題的元件。
+# 更新後某個程式不正常
+設定，「WinRust 更新」，「回到 v…」可恢復先前版本。你的設定會保留。
+# 我們的某個程式當掉
+會改用 Windows 內建程式開啟同一個檔案。當掉三次後，在下次更新前都使用 Windows 的程式。
+# 防毒軟體發出警告
+這些程式沒有付費憑證簽章，因此有些防毒軟體會起疑。如果它刪掉了某個程式，請從隔離區還原，或重新安裝該元件。
+# 讓 Windows 恢復原狀
+開啟 WinRust 安裝程式並選擇「還原 Windows」，或在 Windows 的設定、應用程式、WinRust、解除安裝。Windows 會拿回自己的工作列、檔案總管與工作管理員，然後 WinRust 會檢查沒有任何殘留。你的檔案會保留。用「移除預載程式」刪掉的應用程式不會自動回來；可在 Microsoft Store 找到。
+! install | 開啟 WinRust 安裝程式

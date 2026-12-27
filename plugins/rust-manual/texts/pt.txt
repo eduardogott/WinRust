@@ -1,189 +1,189 @@
-~title WinRust Manual
-~apps All apps
+~title Manual do WinRust
+~apps Todos os aplicativos
 ~manual Manual
-~missing Not installed yet
-~install Open the WinRust installer
-~absent This part of WinRust is not installed on this PC.
-~failed Could not start:
-~daily Every day
-~files Files and pictures
-~system Look after the PC
-~winrust WinRust itself
+~missing Ainda não instalado
+~install Abrir o instalador do WinRust
+~absent Esta parte do WinRust não está instalada neste PC.
+~failed Não foi possível iniciar:
+~daily Todo dia
+~files Arquivos e imagens
+~system Cuidar do PC
+~winrust O próprio WinRust
 
-@notepad | Notepad | Text and code, with tabs and very large files
-@calc | Calculator | Sums, graphs, dates and units
-@notes | Notes | Notebooks with pages that save themselves
-@markdown | Markdown | Writes .md files that look finished
-@paint | Paint | Light drawing and picture notes
-@player | Player | Music and video files
-@color | Colour picker | Takes a colour from anywhere on the screen
-@awake | Keep Awake | Stops the PC from falling asleep for a while
-@files | File manager | Folders with tabs, split view and tags
-@photo | Photo viewer | View, crop, compare and convert pictures
-@convert | Converter | Video, sound and pictures into other formats, or smaller
-@pdf | PDF and scanner | Read, sort, sign and scan
-@disk | Disk space | What fills the drive, and duplicate files
-@taskmgr | Task Manager | What runs, what slows the PC down, boosts
-@network | Network monitor | Which programs go online, and how much
-@uninstall | Uninstaller | Removes programs and what they leave behind
-@windows | Window tools | Keeps windows on top, see-through, and where you put them
-@startup | Startup manager | What starts together with Windows
-@health | Drive health | Is a drive getting old? In plain words
-@env | Variables and hosts | PATH, environment variables, hosts file
-@notify | Notifications | What programs have told you
-@events | Event Viewer | The log of Windows, easier to read
-@devices | Device Manager | The hardware and its drivers
-@disks | Disk Management | Partitions and drive letters
-@regedit | Registry Editor | For those who know what they change
-@settings | Settings | Windows and WinRust settings in one place
-@keys | Shortcuts | See and change every key combination
+@notepad | Bloco de Notas | Texto e código, com abas e arquivos muito grandes
+@calc | Calculadora | Contas, gráficos, datas e unidades
+@notes | Notas | Cadernos com páginas que se salvam sozinhas
+@markdown | Markdown | Escreve arquivos .md com cara de prontos
+@paint | Paint | Desenho leve e anotações em imagens
+@player | Player | Arquivos de música e vídeo
+@color | Seletor de cores | Pega uma cor de qualquer ponto da tela
+@awake | Manter acordado | Impede o PC de dormir por um tempo
+@files | Gerenciador de arquivos | Pastas com abas, tela dividida e etiquetas
+@photo | Visualizador de fotos | Ver, cortar, comparar e converter imagens
+@convert | Conversor | Vídeo, som e imagens em outros formatos, ou menores
+@pdf | PDF e scanner | Ler, organizar, assinar e digitalizar
+@disk | Espaço em disco | O que ocupa o disco, e arquivos duplicados
+@taskmgr | Gerenciador de Tarefas | O que está rodando, o que deixa o PC lento, turbinar
+@network | Monitor de rede | Quais programas acessam a internet, e quanto
+@uninstall | Desinstalador | Remove programas e o que eles deixam para trás
+@windows | Ferramentas de janelas | Janelas sempre no topo, transparentes e onde você as deixou
+@startup | Gerenciador de inicialização | O que começa junto com o Windows
+@health | Saúde dos discos | O disco está ficando velho? Em palavras simples
+@env | Variáveis e hosts | PATH, variáveis de ambiente, arquivo hosts
+@notify | Notificações | O que os programas avisaram
+@events | Visualizador de Eventos | O registro do Windows, mais fácil de ler
+@devices | Gerenciador de Dispositivos | O hardware e seus drivers
+@disks | Gerenciamento de Disco | Partições e letras de unidade
+@regedit | Editor do Registro | Para quem sabe o que está mudando
+@settings | Configurações | Ajustes do Windows e do WinRust em um só lugar
+@keys | Atalhos | Veja e mude qualquer combinação de teclas
 
-== start | First steps
-WinRust replaces parts of Windows with small, fast programs. Some are apps, and you open them from the page “All apps”. Others have no window of their own: the bar, the search, the screenshots. This manual is about those.
-# Try these five things first
-- Press {search.open} and type the name of a file or program. Enter opens it.
-- Press Win+V to see what you copied earlier.
-- Press Win+Shift+S to take a picture of a part of the screen.
-- Press Ctrl+Shift+Esc for the new Task Manager.
-- Open Settings and pick a look that you like.
-# What is installed
-You choose the parts in the WinRust installer, one by one. Topics on the left that are grey belong to parts you do not have. You can add or remove a part at any time.
-# Where the programs are
-All of them are in the Start menu, too: type WinRust. Windows' own Notepad, Calculator, Registry Editor and Task Manager open ours once these parts are installed. If one of ours crashes, the original opens instead with the same file.
-! install | Open the WinRust installer
+== start | Primeiros passos
+O WinRust troca partes do Windows por programas pequenos e rápidos. Alguns são aplicativos, e você os abre na página “Todos os aplicativos”. Outros não têm janela própria: a barra, a pesquisa, as capturas de tela. Este manual é sobre eles.
+# Experimente estas cinco coisas primeiro
+- Pressione {search.open} e digite o nome de um arquivo ou programa. Enter abre.
+- Pressione Win+V para ver o que você copiou antes.
+- Pressione Win+Shift+S para capturar uma parte da tela.
+- Pressione Ctrl+Shift+Esc para o novo Gerenciador de Tarefas.
+- Abra as Configurações e escolha um visual de que você goste.
+# O que está instalado
+Você escolhe as partes no instalador do WinRust, uma por uma. Os tópicos em cinza à esquerda são de partes que você não tem. Dá para adicionar ou remover uma parte quando quiser.
+# Onde estão os programas
+Todos eles também estão no menu Iniciar: digite WinRust. O Bloco de Notas, a Calculadora, o Editor do Registro e o Gerenciador de Tarefas do Windows abrem os nossos quando essas partes estão instaladas. Se um dos nossos travar, o original abre no lugar com o mesmo arquivo.
+! install | Abrir o instalador do WinRust
 
-== smooth | The Smooth bar
-A bar of glass islands takes the place of the taskbar. In the middle is the pill: it shows what matters now, such as music, a timer or the volume. Windows itself is not changed; when Smooth ends, your old taskbar comes back.
-# Try this
-- Press the Windows key: Start and search. Type a name, a sum or a few words.
-- Click the pill: player, timer, to-do list, calendar and the last things you copied.
-- Point at an app on the bar to see its windows live.
-- Drag files onto the pill to keep them at hand, then drag them out into another program.
-- Click with the right mouse button on almost anything for its menu.
-# Keys
-> Win | Start and search
-> Win+1 … Win+9 | That app on the bar; with Shift a new window
-> Win+A | Quick settings: Wi-Fi, Bluetooth, sound, brightness
-> Win+N | Notifications
-> Win+V | What you copied. Enter pastes, Ctrl+P keeps an entry
-> Win+Ctrl+V | The volume of each program
-> Win+Shift+S | Screenshot
-> Win+Shift+R | Screen recording
-> Alt+Tab | Windows. Type to filter, Delete closes one
-# Good to know
-- To move an island or an app, drag it.
-- Smooth has settings of its own: click with the right mouse button on the bar.
-- The other bar of WinRust and Smooth cannot be installed together.
-- If the taskbar is ever missing, run this in a terminal: "C:\Program Files\smooth\smooth.exe" --restore
+== smooth | A barra Smooth
+Uma barra de ilhas de vidro toma o lugar da barra de tarefas. No meio fica a pílula: ela mostra o que importa agora, como música, um cronômetro ou o volume. O Windows em si não muda; quando o Smooth termina, sua barra de tarefas antiga volta.
+# Experimente
+- Pressione a tecla Windows: Iniciar e pesquisa. Digite um nome, uma conta ou algumas palavras.
+- Clique na pílula: player, cronômetro, lista de tarefas, calendário e as últimas coisas copiadas.
+- Passe o mouse em um aplicativo da barra para ver as janelas dele ao vivo.
+- Arraste arquivos para a pílula para deixá-los à mão e depois arraste-os para outro programa.
+- Clique com o botão direito em quase tudo para ver o menu.
+# Teclas
+> Win | Iniciar e pesquisa
+> Win+1 … Win+9 | Aquele aplicativo da barra; com Shift, uma nova janela
+> Win+A | Configurações rápidas: Wi-Fi, Bluetooth, som, brilho
+> Win+N | Notificações
+> Win+V | O que você copiou. Enter cola, Ctrl+P guarda um item
+> Win+Ctrl+V | O volume de cada programa
+> Win+Shift+S | Captura de tela
+> Win+Shift+R | Gravação de tela
+> Alt+Tab | Janelas. Digite para filtrar, Delete fecha uma
+# Bom saber
+- Para mover uma ilha ou um aplicativo, arraste.
+- O Smooth tem configurações próprias: clique na barra com o botão direito.
+- A outra barra do WinRust e o Smooth não podem ser instalados juntos.
+- Se a barra de tarefas sumir, rode isto em um terminal: "C:\Program Files\smooth\smooth.exe" --restore
 
-== topbar | The WinRust bar
-This bar takes the place of the Windows taskbar. It shows your programs, the clock and the icons of programs in the background. It can sit at any edge of the screen.
-# Try this
-- Click the gear at the left end of the bar: Bar settings. Position, size, hiding and the look are there.
-- Click with the right mouse button on a program for its menu; there you can pin it.
-- Click the network, sound or battery icon for the quick settings. The button beside the volume slider sets the volume of each program.
-- Click the clock for the calendar. You can add reminders there, also repeating ones.
-- While a program uses the microphone or the camera, an icon appears on the bar. A click on the microphone mutes it.
-# Keys
-> {topbar.clipboard} | What you copied
-> {topbar.snip} | Screenshot of a part of the screen
-> {topbar.screenshot} | Screenshot
-> {topbar.record} | Screen recording
-> {topbar.emoji} | Emoji and symbols
-> {topbar.mic_mute} | Microphone on or off
-> {topbar.power_menu} | Tools of Windows for advanced users
-> {topbar.tile} | Put all open windows side by side
-> {topbar.snap_left}, {topbar.snap_right} | Window to the left or right half
-> {shell.desktop_1}, {shell.desktop_2}, {shell.desktop_3} | Go to that desktop
-# Good to know
-- Removing the bar in the installer brings the Windows taskbar back.
-- To only try it, use the button “Try for 15 minutes” in the installer while nothing is installed.
-! settings | Open Settings
+== topbar | A barra do WinRust
+Esta barra toma o lugar da barra de tarefas do Windows. Ela mostra seus programas, o relógio e os ícones dos programas em segundo plano. Pode ficar em qualquer borda da tela.
+# Experimente
+- Clique na engrenagem na ponta esquerda da barra: Configurações da barra. Lá ficam posição, tamanho, ocultação e visual.
+- Clique com o botão direito em um programa para ver o menu; lá você pode fixá-lo.
+- Clique no ícone de rede, som ou bateria para as configurações rápidas. O botão ao lado do controle de volume define o volume de cada programa.
+- Clique no relógio para o calendário. Lá você pode adicionar lembretes, inclusive repetidos.
+- Enquanto um programa usa o microfone ou a câmera, um ícone aparece na barra. Um clique no microfone silencia.
+# Teclas
+> {topbar.clipboard} | O que você copiou
+> {topbar.snip} | Captura de uma parte da tela
+> {topbar.screenshot} | Captura de tela
+> {topbar.record} | Gravação de tela
+> {topbar.emoji} | Emojis e símbolos
+> {topbar.mic_mute} | Microfone ligado ou desligado
+> {topbar.power_menu} | Ferramentas do Windows para usuários avançados
+> {topbar.tile} | Colocar todas as janelas abertas lado a lado
+> {topbar.snap_left}, {topbar.snap_right} | Janela na metade esquerda ou direita
+> {shell.desktop_1}, {shell.desktop_2}, {shell.desktop_3} | Ir para aquela área de trabalho
+# Bom saber
+- Remover a barra no instalador traz de volta a barra de tarefas do Windows.
+- Só para experimentar, use o botão “Testar por 15 minutos sem instalar” no instalador enquanto nada estiver instalado.
+! settings | Abrir Configurações
 
-== search | Search
-Press {search.open} anywhere and type. Results come at once, because the search keeps a list of all file names on your NTFS drives. Enter opens the first one.
-# More than file names
-> 12*7+3 | Works out a sum
-> 5 kg to lb | Converts units. Enter copies the result
-> text:invoice | Looks inside files. {search.inside} does the same for what you have typed
-> report size:>10mb | Only large files
-> modified:week | Changed in the last week
-> folder:downloads | Only in folders with that name
-> type:image | Pictures. Also video, audio, documents, archives
-> ext:pdf | Only that kind of file
-> "two words" -draft | Exactly these words, without “draft”
-> mods | The shop for small additions
-# Good to know
-- Click with the right mouse button on a result for more: open its folder, copy its path and so on.
-- Windows Search stays on beside it. You can switch it off in the installer, behind the gear of “File search”.
-- The key can be changed in Shortcuts.
-- What is found inside a file is shown with the line it is in. PDF, Word, Excel, PowerPoint, OpenDocument, e-books, e-mails and code are read; text in pictures is not.
-! keys | Change the keys
+== search | Pesquisa
+Pressione {search.open} em qualquer lugar e digite. Os resultados vêm na hora, porque a pesquisa mantém uma lista de todos os nomes de arquivos nas suas unidades NTFS. Enter abre o primeiro.
+# Mais que nomes de arquivos
+> 12*7+3 | Faz uma conta
+> 5 kg to lb | Converte unidades. Enter copia o resultado
+> text:invoice | Procura dentro dos arquivos. {search.inside} faz o mesmo com o que você digitou
+> report size:>10mb | Só arquivos grandes
+> modified:week | Alterados na última semana
+> folder:downloads | Só em pastas com esse nome
+> type:image | Imagens. Também vídeo, áudio, documentos, arquivos compactados
+> ext:pdf | Só esse tipo de arquivo
+> "two words" -draft | Exatamente essas palavras, sem “draft”
+> mods | A loja de pequenos complementos
+# Bom saber
+- Clique com o botão direito em um resultado para mais opções: abrir a pasta, copiar o caminho e assim por diante.
+- A Pesquisa do Windows continua ligada ao lado. Você pode desligá-la no instalador, na engrenagem de “Pesquisa de arquivos”.
+- A tecla pode ser mudada em Atalhos.
+- O que é achado dentro de um arquivo aparece com a linha onde está. São lidos PDF, Word, Excel, PowerPoint, OpenDocument, e-books, e-mails e código; texto em imagens, não.
+! keys | Mudar as teclas
 
-== explorer | Folders and the desktop
-There are two ways to use the file manager. As an app it opens beside Windows' own Explorer. As “Explorer replacement” every folder opens in it, and it draws the desktop, too; that needs the WinRust bar.
-# Keys
-> {explorer.new_tab} | New tab
-> {explorer.split} | Two folders side by side
-> {explorer.copy_other}, {explorer.move_other} | Copy or move to the other side
-> {explorer.quick_look} | A quick look at a file without opening it
-> {explorer.rename} | Rename, also many files at once
-> {explorer.search} | Search in this folder
-> {explorer.tags} | Put a tag on files; tag:work finds them again
-> {explorer.compare} | Compare two folders and make them equal
-> {explorer.undo} | Undo
-# In the menu of the right mouse button
-- Compress, also with a password. ZIP, 7z and TAR files open like folders.
-- Checksums: shows whether a download is complete and genuine.
-- Secure delete: overwrites the file first. It says honestly when that cannot help, as on an SSD.
-! files | Open the file manager
+== explorer | Pastas e a área de trabalho
+Há dois jeitos de usar o gerenciador de arquivos. Como aplicativo, ele abre ao lado do Explorer do Windows. Como “Substituir o Explorer”, toda pasta abre nele, e ele também desenha a área de trabalho; isso precisa da barra do WinRust.
+# Teclas
+> {explorer.new_tab} | Nova aba
+> {explorer.split} | Duas pastas lado a lado
+> {explorer.copy_other}, {explorer.move_other} | Copiar ou mover para o outro lado
+> {explorer.quick_look} | Espiar um arquivo sem abrir
+> {explorer.rename} | Renomear, inclusive muitos arquivos de uma vez
+> {explorer.search} | Pesquisar nesta pasta
+> {explorer.tags} | Colocar uma etiqueta em arquivos; tag:work os encontra de novo
+> {explorer.compare} | Comparar duas pastas e igualá-las
+> {explorer.undo} | Desfazer
+# No menu do botão direito
+- Compactar, também com senha. Arquivos ZIP, 7z e TAR abrem como pastas.
+- Somas de verificação: mostra se um download está completo e é autêntico.
+- Exclusão segura: sobrescreve o arquivo antes. Diz com sinceridade quando isso não ajuda, como em um SSD.
+! files | Abrir o gerenciador de arquivos
 
-== shots | Screenshots and recordings
-They come with either bar, WinRust's or Smooth. Press Win+Shift+S, then drag over the part you want.
-# In the picture
-- Pen, box, arrow, blur and text are in the small toolbar at the selection. “Steps” numbers your clicks 1, 2, 3.
-- D waits 3, 5 or 10 seconds, for menus that would close.
-- S takes a whole page that has to be scrolled.
-- QR codes on the screen are read by themselves: Q copies what is in it, O opens the address.
-- Pin keeps the picture on top of all windows.
-# Recording
-Win+Shift+R records the screen as a video. The notice afterwards has a button that makes a GIF of it.
+== shots | Capturas e gravações
+Vêm com qualquer das barras, a do WinRust ou a Smooth. Pressione Win+Shift+S e arraste sobre a parte que quiser.
+# Na imagem
+- Caneta, caixa, seta, desfoque e texto ficam na pequena barra junto à seleção. “Passos” numera seus cliques 1, 2, 3.
+- D espera 3, 5 ou 10 segundos, para menus que se fechariam.
+- S captura uma página inteira que precisa ser rolada.
+- Códigos QR na tela são lidos sozinhos: Q copia o conteúdo, O abre o endereço.
+- Pin mantém a imagem por cima de todas as janelas.
+# Gravação
+Win+Shift+R grava a tela em vídeo. O aviso depois tem um botão que faz um GIF dele.
 
-== clipboard | What you copied
-Win+V shows the texts and pictures you copied earlier. Choose one and press Enter to paste it.
-# Good to know
-- The list is encrypted for your Windows account. Another user of this PC cannot read it.
-- What password managers copy is left out.
-- You can empty it or let it forget by itself after some days: Settings, “Stored on this PC”.
-! settings | Open Settings
+== clipboard | O que você copiou
+Win+V mostra os textos e imagens que você copiou antes. Escolha um e pressione Enter para colar.
+# Bom saber
+- A lista é criptografada para sua conta do Windows. Outro usuário deste PC não consegue lê-la.
+- O que gerenciadores de senhas copiam fica de fora.
+- Você pode esvaziá-la ou deixar que ela esqueça sozinha depois de alguns dias: Configurações, “Armazenado neste PC”.
+! settings | Abrir Configurações
 
-== looks | Looks and languages
-All WinRust programs share one look. You change it once and every open program follows at once.
-- With the WinRust bar: the gear on the bar, then Theme.
-- Without it: Settings, Personalization.
-There are calm ones like Normal and Floating dock, and special ones like Terminal, Windows 98 and the glass of Oxid. You can save looks of your own and let them change with the light and dark mode of Windows.
-The language is on the same pages.
-# Take your settings with you
-Settings, “Settings backup” saves the settings of all WinRust programs in one file and brings them back, here or on another PC.
-! settings | Open Settings
+== looks | Visuais e idiomas
+Todos os programas do WinRust têm o mesmo visual. Você muda uma vez e todos os programas abertos mudam na hora.
+- Com a barra do WinRust: a engrenagem na barra, depois Tema.
+- Sem ela: Configurações, Personalização.
+Há os calmos, como Normal e Dock flutuante, e os especiais, como Terminal, Windows 98 e o vidro do Oxid. Você pode salvar seus próprios visuais e fazê-los mudar com o modo claro e escuro do Windows.
+O idioma fica nas mesmas páginas.
+# Leve suas configurações com você
+Configurações, “Backup do WinRust” salva os ajustes de todos os programas do WinRust em um arquivo e os traz de volta, aqui ou em outro PC.
+! settings | Abrir Configurações
 
-== privacy | Your data
-WinRust has no account, no advertising and does not report what you do.
-- “Stored on this PC” in Settings lists everything it writes down about you, such as launches, searches and visited folders. Each row can be cleared, switched off or forgotten after some days.
-- Once an hour it asks GitHub whether there is a new version. You can switch that off in Settings.
-- Some functions use the internet only when you ask for them, such as updates of other programs.
-! settings | Open Settings
+== privacy | Seus dados
+O WinRust não tem conta, não tem propaganda e não informa o que você faz.
+- “Armazenado neste PC” nas Configurações lista tudo o que ele anota sobre você, como aberturas, pesquisas e pastas visitadas. Cada linha pode ser limpa, desligada ou esquecida depois de alguns dias.
+- Uma vez por hora ele pergunta ao GitHub se há versão nova. Você pode desligar isso nas Configurações.
+- Algumas funções usam a internet só quando você pede, como atualizações de outros programas.
+! settings | Abrir Configurações
 
-== help | If something goes wrong
-# The taskbar or the desktop is missing
-- Press Ctrl+Alt+Del, choose Task Manager, then “Run new task”, and type explorer.exe.
-- Then open the WinRust installer and remove the part that caused it.
-# A program misbehaves after an update
-Settings, WinRust Updates, “Go back to v…” brings back the version before. Your settings stay.
-# One of our programs crashes
-The program of Windows opens instead, with the same file. After three crashes Windows' program is used until the next update.
-# Your antivirus complains
-The programs are not signed with a paid certificate, so some antivirus programs are suspicious. If one deletes a program, bring it back from the quarantine or install the part again.
-# Put Windows back as it was
-Open the WinRust installer and choose “Restore Windows”, or Windows Settings, Apps, WinRust, Uninstall. Windows gets its own taskbar, Explorer and Task Manager back, then WinRust checks that nothing of it is left. Your files stay. Apps that you removed with “Remove apps” do not come back; they are in the Microsoft Store.
-! install | Open the WinRust installer
+== help | Se algo der errado
+# A barra de tarefas ou a área de trabalho sumiu
+- Pressione Ctrl+Alt+Del, escolha Gerenciador de Tarefas, depois “Executar nova tarefa” e digite explorer.exe.
+- Depois abra o instalador do WinRust e remova a parte que causou isso.
+# Um programa se comporta mal depois de uma atualização
+Configurações, Atualizações do WinRust, “Voltar à v…” traz de volta a versão anterior. Suas configurações ficam.
+# Um dos nossos programas trava
+O programa do Windows abre no lugar, com o mesmo arquivo. Depois de três travamentos, o programa do Windows é usado até a próxima atualização.
+# Seu antivírus reclama
+Os programas não são assinados com um certificado pago, por isso alguns antivírus desconfiam. Se um deles apagar um programa, restaure-o da quarentena ou instale a parte de novo.
+# Deixe o Windows como era
+Abra o instalador do WinRust e escolha “Restaurar o Windows”, ou Configurações do Windows, Aplicativos, WinRust, Desinstalar. O Windows recupera sua barra de tarefas, o Explorer e o Gerenciador de Tarefas, e o WinRust confere que nada dele sobrou. Seus arquivos ficam. Os aplicativos que você removeu com “Remover apps” não voltam; eles estão na Microsoft Store.
+! install | Abrir o instalador do WinRust
