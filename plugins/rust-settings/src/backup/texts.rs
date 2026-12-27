@@ -4,7 +4,7 @@ use winrust_common::backup::{EXT, Refused};
 
 /// The page's name.
 pub(crate) fn title() -> &'static str {
-    t!("Копия настроек", "Settings backup", pt: "Backup do WinRust", es: "Copia de ajustes", de: "Einstellungen sichern", fr: "Sauvegarde WinRust", tw: "設定備份", uk: "Копія налаштувань")
+    t!("Копия настроек", "Settings backup", ja: "設定のバックアップ", zh: "设置备份", tr: "Ayar yedeği", ko: "설정 백업", pt: "Backup do WinRust", es: "Copia de ajustes", de: "Einstellungen sichern", fr: "Sauvegarde WinRust", tw: "設定備份", uk: "Копія налаштувань")
 }
 
 pub(super) fn intro() -> &'static str {

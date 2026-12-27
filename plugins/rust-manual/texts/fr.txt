@@ -145,7 +145,7 @@ Elles viennent avec l’une ou l’autre barre, WinRust ou Smooth. Appuyez sur W
 - D attend 3, 5 ou 10 secondes, pour les menus qui se fermeraient.
 - S capture toute une page qu’il faut faire défiler.
 - Les codes QR à l’écran sont lus tout seuls : Q copie leur contenu, O ouvre l’adresse.
-- Pin garde l’image au-dessus de toutes les fenêtres.
+- « Épingler » garde l’image au-dessus de toutes les fenêtres.
 # Enregistrement
 Win+Maj+R enregistre l’écran en vidéo. La notification qui suit a un bouton qui en fait un GIF.
 
@@ -185,5 +185,5 @@ Le programme de Windows s’ouvre à la place, avec le même fichier. Après tro
 # Votre antivirus se plaint
 Les programmes ne sont pas signés avec un certificat payant, certains antivirus sont donc méfiants. Si l’un supprime un programme, restaurez-le depuis la quarantaine ou réinstallez la partie.
 # Remettre Windows comme avant
-Ouvrez le programme d’installation de WinRust et choisissez « Restaurer Windows », ou Paramètres de Windows, Applications, WinRust, Désinstaller. Windows retrouve sa barre des tâches, l’Explorateur et le Gestionnaire des tâches, puis WinRust vérifie qu’il ne reste rien de lui. Vos fichiers restent. Les applications retirées avec « Remove apps » ne reviennent pas ; elles sont dans le Microsoft Store.
+Ouvrez le programme d’installation de WinRust et choisissez « Restaurer Windows », ou Paramètres de Windows, Applications, WinRust, Désinstaller. Windows retrouve sa barre des tâches, l’Explorateur et le Gestionnaire des tâches, puis WinRust vérifie qu’il ne reste rien de lui. Vos fichiers restent. Les applications retirées avec « Supprimer des applications » ne reviennent pas ; elles sont dans le Microsoft Store.
 ! install | Ouvrir le programme d’installation de WinRust
