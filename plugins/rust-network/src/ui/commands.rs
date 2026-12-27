@@ -1,16 +1,16 @@
 //! What a key, a button or a menu command means for what is chosen, and where the keyboard goes.
-use super::{BLOCKED, BLOCKS, CHANGE, CONNS, CTL, FILTER, INTERNET, K_ENTER, K_ESC, K_TAB, PAGE_BLOCKS, PAGE_CONNS, PROGRAMS, REPLACE, STATE, actions, ctl_h, lists::{self, Event}, menu, show};
+use super::{BLOCKED, BLOCKS, CHANGE, CLEAR, CONNS, CTL, FILTER, INTERNET, K_ENTER, K_ESC, K_TAB, LISTS, NOTIFY, PAGE_BLOCKS, PAGE_CONNS, PAGE_USAGE, PROGRAMS, REPLACE, STATE, USAGE, actions, ctl_h, lists::{self, Event}, menu, show, usage};
 use crate::data::{self, Order};
 use winrust_common::t;
 use winrust_gui::gui::*;
 
 pub fn main_list() -> usize {
-    if BLOCKED.get() { BLOCKS } else { PROGRAMS }
+    if usage::OPEN.get() { USAGE } else if BLOCKED.get() { BLOCKS } else { PROGRAMS }
 }
 
 pub fn focus(id: usize) {
     unsafe { SetFocus(ctl_h(id)) };
-    if [PROGRAMS, CONNS, BLOCKS].contains(&id) {
+    if LISTS.contains(&id) {
         lists::choose_first(id);
     }
 }
@@ -22,20 +22,20 @@ fn focused() -> usize {
 
 /// The exe the commands are about: of the chosen block, or of the chosen program.
 fn chosen_path() -> Option<String> {
-    STATE.with_borrow(|s| if BLOCKED.get() { s.chosen_block().map(|b| b.path.clone()) } else { s.chosen().and_then(|p| p.path.clone()) })
+    STATE.with_borrow(|s| if usage::OPEN.get() { s.usage.chosen_path() } else if BLOCKED.get() { s.chosen_block().map(|b| b.path.clone()) } else { s.chosen().and_then(|p| p.path.clone()) })
 }
 
 /// The button and Delete: blocks what is not blocked, and the other way round.
 pub fn change(h: HWND, wanted: Option<bool>) {
     let Some(path) = chosen_path() else {
-        let chosen = !BLOCKED.get() && STATE.with_borrow(|s| s.chosen().is_some());
+        let chosen = !BLOCKED.get() && !usage::OPEN.get() && STATE.with_borrow(|s| s.chosen().is_some());
         return info(h, if chosen {
             t!("У этой строки нет файла программы: это сама Windows или уже закрытые соединения. Заблокировать её нельзя.", "This row has no program file: it is Windows itself, or connections that are already closed. It cannot be blocked.", pt: "Esta linha não tem arquivo de programa: é o próprio Windows ou conexões já fechadas. Não pode ser bloqueada.", es: "Esta fila no tiene archivo de programa: es el propio Windows o conexiones ya cerradas. No se puede bloquear.", de: "Zu dieser Zeile gibt es keine Programmdatei: Es ist Windows selbst, oder die Verbindungen sind schon geschlossen. Sie lässt sich nicht blockieren.", fr: "Cette ligne n’a pas de fichier de programme : c’est Windows lui-même, ou des connexions déjà fermées. Impossible de la bloquer.", tw: "此列沒有程式檔案：它是 Windows 本身，或是已關閉的連線，無法封鎖。", uk: "У цього рядка немає файлу програми: це сама Windows або вже закриті з’єднання. Заблокувати його не можна.")
         } else {
             t!("Сначала выберите программу в списке.", "Choose a program in the list first.", pt: "Escolha primeiro um programa na lista.", es: "Elija primero un programa de la lista.", de: "Wählen Sie zuerst ein Programm in der Liste.", fr: "Choisissez d’abord un programme dans la liste.", tw: "請先在清單中選擇程式。", uk: "Спочатку виберіть програму у списку.")
         });
     };
-    let blocked = BLOCKED.get() || STATE.with_borrow(|s| s.chosen().is_some_and(|p| s.blocked(p)));
+    let blocked = BLOCKED.get() || STATE.with_borrow(|s| if usage::OPEN.get() { s.firewall.blocks.iter().any(|b| b.whole() && crate::firewall::rules::same_path(&b.path, &path)) } else { s.chosen().is_some_and(|p| s.blocked(p)) });
     if wanted.is_some_and(|w| w == blocked) {
         return; // "Block" from the menu for what is blocked already
     }
@@ -58,7 +58,7 @@ pub fn command(h: HWND, id: usize) {
         menu::UNBLOCK => change(h, Some(false)),
         menu::BLOCK_FILE => actions::block_file(h),
         menu::UNBLOCK_ALL => actions::unblock_all(h),
-        menu::COPY | menu::LOOK_UP if BLOCKED.get() => {} // about a connection, and none is in sight
+        menu::COPY | menu::LOOK_UP if BLOCKED.get() || usage::OPEN.get() => {} // about a connection, and none is in sight
         menu::COPY => copy(h, true),
         menu::COPY_PATH => copy(h, false),
         menu::FOLDER => {
@@ -81,7 +81,7 @@ pub fn command(h: HWND, id: usize) {
         K_ENTER => match focused() {
             FILTER => focus(main_list()),
             PROGRAMS => focus(CONNS),
-            id @ (PAGE_CONNS | PAGE_BLOCKS | INTERNET | CHANGE) => drop(send(ctl_h(id), BM_CLICK, 0, 0)),
+            id @ (PAGE_CONNS | PAGE_BLOCKS | PAGE_USAGE | INTERNET | CHANGE | CLEAR | NOTIFY) => drop(send(ctl_h(id), BM_CLICK, 0, 0)),
             _ => {}
         },
         K_ESC if focused() == FILTER => set_text(ctl_h(FILTER), ""),
@@ -95,6 +95,7 @@ pub fn list_event(h: HWND, id: usize, e: Event) {
             STATE.with_borrow_mut(|s| match id {
                 PROGRAMS => s.choose_program(row),
                 CONNS => s.choose_conn(row),
+                USAGE => s.usage.choose(row),
                 _ => s.choose_block(row),
             });
             show(h);

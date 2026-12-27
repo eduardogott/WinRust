@@ -6,10 +6,11 @@ mod layout;
 mod lists;
 mod menu;
 mod state;
+mod usage;
 
 use crate::{
     data::{self, Order},
-    single,
+    single, watch,
 };
 use layout::layout;
 use state::State;
@@ -31,6 +32,11 @@ const CONNS: usize = 7;
 const BLOCKS: usize = 8;
 const WARNING: usize = 9;
 const STATUS: usize = 10;
+const PAGE_USAGE: usize = 11;
+const USAGE: usize = 12;
+const CLEAR: usize = 13;
+const NOTIFY: usize = 14;
+const LISTS: [usize; 4] = [PROGRAMS, CONNS, BLOCKS, USAGE];
 /// Static control styles (winuser.h).
 const SS_NOPREFIX: u32 = 0x80;
 const SS_ENDELLIPSIS: u32 = 0x4000;
@@ -41,7 +47,7 @@ const K_ESC: usize = 42;
 
 thread_local! {
     static STATE: RefCell<State> = RefCell::new(State::new());
-    static CTL: Cell<[isize; STATUS + 1]> = const { Cell::new([0; STATUS + 1]) };
+    static CTL: Cell<[isize; NOTIFY + 1]> = const { Cell::new([0; NOTIFY + 1]) };
     /// The page with the blocked programs is open.
     static BLOCKED: Cell<bool> = const { Cell::new(false) };
     static NOTE: RefCell<String> = const { RefCell::new(String::new()) };
@@ -69,6 +75,9 @@ fn status() -> String {
         return note;
     }
     STATE.with_borrow(|s| {
+        if usage::OPEN.get() {
+            return s.usage.detail().unwrap_or_default();
+        }
         if BLOCKED.get() {
             let hint = t!("Если программа при обновлении сменит папку, заблокируйте её снова.", "A program that updates itself into a new folder has to be blocked again.", pt: "Um programa que se atualiza para uma nova pasta precisa ser bloqueado de novo.", es: "Un programa que se actualiza en otra carpeta hay que bloquearlo de nuevo.", de: "Ein Programm, das sich in einen neuen Ordner aktualisiert, muss erneut blockiert werden.", fr: "Un programme qui se met à jour dans un nouveau dossier doit être bloqué à nouveau.", tw: "程式若更新到新資料夾，需要重新封鎖。", uk: "Якщо програма під час оновлення змінить папку, заблокуйте її знову.");
             return if s.firewall.blocks.is_empty() { format!("{} {hint}", nothing_blocked()) } else { hint.into() };
@@ -91,17 +100,20 @@ fn set_text_once(h: HWND, s: &str) {
 fn show(h: HWND) {
     let needle = text(ctl_h(FILTER));
     let internet = send(ctl_h(INTERNET), BM_GETCHECK, 0, 0) == BST_CHECKED as isize;
-    let rows = STATE.with_borrow_mut(|s| s.arrange(&needle, internet));
-    for (id, rows) in [PROGRAMS, CONNS, BLOCKS].into_iter().zip(rows) {
+    let rows = STATE.with_borrow_mut(|s| {
+        let [a, b, c] = s.arrange(&needle, internet);
+        [a, b, c, s.usage.arrange(&needle)]
+    });
+    for (id, rows) in LISTS.into_iter().zip(rows) {
         lists::fill(id, rows);
     }
     let (blocked, count, health) = STATE.with_borrow(|s| (BLOCKED.get() || s.chosen().is_some_and(|p| s.blocked(p)), s.firewall.blocks.len(), s.firewall.health));
     set_text_once(ctl_h(CHANGE), if blocked { menu::unblock() } else { menu::block() });
     set_text_once(ctl_h(PAGE_BLOCKS), &page_name(count));
     set_text_once(ctl_h(STATUS), &status());
-    let warning = actions::health_text(health);
+    let warning = if usage::OPEN.get() { usage::explanation() } else { actions::health_text(health).to_string() };
     if text(ctl_h(WARNING)) != warning {
-        set_text(ctl_h(WARNING), warning);
+        set_text(ctl_h(WARNING), &warning);
         layout(h);
     }
 }
@@ -119,34 +131,43 @@ fn mark(id: usize, on: bool) {
     }
 }
 
-fn open_page(h: HWND, blocked: bool) {
-    BLOCKED.set(blocked);
-    mark(PAGE_CONNS, !blocked);
-    mark(PAGE_BLOCKS, blocked);
-    layout(h);
+fn open_page(h: HWND, page: usize) {
+    BLOCKED.set(page == PAGE_BLOCKS);
+    usage::OPEN.set(page == PAGE_USAGE);
+    for id in [PAGE_CONNS, PAGE_BLOCKS, PAGE_USAGE] {
+        mark(id, id == page);
+    }
+    // the explanation of this page stands where the warning does: put the right one there before the sizes are made
+    set_text(ctl_h(WARNING), "");
     show(h);
+    layout(h);
 }
 
 fn create(h: HWND) {
     let button = |label: &str, style: i32, id: usize| ctl(h, "BUTTON", label, WS_TABSTOP | style as u32, 0, id);
-    let mut c = [0isize; STATUS + 1];
+    let mut c = [0isize; NOTIFY + 1];
     c[PAGE_CONNS] = button(t!("Соединения", "Connections", pt: "Conexões", es: "Conexiones", de: "Verbindungen", fr: "Connexions", tw: "連線", uk: "З’єднання"), BS_PUSHBUTTON, PAGE_CONNS) as isize;
     c[PAGE_BLOCKS] = button(&page_name(0), BS_PUSHBUTTON, PAGE_BLOCKS) as isize;
+    c[PAGE_USAGE] = button(t!("Трафик", "Data use", ja: "データ使用量", pt: "Uso de dados", zh: "流量使用", es: "Uso de datos", de: "Datenverbrauch", fr: "Données utilisées", tw: "資料用量", uk: "Трафік"), BS_PUSHBUTTON, PAGE_USAGE) as isize;
     c[FILTER] = ctl(h, "EDIT", "", WS_TABSTOP | ES_AUTOHSCROLL as u32, WS_EX_CLIENTEDGE, FILTER) as isize;
     c[INTERNET] = button(t!("Только интернет", "Only internet", pt: "Só internet", es: "Solo internet", de: "Nur Internet", fr: "Internet seulement", tw: "僅網際網路", uk: "Лише інтернет"), BS_AUTOCHECKBOX | BS_PUSHLIKE, INTERNET) as isize;
     c[CHANGE] = button(menu::block(), BS_PUSHBUTTON, CHANGE) as isize;
-    for id in [PROGRAMS, CONNS, BLOCKS] {
+    for id in LISTS {
         c[id] = lists::make(h, id) as isize;
     }
+    c[CLEAR] = button(usage::clear_label(), BS_PUSHBUTTON, CLEAR) as isize;
+    c[NOTIFY] = button(usage::notify_label(), BS_AUTOCHECKBOX | BS_PUSHLIKE, NOTIFY) as isize;
     for id in [WARNING, STATUS] {
         c[id] = ctl(h, "STATIC", "", SS_NOPREFIX | if id == STATUS { SS_ENDELLIPSIS } else { 0 }, 0, id) as isize;
     }
     CTL.set(c);
     send(ctl_h(FILTER), EM_SETLIMITTEXT, 200, 0);
     send(ctl_h(FILTER), EM_SETCUEBANNER, 1, w(t!("Поиск: программа, адрес, порт, имя", "Search: program, address, port, name", pt: "Pesquisar: programa, endereço, porta, nome", es: "Buscar: programa, dirección, puerto, nombre", de: "Suche: Programm, Adresse, Port, Name", fr: "Rechercher : programme, adresse, port, nom", tw: "搜尋：程式、位址、連接埠、名稱", uk: "Пошук: програма, адреса, порт, ім’я")).as_ptr() as isize);
-    [PROGRAMS, CONNS, BLOCKS].into_iter().for_each(lists::titles);
+    LISTS.into_iter().for_each(lists::titles);
     menu::make(h);
-    open_page(h, false);
+    watch::sync();
+    usage::show_notify(ctl_h(NOTIFY));
+    open_page(h, PAGE_CONNS);
     single::listen(h);
     data::start(h);
 }
@@ -161,6 +182,7 @@ fn snapshot(h: HWND) {
     if first && !BLOCKED.get() {
         lists::choose_first(PROGRAMS);
     }
+    usage::apply_wanted(h);
 }
 
 unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
@@ -194,7 +216,7 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRE
         }
         WM_NOTIFY => {
             let (id, _) = notification(lp);
-            if [PROGRAMS, CONNS, BLOCKS].contains(&id) {
+            if LISTS.contains(&id) {
                 match unsafe { lists::notify(id, lp) } {
                     Ok(r) => return r,
                     Err(e) => commands::list_event(h, id, e),
@@ -202,14 +224,15 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRE
             }
         }
         WM_CONTEXTMENU => match CTL.get().iter().position(|&c| c != 0 && c == wp as isize) {
-            Some(id @ (PROGRAMS | CONNS | BLOCKS)) => menu::open(h, id, lp),
+            Some(id @ (PROGRAMS | CONNS | BLOCKS | USAGE)) => menu::open(h, id, lp),
             _ => return unsafe { DefWindowProcW(h, msg, wp, lp) },
         },
         WM_COMMAND if lp == 0 => commands::command(h, wp & 0xffff),
         WM_COMMAND => match (wp & 0xffff, (wp >> 16) as u32) {
             (FILTER, EN_CHANGE) => show(h),
-            (PAGE_CONNS, BN_CLICKED) => open_page(h, false),
-            (PAGE_BLOCKS, BN_CLICKED) => open_page(h, true),
+            (page @ (PAGE_CONNS | PAGE_BLOCKS | PAGE_USAGE), BN_CLICKED) => open_page(h, page),
+            (CLEAR, BN_CLICKED) => usage::clear(h),
+            (NOTIFY, BN_CLICKED) => usage::toggle_notify(h, ctl_h(NOTIFY)),
             (INTERNET, BN_CLICKED) => {
                 mark(INTERNET, send(ctl_h(INTERNET), BM_GETCHECK, 0, 0) == BST_CHECKED as isize);
                 show(h);
@@ -217,8 +240,15 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRE
             (CHANGE, BN_CLICKED) => commands::change(h, None),
             _ => {}
         },
+        WM_COPYDATA => {
+            if let Some(path) = unsafe { single::shown(lp) } {
+                usage::want(h, path);
+            }
+            return 1;
+        }
         WM_DESTROY => {
             data::stop_speed();
+            data::meter::flush(true);
             unsafe { PostQuitMessage(0) };
         }
         _ => return unsafe { DefWindowProcW(h, msg, wp, lp) },
@@ -226,7 +256,10 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRE
     0
 }
 
-pub fn run() {
+pub fn run(wanted: Option<&str>) {
     let h = window(single::CLASS, winrust_common::install::component_label("rust-network"), 1040, 680, proc, MAIN, 0);
+    if let Some(path) = wanted {
+        usage::want(h, path.to_string());
+    }
     winrust_gui::gui::run(h, &[(false, VK_F5, menu::REFRESH), (true, b'F' as u16, menu::FIND), (false, VK_TAB, K_TAB), (false, VK_RETURN, K_ENTER), (false, VK_ESCAPE, K_ESC)]);
 }

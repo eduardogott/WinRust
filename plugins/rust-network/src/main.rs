@@ -4,6 +4,10 @@ mod data;
 mod firewall;
 mod single;
 mod ui;
+mod watch;
+
+/// Start argument: choose this program in the window.
+pub const SHOW: &str = "--show";
 
 fn main() {
     winrust_common::crash::log_panics("rust-network");
@@ -12,7 +16,11 @@ fn main() {
     if let Some(action) = firewall::rules::parse(&args) {
         std::process::exit(action.map_or_else(|code| code, firewall::run));
     }
-    if !single::taken(args.iter().any(|a| a == ui::REPLACE)) {
-        ui::run();
+    if args.first().is_some_and(|a| a == watch::ARG) {
+        return watch::run();
+    }
+    let show = args.iter().position(|a| a == SHOW).and_then(|i| args.get(i + 1)).map(String::as_str);
+    if !single::taken(args.iter().any(|a| a == ui::REPLACE), show) {
+        ui::run(show);
     }
 }

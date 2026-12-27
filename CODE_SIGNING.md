@@ -53,6 +53,8 @@ WinRust programs write down some of what you do, to put frequent things first, r
 | Registry keys and tasks that a removed program left behind, as they were before you removed them | rust-apps | `%LOCALAPPDATA%\WinRust\uninstaller-backup` |
 | WinRust settings as they were before a restore, with reminders and pins, to undo it | rust-settings | `%LOCALAPPDATA%\WinRust\settings-backup` |
 | What was in the startup list, to tell when something new is added | rust-startup | `%LOCALAPPDATA%\WinRust\startup-seen.txt` |
+| Paths of programs and how much data each moved per day, for 13 months (counted only while WinRust Network runs) | rust-network | `%LOCALAPPDATA%\WinRust\network-usage.tsv` |
+| Paths of programs that have been online, only if "tell me when a program goes online for the first time" is on | rust-network | `%LOCALAPPDATA%\WinRust\network-seen.txt` |
 | Copies of startup entries that were deleted, to put them back | rust-startup | `%LOCALAPPDATA%\WinRust\startup-backup` |
 | What mods save (encrypted for mods that may read the clipboard or searches) and their logs. Removing a mod deletes both | rs-launcher | `%APPDATA%\WinRust\mods\data`, `%APPDATA%\WinRust\mods\logs` |
 | Crash reports | all programs | `%LOCALAPPDATA%\WinRust\*-crash.log`, `%APPDATA%\rtaskmgr\crash.log` |

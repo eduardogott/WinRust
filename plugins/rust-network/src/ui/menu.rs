@@ -1,5 +1,5 @@
 //! The "Action" menu, and the right-click menus made of its commands.
-use super::{CONNS, PROGRAMS, STATE, ctl_h};
+use super::{CONNS, PROGRAMS, STATE, USAGE, ctl_h};
 use std::ptr::null;
 use windows_sys::Win32::Graphics::Gdi::ClientToScreen;
 use winrust_common::t;
@@ -68,6 +68,10 @@ fn commands(id: usize) -> Option<Vec<usize>> {
                 let own: &[usize] = if s.chosen_conn()?.remote.is_some() { &[COPY, LOOK_UP] } else { &[COPY] };
                 with(own.to_vec(), &file(s.chosen()?))
             }
+            USAGE => s.usage.chosen_path().map(|path| {
+                let blocked = s.firewall.blocks.iter().any(|b| b.whole() && crate::firewall::rules::same_path(&b.path, &path));
+                vec![if blocked { UNBLOCK } else { BLOCK }, 0, FOLDER, COPY_PATH]
+            })?,
             _ => s.chosen_block().map(|b| if b.gone { vec![UNBLOCK, 0, COPY_PATH] } else { vec![UNBLOCK, 0, FOLDER, COPY_PATH] })?,
         })
     })

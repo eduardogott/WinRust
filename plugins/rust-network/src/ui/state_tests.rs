@@ -16,7 +16,7 @@ fn block(path: &str, both: bool) -> Block {
 fn state(programs: Vec<Program>) -> State {
     let mut s = State::new();
     let firewall = Firewall { health: Health::Works, blocks: vec![block(r"c:\B.EXE", true), block(r"C:\a.exe", false)] };
-    s.take(Snapshot { programs, hosts: Hosts::new(), firewall, speed: false });
+    s.take(Snapshot { programs, hosts: Hosts::new(), firewall, speed: false, usage: vec![] });
     s
 }
 

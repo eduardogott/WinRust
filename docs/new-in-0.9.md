@@ -106,6 +106,10 @@ Start.
 
 - **WinRust Network:** which programs connect where, and how much they send and receive. **Block** adds a Windows Firewall rule
   for the program (Windows asks for an administrator); unblock takes it away, and so does removing the tool.
+  **Data use** shows today, this month and last month, kept 13 months on this PC: the whole PC always, per program while the window
+  runs as administrator; only what goes through while WinRust Network runs. Optional (off): a note when a program goes online
+  for the first time, with **Show** and **Block**; a small background process looks every 5 seconds, so very short connections
+  can slip by.
 - **WinRust Uninstaller:** double-click a program to run its own uninstaller. Then it lists what was left. What surely belongs
   to the program is ticked; look at the rest yourself. Files go to the Recycle Bin, registry keys and tasks are saved first in
   `%LOCALAPPDATA%\WinRust\uninstaller-backup`.

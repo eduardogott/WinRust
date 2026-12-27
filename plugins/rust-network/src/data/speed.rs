@@ -19,8 +19,9 @@ pub struct Speed {
 }
 
 impl Speed {
-    /// (received, sent) per second since the last call; None without the rights for it.
-    pub fn read(&mut self) -> Option<HashMap<u32, (u64, u64)>> {
+    /// By pid: (received, sent) per second since the last call, and the bytes themselves; None without the rights for it.
+    #[allow(clippy::type_complexity)]
+    pub fn read(&mut self) -> Option<(HashMap<u32, (u64, u64)>, HashMap<u32, (u64, u64)>)> {
         if self.refused {
             return None;
         }
@@ -40,7 +41,8 @@ impl Speed {
         }
         let bytes = net_bytes::drain();
         let time = self.since.replace(Instant::now()).map_or(0.0, |t| t.elapsed().as_secs_f64());
-        Some(bytes.into_iter().map(|(pid, (down, up))| (pid, (per_second(down, time), per_second(up, time)))).collect())
+        let rates = bytes.iter().map(|(&pid, &(down, up))| (pid, (per_second(down, time), per_second(up, time)))).collect();
+        Some((rates, bytes))
     }
 
     /// Nobody looks: no counting either.

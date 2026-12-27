@@ -1,6 +1,6 @@
 //! Lists that ask for the text of a cell when they paint it: a refresh every two seconds keeps the place, the choice
 //! and costs nothing for the rows out of sight.
-use super::{BLOCKS, CONNS, PROGRAMS, STATE, cells::{self, Column}, ctl_h};
+use super::{BLOCKS, CONNS, PROGRAMS, STATE, USAGE, cells::{self, Column}, ctl_h, usage};
 use crate::data::model::starts_descending;
 use std::cell::Cell;
 use std::ptr::{null, null_mut};
@@ -51,7 +51,7 @@ pub fn add_icons() {
             STATE.with_borrow_mut(|s| s.icons.insert(path, at));
         }
     }
-    for id in [PROGRAMS, BLOCKS] {
+    for id in [PROGRAMS, BLOCKS, USAGE] {
         repaint(ctl_h(id));
     }
 }
@@ -68,6 +68,7 @@ fn columns(id: usize) -> Vec<(String, i32)> {
     STATE.with_borrow(|s| match id {
         PROGRAMS => with(cells::programs(SPEED.get()), s.sort),
         CONNS => with(cells::conns(), s.conn_sort),
+        USAGE => with(usage::columns(), s.usage.sort_of()),
         _ => with(cells::blocks(), s.block_sort),
     })
 }
@@ -98,6 +99,11 @@ pub fn sort(id: usize, col: usize) {
     STATE.with_borrow_mut(|s| match id {
         PROGRAMS => turn(cells::programs(SPEED.get()), col, &mut s.sort, starts_descending),
         CONNS => turn(cells::conns(), col, &mut s.conn_sort, |_| false),
+        USAGE => {
+            let mut sort = s.usage.sort_of();
+            turn(usage::columns(), col, &mut sort, |c| c != usage::Col::Program);
+            s.usage.sort = Some(sort);
+        }
         _ => turn(cells::blocks(), col, &mut s.block_sort, |_| false),
     });
     titles(id);
@@ -162,6 +168,7 @@ fn cell(id: usize, row: usize, col: usize) -> String {
     STATE.with_borrow(|s| match id {
         PROGRAMS => cells::programs(SPEED.get()).get(col).map(|c| cells::program_cell(s, row, c.0)),
         CONNS => cells::conns().get(col).map(|c| cells::conn_cell(s, row, c.0)),
+        USAGE => usage::columns().get(col).map(|c| s.usage.cell(row, c.0)),
         _ => cells::blocks().get(col).map(|c| cells::block_cell(s, row, c.0)),
     })
     .unwrap_or_default()
@@ -169,7 +176,11 @@ fn cell(id: usize, row: usize, col: usize) -> String {
 
 fn image(id: usize, row: usize) -> i32 {
     STATE.with_borrow(|s| {
-        let path = if id == PROGRAMS { s.row(row).and_then(|r| r.1.path.as_deref()) } else { s.block_at(row).map(|b| b.path.as_str()) };
+        let path = match id {
+            PROGRAMS => s.row(row).and_then(|r| r.1.path.as_deref()),
+            USAGE => s.usage.line(row).map(|l| l.program.as_str()),
+            _ => s.block_at(row).map(|b| b.path.as_str()),
+        };
         path.and_then(|p| s.icons.get(&p.to_lowercase()).copied()).unwrap_or(0)
     })
 }
@@ -205,7 +216,7 @@ pub unsafe fn notify(id: usize, lp: LPARAM) -> Result<LRESULT, Event> {
             NM_DBLCLK => return Err(Event::Open),
             LVN_ODFINDITEMW => {
                 let f = &*(lp as *const NMLVFINDITEMW);
-                if id == CONNS || f.lvfi.flags & LVFI_STRING == 0 || f.lvfi.psz.is_null() {
+                if id == CONNS || id == USAGE || f.lvfi.flags & LVFI_STRING == 0 || f.lvfi.psz.is_null() {
                     return Ok(-1);
                 }
                 let text = windows::core::PCWSTR(f.lvfi.psz).to_string().unwrap_or_default();
