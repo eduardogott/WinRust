@@ -130,10 +130,10 @@ Se o instalador disser que um arquivo foi removido, foi o antivírus: restaure-o
 
 ## Remoção
 
-- **Remover tudo** na janela do instalador desfaz tudo: a barra de tarefas, o Explorer, os serviços e, se você a desligou, a Pesquisa do Windows voltam.
-- Sem o instalador (por exemplo, se o antivírus o apagou): **Configurações → Aplicativos → Aplicativos instalados → WinRust → Desinstalar** faz o mesmo que Remover WinRust.
+- **Restaurar o Windows** na janela do instalador desfaz tudo: a barra de tarefas, o Explorer, os serviços e, se você a desligou, a Pesquisa do Windows voltam.
+- Sem o instalador (por exemplo, se o antivírus o apagou): **Configurações → Aplicativos → Aplicativos instalados → WinRust → Desinstalar** faz o mesmo que Restaurar o Windows.
 - Um plugin por vez: `plugin-launcher uninstall <plugin>` (veja [Linha de comando](#linha-de-comando)).
-- **Se a tela ficar sem barra de tarefas ou área de trabalho:** pressione Ctrl+Alt+Del → Gerenciador de Tarefas → Executar nova tarefa → `explorer.exe`, depois execute o instalador e clique em Remover tudo.
+- **Se a tela ficar sem barra de tarefas ou área de trabalho:** pressione Ctrl+Alt+Del → Gerenciador de Tarefas → Executar nova tarefa → `explorer.exe`, depois execute o instalador e clique em Restaurar o Windows.
 
 Na desinstalação, o `rust-explorer` restaura os valores de inicialização dos serviços e o limite de agrupamento do svchost salvos antes da instalação. Instalações antigas sem esses backups mantêm os valores atuais e informam um aviso.
 

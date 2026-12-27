@@ -133,7 +133,7 @@ If the installer says a file was removed, your antivirus took it: restore it fro
 
 ## Remove
 
-- **Restore Windows** on the installer's first page (or **Restore Windows** there) undoes everything: the taskbar, Explorer, the services and, if you switched it off, Windows Search come back.
+- **Restore Windows** on the installer's first page undoes everything: the taskbar, Explorer, the services and, if you switched it off, Windows Search come back.
 - Without the installer (for example, antivirus deleted it): **Settings → Apps → Installed apps → WinRust → Uninstall** does the same as Restore Windows.
 - One plugin at a time: `plugin-launcher uninstall <plugin>` (see [Command line](#command-line)).
 - **If the screen is left without a taskbar or desktop:** press Ctrl+Alt+Del → Task Manager → Run new task → `explorer.exe`, then run the installer and press Restore Windows.
