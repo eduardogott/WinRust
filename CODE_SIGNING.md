@@ -41,7 +41,7 @@ WinRust programs write down some of what you do, to put frequent things first, r
 | Screenshots opened in the editor, when saving to a file is off | topbar | `%TEMP%\Screenshot *.png` |
 | The last 30 files opened from search | rs-launcher | `%LOCALAPPDATA%\WinRust\search-history.tsv` |
 | Win+R commands | rs-launcher | `%LOCALAPPDATA%\WinRust\run-history.txt` |
-| Paths of the files a `text:` search read and a fingerprint of their letters (not the text) | rs-launcher, rs | `%LOCALAPPDATA%\rs-search\content.bin` |
+| Paths of the files a `text:` search read and a fingerprint of their letters (not the text) | rs-launcher, rs, rust-explorer | `%LOCALAPPDATA%\rs-search\content.bin` |
 | Registry entries that the full delete in search removed, to restore them | rs-launcher | `%LOCALAPPDATA%\rs-search\registry-backups\*.reg` |
 | Visited folders, their view and sort order | rust-explorer | `%APPDATA%\rust-explorer\folders.txt` |
 | Tags on files: the tags and the paths of the tagged files, with a backup copy | rust-explorer | `%APPDATA%\WinRust\rust-explorer-tags.txt` (and `.bak`; the tags are also kept in an NTFS stream of each file) |

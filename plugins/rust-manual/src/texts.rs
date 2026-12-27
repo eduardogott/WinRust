@@ -41,7 +41,16 @@ fn file(l: Lang) -> &'static str {
     match l {
         Lang::Ru => include_str!("../texts/ru.txt"),
         Lang::Pt => include_str!("../texts/pt.txt"),
-        X
+        Lang::Ja => include_str!("../texts/ja.txt"),
+        Lang::Zh => include_str!("../texts/zh.txt"),
+        Lang::Es => include_str!("../texts/es.txt"),
+        Lang::De => include_str!("../texts/de.txt"),
+        Lang::Fr => include_str!("../texts/fr.txt"),
+        Lang::Tr => include_str!("../texts/tr.txt"),
+        Lang::ZhTw => include_str!("../texts/tw.txt"),
+        Lang::Ko => include_str!("../texts/ko.txt"),
+        Lang::Uk => include_str!("../texts/uk.txt"),
+        Lang::En | Lang::Cs => include_str!("../texts/en.txt"),
     }
 }
 
@@ -100,7 +109,7 @@ pub fn fill(s: &str, key: impl Fn(&str) -> Option<String>) -> String {
 mod tests {
     use super::*;
 
-    const ALL: [Lang; 3] = [Lang::En, Lang::Ru, Lang::Pt];
+    const ALL: [Lang; 12] = [Lang::En, Lang::Ru, Lang::Pt, Lang::Ja, Lang::Zh, Lang::Es, Lang::De, Lang::Fr, Lang::Tr, Lang::ZhTw, Lang::Ko, Lang::Uk];
 
     fn names(s: &str) -> Vec<&str> {
         s.split('{').skip(1).filter_map(|p| p.split_once('}').map(|x| x.0)).collect()

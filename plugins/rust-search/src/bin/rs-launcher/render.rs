@@ -16,6 +16,7 @@ pub(crate) unsafe fn paint(h: HWND) {
             }
             (a, b, s.icons.get(p).copied().unwrap_or(0), quick::split(p).map_or(String::new(), |q| q.2.to_string()))
         }).collect(),
+        hits: s.results.iter().skip(s.top).take(MAX_ROWS).map(|p| s.hits.get(p).cloned()).collect(),
         total: s.results.len(),
         status: s.status.clone().filter(|_| !s.run),
         sel_f: s.sel_f,
@@ -184,6 +185,10 @@ pub(crate) unsafe fn draw(dc: HDC, w: i32, hgt: i32, v: &View) {
             DrawIconEx(dc, p(PAD + 16), y0 + (row_h as i32 - isz) / 2, *icon as _, isz, isz, 0, null_mut(), DI_NORMAL);
         }
         let (left, right) = (p(PAD + 16 + 28 + 14), w - p(PAD + 14));
+        if let Some(Some(hit)) = v.hits.get(i) {
+            draw_hit(dc, v, left, right, y0, name, sub, hit);
+            continue;
+        }
         text(dc, v.fonts[F_NAME], c_text(), RECT { left, top: y0 + p(7), right, bottom: y0 + p(29) }, name, DT_SINGLELINE | DT_END_ELLIPSIS);
         text(dc, v.fonts[F_PATH], c_dim(), RECT { left, top: y0 + p(29), right, bottom: y0 + p(47) }, sub, DT_SINGLELINE | DT_END_ELLIPSIS);
     }

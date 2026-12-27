@@ -2,6 +2,7 @@
 //! (split out of main.rs; shares its items through `super::*`).
 
 mod gone;
+mod inside;
 mod local;
 mod net;
 mod recent;
@@ -167,7 +168,7 @@ pub(super) fn on_search_step(h: HWND, step: SearchStep) {
 /// Never call with ST borrowed.
 pub(super) fn search(h: HWND, q: &str) {
     wm::NETWORK_NAV.bump();
-    if crate::tags::search(h, q) { return; }
+    if crate::tags::search(h, q) || inside::start(h, q) { return; }
     let dir = cur_dir();
     let scope = effective_scope(ui::search_scope(), &dir);
     let folder_where = || t!(" в этой папке", " in this folder", ja: "（このフォルダー内）", pt: " nesta pasta", zh: "（仅此文件夹）", es: " en esta carpeta", de: " in diesem Ordner", fr: " dans ce dossier", tr: "  bu klasörde", tw: "（僅此資料夾）", ko: " (이 폴더)", uk: " у цій теці").to_string();

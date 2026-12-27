@@ -1,5 +1,5 @@
-//! Searches that take longer than a glance: inside files (`text:`) and with filters (`size:>10mb`). Rows appear as they are
-//! found, the footer says how far it is.
+//! Searches that take longer than a glance: with filters (`size:>10mb`), and what they share with the search inside files
+//! (`text_search.rs`). Rows appear as they are found, the footer says how far it is.
 use crate::*;
 use std::sync::{Mutex, atomic::Ordering::SeqCst};
 use winrust_common::search::{Found, ROUNDS, ask_filtered, drive_letters, filter::{Bad, Query, old_service, partial}, when::{from_filetime, short_date}};
@@ -11,6 +11,7 @@ pub(crate) struct Answer {
     pub(crate) rows: Vec<String>,
     pub(crate) status: Option<String>,         // shown in the footer, or in place of "No results"
     pub(crate) notes: HashMap<String, String>, // size and date, by path
+    pub(crate) hits: HashMap<String, content::Hit>, // the line a `text:` search found, by path
     pub(crate) whole: bool,                    // false: more is to come
 }
 
@@ -30,6 +31,7 @@ impl St {
     pub(crate) fn drop_notes(&mut self) {
         self.status = None;
         self.notes.clear();
+        self.hits.clear();
     }
 
     /// Before the rows of `a` replace those on screen. None: they must not, a menu or the delete panel belongs to a row.
@@ -64,7 +66,7 @@ pub(crate) unsafe fn take_answer(h: HWND) {
     let enter = if waits.is_none() { st(|s| s.waiting_enter(Instant::now())) } else { None };
     apply_results(h, a.rows);
     st(|s| {
-        (s.status, s.notes) = (a.status, a.notes);
+        (s.status, s.notes, s.hits) = (a.status, a.notes, a.hits);
         if waits.is_some() {
             (s.stale, s.enter) = (true, waits);
         }
@@ -75,7 +77,7 @@ pub(crate) unsafe fn take_answer(h: HWND) {
     if let Some(ctrl) = enter { open(h, ctrl) }
 }
 
-fn no_service() -> &'static str {
+pub(crate) fn no_service() -> &'static str {
     winrust_common::t!("Служба поиска не отвечает", "The search service does not answer", ja: "検索サービスが応答しません", pt: "O serviço de busca não responde", zh: "搜索服务无响应", es: "El servicio de búsqueda no responde", de: "Der Suchdienst antwortet nicht", fr: "Le service de recherche ne répond pas", tr: "Arama hizmeti yanıt vermiyor", tw: "搜尋服務沒有回應", ko: "검색 서비스가 응답하지 않습니다", uk: "Служба пошуку не відповідає")
 }
 
@@ -103,7 +105,7 @@ pub(crate) unsafe fn search_filtered(h: HWND, seq: u64, q: String, filters: Resu
                 else { None };
             let mut found = f.paths.clone();
             winrust_common::apps::drop_gone(&mut found);
-            Answer { seq, rows: extra.iter().cloned().chain(found).collect(), status, notes: notes.clone(), whole }.post(hw);
+            Answer { seq, rows: extra.iter().cloned().chain(found).collect(), status, notes: notes.clone(), whole, ..Answer::default() }.post(hw);
         };
         let f = ask_filtered(&q, &query, &drive_letters(), ROUNDS, || QUERY_SEQ.load(SeqCst) == seq, |f| send(f, false));
         send(&f, true);
@@ -116,26 +118,6 @@ fn note_of(path: &str) -> String {
     let Ok(m) = fs::symlink_metadata(path) else { return String::new() };
     let date = short_date(from_filetime(m.last_write_time()));
     if m.is_dir() { date } else { format!("{}  \u{00B7}  {date}", size_text(m.len())) }
-}
-
-/// `text:phrase`: reading files takes seconds, so the card says so at once and the files replace that row.
-pub(crate) unsafe fn search_text(h: HWND, seq: u64, q: String) {
-    let hint = |title: &str| quick::row(title, r"text:phrase *.rs C:\folder", "\u{E721}", "");
-    let Some(query) = content::parse(&q) else {
-        return apply_results(h, vec![hint(winrust_common::t!("Введите текст для поиска в файлах", "Type the text to find inside files", ja: "ファイル内で探すテキストを入力", pt: "Digite o texto a procurar nos arquivos", zh: "输入要在文件中查找的文字", es: "Escribe el texto que buscar en los archivos", de: "Text eingeben, der in Dateien gesucht wird", fr: "Saisissez le texte à chercher dans les fichiers", tr: "Dosyaların içinde aranacak metni yazın", tw: "輸入要在檔案中尋找的文字", ko: "파일에서 찾을 텍스트를 입력하세요", uk: "Введіть текст для пошуку у файлах"))]);
-    };
-    apply_results(h, vec![hint(winrust_common::t!("Читаю файлы…", "Reading files…", ja: "ファイルを読み取り中…", pt: "Lendo arquivos…", zh: "正在读取文件…", es: "Leyendo archivos…", de: "Dateien werden gelesen…", fr: "Lecture des fichiers…", tr: "Dosyalar okunuyor…", tw: "正在讀取檔案…", ko: "파일을 읽는 중…", uk: "Читаю файли…"))]);
-    let hw = h as isize;
-    std::thread::spawn(move || {
-        let post = |rows: Vec<String>| Answer { seq, rows, whole: true, ..Answer::default() }.post(hw);
-        // matches appear as they are found: a first search over cold files can take minutes
-        let res = match content::search(&query, || QUERY_SEQ.load(SeqCst) == seq, |sofar| post(sofar.to_vec())) {
-            Some(found) if !found.is_empty() => found,
-            Some(_) => vec![hint(winrust_common::t!("Ничего не найдено", "Nothing found", ja: "見つかりません", pt: "Nada encontrado", zh: "未找到任何内容", es: "No se encontró nada", de: "Nichts gefunden", fr: "Aucun résultat", tr: "Hiçbir şey bulunamadı", tw: "找不到任何內容", ko: "결과 없음", uk: "Нічого не знайдено"))],
-            None => vec![hint(no_service())],
-        };
-        post(res);
-    });
 }
 
 #[cfg(test)]

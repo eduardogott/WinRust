@@ -314,7 +314,7 @@ pub(crate) unsafe extern "system" fn proc(h: HWND, m: u32, wp: WPARAM, lp: LPARA
                     let n = GetWindowTextW(edit, buf.as_mut_ptr(), buf.len() as i32) as usize;
                     let text = String::from_utf16_lossy(&buf[..n]);
                     let text = text.trim().trim_matches('"');
-                    let query = if ui::asking() { Some(text.trim_start_matches('?')) } else { text.strip_prefix('?').or_else(|| text.starts_with("tag:").then_some(text)) };
+                    let query = if ui::asking() { Some(text.trim_start_matches('?')) } else { text.strip_prefix('?').or_else(|| (text.starts_with("tag:") || text.starts_with("text:")).then_some(text)) };
                     if let Some(q) = query {
                         if !q.trim().is_empty() { search(h, q.trim()); SetFocus(list); return 0; } // keep the query in the bar
                     } else if is_this_pc_address(text) || text.eq_ignore_ascii_case(pc_label()) {

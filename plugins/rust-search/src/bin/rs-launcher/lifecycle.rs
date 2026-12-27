@@ -239,6 +239,7 @@ pub(crate) unsafe fn refresh(h: HWND) {
         res.extend(quick::answers(&q, &mods, winrust_common::proc::list));
         res.extend(mods_rt::search_rows(&q, &scripts));
         res.extend(found);
+        res.extend(inside_row(&q));
         Answer { seq, rows: res, whole: true, ..Answer::default() }.post(hw);
     });
 }

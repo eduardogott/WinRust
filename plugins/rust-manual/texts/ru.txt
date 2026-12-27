@@ -20,11 +20,13 @@
 @awake | Keep Awake | Stops the PC from falling asleep for a while
 @files | File manager | Folders with tabs, split view and tags
 @photo | Photo viewer | View, crop, compare and convert pictures
+@convert | Converter | Video, sound and pictures into other formats, or smaller
 @pdf | PDF and scanner | Read, sort, sign and scan
 @disk | Disk space | What fills the drive, and duplicate files
 @taskmgr | Task Manager | What runs, what slows the PC down, boosts
 @network | Network monitor | Which programs go online, and how much
 @uninstall | Uninstaller | Removes programs and what they leave behind
+@windows | Window tools | Keeps windows on top, see-through, and where you put them
 @startup | Startup manager | What starts together with Windows
 @health | Drive health | Is a drive getting old? In plain words
 @env | Variables and hosts | PATH, environment variables, hosts file
@@ -103,7 +105,7 @@ Press {search.open} anywhere and type. Results come at once, because the search 
 # More than file names
 > 12*7+3 | Works out a sum
 > 5 kg to lb | Converts units. Enter copies the result
-> text:invoice | Looks inside documents of your user folder
+> text:invoice | Looks inside files. {search.inside} does the same for what you have typed
 > report size:>10mb | Only large files
 > modified:week | Changed in the last week
 > folder:downloads | Only in folders with that name
@@ -115,6 +117,7 @@ Press {search.open} anywhere and type. Results come at once, because the search 
 - Click with the right mouse button on a result for more: open its folder, copy its path and so on.
 - Windows Search stays on beside it. You can switch it off in the installer, behind the gear of “File search”.
 - The key can be changed in Shortcuts.
+- What is found inside a file is shown with the line it is in. PDF, Word, Excel, PowerPoint, OpenDocument, e-books, e-mails and code are read; text in pictures is not.
 ! keys | Change the keys
 
 == explorer | Folders and the desktop
@@ -177,8 +180,10 @@ WinRust has no account, no advertising and does not report what you do.
 - Then open the WinRust installer and remove the part that caused it.
 # A program misbehaves after an update
 Settings, WinRust Updates, “Go back to v…” brings back the version before. Your settings stay.
+# One of our programs crashes
+The program of Windows opens instead, with the same file. After three crashes Windows' program is used until the next update.
 # Your antivirus complains
 The programs are not signed with a paid certificate, so some antivirus programs are suspicious. If one deletes a program, bring it back from the quarantine or install the part again.
-# Remove everything
-Open the WinRust installer and choose to remove WinRust, or Windows Settings, Apps, WinRust, Uninstall. Windows gets its own taskbar, Explorer and Task Manager back. Apps that you removed with “Remove apps” do not come back; they are in the Microsoft Store.
+# Put Windows back as it was
+Open the WinRust installer and choose “Restore Windows”, or Windows Settings, Apps, WinRust, Uninstall. Windows gets its own taskbar, Explorer and Task Manager back, then WinRust checks that nothing of it is left. Your files stay. Apps that you removed with “Remove apps” do not come back; they are in the Microsoft Store.
 ! install | Open the WinRust installer

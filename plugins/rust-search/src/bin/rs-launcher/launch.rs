@@ -6,6 +6,9 @@ pub(crate) unsafe fn open(h: HWND, reveal: bool) {
         return run_selected(h, &line, reveal && GetKeyState(VK_SHIFT as i32) < 0); // Ctrl+Shift+Enter
     }
     let Some(p) = st(|s| if s.rename.is_some() { None } else { s.results.get(s.sel).cloned() }) else { return };
+    if let Some(term) = quick::split(&p).and_then(|q| q.3.strip_prefix(INSIDE)) {
+        return search_inside(h, term); // the card stays: it searches again
+    }
     AllowSetForegroundWindow(u32::MAX); // while we are still in front: what opens may come to the front (#272)
     hide(h);
     if let Some((.., act)) = quick::split(&p) {

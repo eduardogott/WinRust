@@ -104,7 +104,7 @@ mod sh;
 mod desk;
 
 fn main() {
-    if standin::begin() { return; }
+    if winrust_common::extract::serve_filter() || standin::begin() { return; } // serve_filter: the process that reads PDF and old Office files
     if winrust_common::launch::args().nth(1).as_deref() == Some("--settings") {
         return winrust_common::settings::open_and_wait(&winrust_common::launch::args().nth(2).unwrap_or_default());
     }
