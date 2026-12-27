@@ -1,4 +1,9 @@
 //! What each line of a Markdown text is: a heading, an item of a list, a line of code... A line of the text is a line on the screen.
+mod cells;
+mod marks;
+
+pub use cells::{Side, cells, columns};
+use marks::*;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Kind {
@@ -61,145 +66,6 @@ pub struct Line {
 }
 
 struct Fence { with: u8, count: usize, quote: u8, indent: usize, first: usize }
-
-fn spaces(s: &str) -> (usize, usize) {
-    // (columns, bytes)
-    let mut cols = 0;
-    for (i, b) in s.bytes().enumerate() {
-        match b {
-            b' ' => cols += 1,
-            b'\t' => cols += 4 - cols % 4,
-            _ => return (cols, i),
-        }
-    }
-    (cols, s.len())
-}
-
-/// Bytes that make up `cols` columns of the space at the start.
-fn skip_cols(s: &str, cols: usize) -> usize {
-    let mut c = 0;
-    for (i, b) in s.bytes().enumerate() {
-        if c >= cols || !matches!(b, b' ' | b'\t') {
-            return i;
-        }
-        c += if b == b'\t' { 4 - c % 4 } else { 1 };
-    }
-    s.len()
-}
-
-/// The quote marks at the start, at most `most`: (how many, bytes).
-fn quotes(s: &str, most: u8) -> (u8, usize) {
-    let (mut n, mut at) = (0, 0);
-    while n < most {
-        let (cols, b) = spaces(&s[at..]);
-        if cols > 3 || s.as_bytes().get(at + b) != Some(&b'>') {
-            break;
-        }
-        at += b + 1;
-        if s.as_bytes().get(at) == Some(&b' ') {
-            at += 1;
-        }
-        n += 1;
-    }
-    (n, at)
-}
-
-fn rule(s: &str) -> bool {
-    let t = s.trim();
-    let Some(c) = t.bytes().next().filter(|c| b"-*_".contains(c)) else { return false };
-    t.bytes().all(|b| b == c || b == b' ' || b == b'\t') && t.bytes().filter(|b| *b == c).count() >= 3
-}
-
-/// A list mark at the start: (mark, its bytes without the space after it).
-fn marker(s: &str) -> Option<(Mark, usize)> {
-    let b = s.as_bytes();
-    let (m, n) = match b.first()? {
-        b'-' | b'+' | b'*' => (Mark::Bullet, 1),
-        b'0'..=b'9' => {
-            let d = b.iter().take_while(|c| c.is_ascii_digit()).count();
-            if d > 9 || !matches!(b.get(d), Some(b'.' | b')')) {
-                return None;
-            }
-            (Mark::Number(s[..d].parse().ok()?), d + 1)
-        }
-        _ => return None,
-    };
-    matches!(b.get(n), None | Some(b' ' | b'\t')).then_some((m, n))
-}
-
-fn head(s: &str) -> Option<(u8, usize)> {
-    let n = s.bytes().take_while(|b| *b == b'#').count();
-    if !(1..=6).contains(&n) || !matches!(s.as_bytes().get(n), None | Some(b' ' | b'\t')) {
-        return None;
-    }
-    Some((n as u8, n + spaces(&s[n..]).1))
-}
-
-fn fence(s: &str) -> Option<(u8, usize)> {
-    let c = s.bytes().next().filter(|c| *c == b'`' || *c == b'~')?;
-    let n = s.bytes().take_while(|b| *b == c).count();
-    (n >= 3 && (c == b'~' || !s[n..].contains('`'))).then_some((c, n))
-}
-
-fn html(s: &str) -> bool {
-    let Some(r) = s.strip_prefix('<') else { return false };
-    if r.starts_with("!--") || r.starts_with('?') || r.starts_with("!D") {
-        return true;
-    }
-    let r = r.strip_prefix('/').unwrap_or(r);
-    let n = r.bytes().take_while(|b| b.is_ascii_alphanumeric() || *b == b'-').count();
-    r.starts_with(|c: char| c.is_ascii_alphabetic()) && matches!(r.as_bytes().get(n), None | Some(b' ' | b'>' | b'/' | b'\t'))
-}
-
-/// Where the cells of a line of a table stand (without the space around them).
-pub fn cells(s: &str) -> Vec<(usize, usize)> {
-    let (mut out, mut from, mut code) = (Vec::new(), 0, false);
-    let b = s.as_bytes();
-    let mut i = 0;
-    while i < b.len() {
-        match b[i] {
-            b'\\' => i += 1,
-            b'`' => code = !code,
-            // even within code a bar divides, as GitHub has it; only `\|` does not
-            b'|' => {
-                out.push((from, i));
-                from = i + 1;
-            }
-            _ => {}
-        }
-        i += 1;
-    }
-    out.push((from.min(s.len()), s.len()));
-    // the bars at both ends are borders, not dividers
-    if s.trim_start().starts_with('|') {
-        out.remove(0);
-    }
-    if out.len() > 1 && out.last().is_some_and(|c| s[c.0..c.1].trim().is_empty()) && s.trim_end().ends_with('|') {
-        out.pop();
-    }
-    out.iter().map(|&(a, z)| {
-        let t = &s[a..z];
-        let thin = [' ', '\t'];
-        let left = a + (t.len() - t.trim_start_matches(thin).len());
-        if left == z { let m = (a + 1).min(z); (m, m) } else { (left, a + t.trim_end_matches(thin).len()) }
-    }).collect()
-}
-
-/// The line `|---|:--:|`: how each column stands.
-pub fn columns(s: &str) -> Option<Vec<Side>> {
-    if !s.contains('-') || !s.bytes().all(|b| b"|-: \t".contains(&b)) || !(s.contains('|') || s.trim().starts_with(':')) {
-        return None;
-    }
-    cells(s).into_iter().map(|(a, z)| {
-        let c = &s[a..z];
-        let (l, r) = (c.starts_with(':'), c.len() > 1 && c.ends_with(':'));
-        let mid = c.trim_matches(':');
-        (!mid.is_empty() && mid.bytes().all(|b| b == b'-')).then_some(match (l, r) { (true, true) => Side::Middle, (false, true) => Side::Right, _ => Side::Left })
-    }).collect()
-}
-
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Side { Left, Middle, Right }
 
 /// The lines of a text whose line ends are all `\n`. There is always at least one.
 pub fn scan(text: &str) -> Vec<Line> {

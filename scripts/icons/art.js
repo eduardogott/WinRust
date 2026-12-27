@@ -6,7 +6,7 @@
     "player": "#EC4899", "notify": "#F97316", "reshell": "#3B82F6", "chrome-rs": "#EF4444",
     "debloat": "#22C55E", "oxid-settings": "#F97316", "purge": "#E11D48", "rs-du": "#06B6D4",
     "rs-shell": "#8B5CF6", "rtaskmgr": "#10B981", "rust-search": "#3B82F6",
-    "network": "#0891B2", "apps": "#F43F5E", "startup": "#84CC16", "color": "#D946EF", "paint": "#EAB308", "pdf": "#DC2626"
+    "network": "#0891B2", "apps": "#F43F5E", "startup": "#84CC16", "color": "#D946EF", "paint": "#EAB308", "awake": "#A16207", "env": "#0D9488", "health": "#DC2626", "pdf": "#DC2626"
   };
   function hexToRgb(h) {
     const n = parseInt(h.slice(1), 16);
@@ -233,6 +233,21 @@
         <path d="M32 10a14 14 0 0 0-14 14v11l-4 6h36l-4-6V24a14 14 0 0 0-14-14Z" fill="url(#a2_${u})"/>
         <path d="M25.5 45a6.5 6.5 0 0 0 13 0" fill="url(#a1_${u})" stroke="{{rim}}" stroke-width="1.2"/>
         <circle cx="46" cy="16" r="6.5" fill="{{paper}}" stroke="{{acc}}" stroke-width="2.2"/>`;
+      case "awake": return `
+        <path d="M12 26h34v14c0 8-7 14-17 14S12 48 12 40Z" fill="url(#a1_${u})" stroke="{{rim}}" stroke-width="1.3"/>
+        <path d="M46 29h3a7 7 0 0 1 0 14h-4" fill="none" stroke="url(#a2u_${u})" stroke-width="4.4" stroke-linecap="round"/>
+        <path d="M14 34h30v6c0 6.5-6 11-15 11S14 46.5 14 40Z" fill="url(#a2_${u})"/>
+        <path d="M20 20c-4-5 4-7 0-12M29 20c-4-5 4-7 0-12M38 20c-4-5 4-7 0-12" fill="none" stroke="url(#a2u_${u})" stroke-width="3.2" stroke-linecap="round"/>`;
+      case "env": return `
+        <rect x="7" y="9" width="50" height="46" rx="8" fill="url(#a1_${u})" stroke="{{rim}}" stroke-width="1.2"/>
+        <path d="M7 17a8 8 0 0 1 8-8h34a8 8 0 0 1 8 8v5H7Z" fill="url(#a2_${u})"/>
+        <path d="M22 29c-5 0-3 8-7 9 4 1 2 9 7 9M42 29c5 0 3 8 7 9-4 1-2 9-7 9" fill="none" stroke="url(#a2u_${u})" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M27 34l10 9M37 34l-10 9" stroke="{{ink}}" stroke-opacity="0.7" stroke-width="3.4" stroke-linecap="round"/>`;
+      case "health": return `
+        <rect x="7" y="12" width="50" height="40" rx="8" fill="url(#a1_${u})" stroke="{{rim}}" stroke-width="1.2"/>
+        <path d="M11 30h11l4-10 8 22 6-15 3 3h10" fill="none" stroke="url(#a2u_${u})" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+        <rect x="13" y="43" width="20" height="3.6" rx="1.8" fill="{{ink}}" opacity="0.4"/>
+        <circle cx="47" cy="45" r="3" fill="url(#a2_${u})"/>`;
       case "reshell": return `
         <rect x="16" y="9" width="40" height="32" rx="7" fill="{{accSoft}}" stroke="{{rim}}" stroke-width="1.1"/>
         <rect x="8" y="21" width="42" height="34" rx="7" fill="url(#a1_${u})" stroke="{{rim}}" stroke-width="1.2"/>
@@ -376,6 +391,21 @@
       case "notify": return wrapC(u, `
         <polygon points="24,11 40,11 46,20 46,36 51,42 13,42 18,36 18,20" fill="url(#c1_${u})"/>
         <rect x="26" y="45" width="12" height="6" fill="{{paper}}" stroke="{{rim}}" stroke-width="1.2"/>`);
+      case "awake": return wrapC(u, `
+        <polygon points="11,25 46,25 46,42 37,55 20,55 11,42" fill="{{paper}}" stroke="{{rim}}" stroke-width="1.4"/>
+        <path d="M46 29h9v13h-10" fill="none" stroke="url(#c1u_${u})" stroke-width="4.4"/>
+        <polygon points="14,33 43,33 43,41 35.5,52 21.5,52 14,41" fill="url(#c1_${u})"/>
+        <path d="M21 20l-4-5 4-7M31 20l-4-5 4-7M41 20l-4-5 4-7" fill="none" stroke="url(#c1u_${u})" stroke-width="3.4"/>`);
+      case "env": return wrapC(u, `
+        <polygon points="11,9 53,9 57,13 57,51 53,55 11,55 7,51 7,13" fill="{{paper}}" stroke="{{rim}}" stroke-width="1.4"/>
+        <polygon points="11,9 53,9 57,13 57,21 7,21 7,13" fill="url(#c1_${u})"/>
+        <path d="M23 28h-4v7l-4 3 4 3v7h4M41 28h4v7l4 3-4 3v7h-4" fill="none" stroke="url(#c1u_${u})" stroke-width="3.6"/>
+        <path d="M27 33l10 10M37 33l-10 10" stroke="{{ink}}" stroke-opacity="0.7" stroke-width="3.6"/>`);
+      case "health": return wrapC(u, `
+        <polygon points="11,12 53,12 57,16 57,48 53,52 11,52 7,48 7,16" fill="{{paper}}" stroke="{{rim}}" stroke-width="1.4"/>
+        <path d="M11 30h11l4-10 8 22 6-15 3 3h10" fill="none" stroke="url(#c1u_${u})" stroke-width="4"/>
+        <rect x="13" y="43" width="20" height="3.6" fill="{{ink}}" opacity="0.4"/>
+        <rect x="44" y="42" width="6" height="6" fill="url(#c1_${u})"/>`);
       case "reshell": return wrapC(u, `
         <polygon points="18,9 54,9 57,12 57,41 15,41 15,12" fill="{{accSoft}}" stroke="{{rim}}" stroke-width="1.2"/>
         <polygon points="10,21 48,21 51,24 51,52 48,55 10,55 7,52 7,24" fill="{{paper}}" stroke="{{rim}}" stroke-width="1.3"/>

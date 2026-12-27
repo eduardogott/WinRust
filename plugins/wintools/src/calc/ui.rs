@@ -1,4 +1,4 @@
-use super::{eval::{FUNCS, categories, clean, convert, show, calc}, num::Num};
+use super::{date_view, mode_menu, eval::{FUNCS, clean, show, calc}, graph_view, num::Num, units::{categories, convert}};
 use crate::gui::*;
 use std::cell::{Cell, RefCell};
 use winrust_common::t;
@@ -9,6 +9,8 @@ pub(super) enum Mode {
     Scientific,
     Programmer,
     Converter,
+    Graph,
+    Date,
 }
 
 pub(super) const BASE: [&str; 24] = ["(", ")", "%", "C", "sqrt", "^", "⌫", "/", "7", "8", "9", "*", "4", "5", "6", "-", "1", "2", "3", "+", "±", "0", ".", "="];
@@ -89,7 +91,7 @@ pub(super) fn fill_units() {
 pub(super) fn set_mode(h: HWND, mode: Mode) {
     MODE.set(mode);
     let visible = |id: usize, on: bool| unsafe { ShowWindow(item(id), if on { SW_SHOW } else { SW_HIDE }) };
-    let keys = mode != Mode::Converter;
+    let keys = matches!(mode, Mode::Standard | Mode::Scientific | Mode::Programmer);
     for i in 0..BASE.len() + MEMORY.len() {
         visible(KEY0 + i, keys);
     }
@@ -101,13 +103,18 @@ pub(super) fn set_mode(h: HWND, mode: Mode) {
     visible(HISTORY, keys);
     visible(BASES, mode == Mode::Programmer);
     for id in [CAT, FROM, TO, RESULT] {
-        visible(id, !keys);
+        visible(id, mode == Mode::Converter);
     }
+    visible(FIELD, keys || mode == Mode::Converter);
+    graph_view::set_visible(mode == Mode::Graph);
+    date_view::set_visible(mode == Mode::Date);
     let (width, height) = match mode {
         Mode::Standard => (560, 500),
         Mode::Scientific => (760, 500),
         Mode::Programmer => (760, 580),
         Mode::Converter => (440, 260),
+        Mode::Graph => (820, 660),
+        Mode::Date => (560, 470),
     };
     unsafe {
         SetWindowPos(h, std::ptr::null_mut(), 0, 0, px(width), px(height), SWP_NOMOVE | SWP_NOZORDER);
@@ -121,6 +128,11 @@ pub(super) fn layout(h: HWND) {
     let (cx, cy) = client(h);
     let gap = px(4);
     let mode = MODE.get();
+    match mode {
+        Mode::Graph => return graph_view::layout(h),
+        Mode::Date => return date_view::layout(h),
+        _ => {}
+    }
     place(item(FIELD), gap, gap, cx - 2 * gap, px(52));
     let mut top = px(60);
     if mode == Mode::Converter {
@@ -204,11 +216,13 @@ pub(super) unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPA
             let r = ctl(h, "EDIT", "", (ES_RIGHT | ES_READONLY) as u32, WS_EX_CLIENTEDGE, RESULT);
             send(r, WM_SETFONT, font("Segoe UI", 20) as usize, 1);
             fill_units();
-            menu(h, &[(t!("Режим", "Mode", tw: "模式", uk: "Режим", es: "Modo"), &[(10, t!("Обычный\tCtrl+1", "Standard\tCtrl+1", tw: "標準\tCtrl+1", uk: "Звичайний\tCtrl+1", es: "Estándar\tCtrl+1")), (11, t!("Инженерный\tCtrl+2", "Scientific\tCtrl+2", tw: "工程\tCtrl+2", uk: "Інженерний\tCtrl+2", es: "Científica\tCtrl+2")), (12, t!("Программист\tCtrl+3", "Programmer\tCtrl+3", tw: "程式設計師\tCtrl+3", uk: "Програміст\tCtrl+3", es: "Programador\tCtrl+3")), (13, t!("Конвертер\tCtrl+4", "Converter\tCtrl+4", tw: "單位轉換器\tCtrl+4", uk: "Конвертер\tCtrl+4", es: "Conversor\tCtrl+4"))])]);
+            graph_view::create(h);
+            date_view::create(h);
+            mode_menu(h);
         }
         WM_SIZE => layout(h),
         WM_SETFOCUS => {
-            unsafe { SetFocus(item(FIELD)) };
+            unsafe { SetFocus(if MODE.get() == Mode::Graph { item(graph_view::FORMULA0) } else if MODE.get() == Mode::Date { item(date_view::FIRST) } else { item(FIELD) }) };
         }
         WM_COMMAND => {
             let (id, code) = (wp & 0xffff, (wp >> 16) as u32);
@@ -237,12 +251,18 @@ pub(super) unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPA
                         put(&r);
                     }
                 }
+                8 | 9 if matches!(MODE.get(), Mode::Graph | Mode::Date) => {}
                 8 => equals(h),
                 9 => put(""),
                 10 => set_mode(h, Mode::Standard),
                 11 => set_mode(h, Mode::Scientific),
                 12 => set_mode(h, Mode::Programmer),
                 13 => set_mode(h, Mode::Converter),
+                14 => set_mode(h, Mode::Graph),
+                15 => set_mode(h, Mode::Date),
+                16 => next_control(h),
+                graph_view::FORMULA0..=graph_view::DEGREES => graph_view::command(h, id, code),
+                date_view::FIRST..=date_view::LAST => date_view::command(id, code),
                 i if i >= KEY0 && code == BN_CLICKED => {
                     let key = if i >= EXTRA0 {
                         if MODE.get() == Mode::Programmer { PROG[i - EXTRA0] } else { SCI[i - EXTRA0] }
@@ -263,3 +283,9 @@ pub(super) unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPA
     0
 }
 
+
+/// Tab and Shift+Tab: the window has no dialog keyboard of its own.
+fn next_control(h: HWND) {
+    let back = unsafe { GetKeyState(VK_SHIFT as i32) } < 0;
+    unsafe { SetFocus(GetNextDlgTabItem(h, GetFocus(), back as i32)) };
+}

@@ -1,8 +1,15 @@
-//! Standard, scientific, programmer and unit converter modes, with history and memory.
+//! Standard, scientific, programmer, unit converter, graph and date modes, with history and memory.
 use crate::gui::*;
+mod date_view;
+mod dates;
 mod eval;
+mod graph;
+mod graph_view;
 mod num;
 mod ui;
+mod units;
+#[cfg(all(test, windows))]
+mod window_tests;
 
 use ui::{Mode, proc, set_mode};
 use winrust_common::t;
@@ -11,12 +18,17 @@ pub fn run() {
     let h = window("wintools-calc", t!("Калькулятор", "Calculator", tw: "小算盤", uk: "Калькулятор", es: "Calculadora"), 560, 500, proc, MAIN, 0);
     set_mode(h, Mode::Standard);
     let ctrl = |k: u8, id| (true, k as u16, id);
-    crate::gui::run(h, &[(false, VK_RETURN, 8), (false, VK_ESCAPE, 9), ctrl(b'1', 10), ctrl(b'2', 11), ctrl(b'3', 12), ctrl(b'4', 13)]);
+    crate::gui::run(h, &[(false, VK_RETURN, 8), (false, VK_ESCAPE, 9), ctrl(b'1', 10), ctrl(b'2', 11), ctrl(b'3', 12), ctrl(b'4', 13), ctrl(b'5', 14), ctrl(b'6', 15), (false, VK_TAB, 16)]);
+}
+
+fn mode_menu(h: HWND) {
+    menu(h, &[(t!("Режим", "Mode", tw: "模式", uk: "Режим", es: "Modo"), &[(10, t!("Обычный\tCtrl+1", "Standard\tCtrl+1", tw: "標準\tCtrl+1", uk: "Звичайний\tCtrl+1", es: "Estándar\tCtrl+1")), (11, t!("Инженерный\tCtrl+2", "Scientific\tCtrl+2", tw: "工程\tCtrl+2", uk: "Інженерний\tCtrl+2", es: "Científica\tCtrl+2")), (12, t!("Программист\tCtrl+3", "Programmer\tCtrl+3", tw: "程式設計師\tCtrl+3", uk: "Програміст\tCtrl+3", es: "Programador\tCtrl+3")), (13, t!("Конвертер\tCtrl+4", "Converter\tCtrl+4", tw: "單位轉換器\tCtrl+4", uk: "Конвертер\tCtrl+4", es: "Conversor\tCtrl+4")), (14, t!("График функций\tCtrl+5", "Graph\tCtrl+5", tw: "函數繪圖\tCtrl+5", uk: "Графік функцій\tCtrl+5", es: "Gráficas\tCtrl+5", pt: "Gráficos\tCtrl+5", de: "Funktionsgraph\tCtrl+5", fr: "Graphique\tCtrl+5")), (15, t!("Даты\tCtrl+6", "Dates\tCtrl+6", tw: "日期\tCtrl+6", uk: "Дати\tCtrl+6", es: "Fechas\tCtrl+6", pt: "Datas\tCtrl+6", de: "Datum\tCtrl+6", fr: "Dates\tCtrl+6"))])]);
 }
 
 #[cfg(test)]
 mod tests {
-    use super::eval::{calc_with, clean, convert, eval, show};
+    use super::eval::{calc_with, clean, eval, show};
+    use super::units::convert;
 
     #[test]
     fn whole_numbers_keep_every_digit_up_to_the_exact_limit() {

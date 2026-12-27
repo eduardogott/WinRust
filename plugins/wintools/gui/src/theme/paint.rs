@@ -51,8 +51,11 @@ pub(super) fn draw_button(c: &NMCUSTOMDRAW) -> Option<LRESULT> {
         return None;
     }
     let h = c.hdr.hwndFrom;
-    if unsafe { GetWindowLongW(h, GWL_STYLE) } & (0xF | BS_PUSHLIKE) == BS_AUTOCHECKBOX {
-        check_box(c);
+    let style = unsafe { GetWindowLongW(h, GWL_STYLE) } as u32;
+    // check boxes and radio buttons that are not drawn as buttons keep their mark
+    let button_type = (style & BS_TYPEMASK as u32) as i32;
+    if style & BS_PUSHLIKE as u32 == 0 && matches!(button_type, BS_CHECKBOX | BS_AUTOCHECKBOX | BS_RADIOBUTTON | BS_AUTORADIOBUTTON) {
+        draw_mark(c, matches!(button_type, BS_RADIOBUTTON | BS_AUTORADIOBUTTON));
         return Some(CDRF_SKIPDEFAULT as LRESULT);
     }
     let p = pal();
@@ -111,23 +114,33 @@ pub(super) fn draw_button(c: &NMCUSTOMDRAW) -> Option<LRESULT> {
     Some(CDRF_SKIPDEFAULT as LRESULT)
 }
 
-fn check_box(c: &NMCUSTOMDRAW) {
-    let (p, on) = (pal(), send(c.hdr.hwndFrom, BM_GETCHECK, 0, 0) == 1);
+fn draw_mark(c: &NMCUSTOMDRAW, round: bool) {
+    let p = pal();
+    let h = c.hdr.hwndFrom;
+    let on = send(h, BM_GETCHECK, 0, 0) == 1;
     let side = px(16);
     let top = (c.rc.top + c.rc.bottom - side) / 2;
     let mark = RECT { left: c.rc.left + 1, top, right: c.rc.left + 1 + side, bottom: top + side };
-    let radius = if style::style().square() { 0 } else { px(5) };
-    let border = if on || c.uItemState & (CDIS_FOCUS | CDIS_HOT) != 0 { p.accent } else { p.dim };
+    let radius = if round { side } else if style::style().square() { 0 } else { px(5) };
+    let disabled = c.uItemState & CDIS_DISABLED != 0;
+    let focus = c.uItemState & CDIS_FOCUS != 0;
+    let border = if (on || focus || c.uItemState & CDIS_HOT != 0) && !disabled { p.accent } else { p.dim };
     fill(c.hdc, &c.rc, p.bg);
-    draw::round(c.hdc, &mark, radius, if on { p.accent } else { p.bg }, Some(border));
-    if on {
-        draw::glyph(c.hdc, "\u{E73E}", mark, draw::on(p.accent), 8);
+    let filled = on && !round && !disabled;
+    draw::round(c.hdc, &mark, radius, if filled { p.accent } else { p.bg }, Some(border));
+    if on && round {
+        let dot = RECT { left: mark.left + px(4), top: mark.top + px(4), right: mark.right - px(4), bottom: mark.bottom - px(4) };
+        draw::round(c.hdc, &dot, side, border, None);
+    } else if on {
+        draw::glyph(c.hdc, "\u{E73E}", mark, if disabled { p.dim } else { draw::on(p.accent) }, 8);
     }
     let words = RECT { left: mark.right + px(8), ..c.rc };
-    let font = draw::Font::new(super::ui_face(), 9, 400);
-    draw::text(c.hdc, &text(c.hdr.hwndFrom), words, p.text, &font, DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
-    if c.uItemState & CDIS_FOCUS != 0 {
-        let wide = draw::width(c.hdc, &text(c.hdr.hwndFrom), &font);
+    let caption = text(h);
+    unsafe { SelectObject(c.hdc, send(h, WM_GETFONT, 0, 0) as HFONT) };
+    label(c.hdc, &caption, words, if disabled { p.dim } else { p.text }, DT_LEFT | DT_END_ELLIPSIS);
+    if focus {
+        let font = draw::Font::new(super::ui_face(), 9, 400);
+        let wide = draw::width(c.hdc, &caption.replace('&', ""), &font).min(words.right - words.left);
         fill(c.hdc, &RECT { top: c.rc.bottom - 1, right: words.left + wide, ..words }, p.accent);
     }
 }

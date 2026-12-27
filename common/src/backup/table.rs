@@ -230,6 +230,7 @@ pub const ROWS: &[Row] = &[
     // `scanner=`, `scanner-name=` and `scan=` belong to a device in this PC's network
     set("pdf.options", "pdf", Roaming, r"WinRust\pdf.txt", Keys(&["fit", "contents", "night", "straight", "skip-empty"])),
     // its `monitor=` lines belong to displays of this PC
+    set("awake.options", "awake", Roaming, r"WinRust\awake.txt", Keys(&["mode", "time", "rate", "screen", "battery"])),
     set("video.options", "video", Roaming, r"WinRust\wallpaper.txt", Keys(&["volume", "speed", "fit", "pause"])),
     set("privacy.records", "privacy", Roaming, r"WinRust\records.txt", Lines(200, 100)),
     set("privacy.notepad-forgets", "privacy", Local, r"WinRust\notepad-session\disabled.txt", Mark),

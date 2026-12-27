@@ -1,5 +1,4 @@
 use super::num::Num;
-use winrust_common::t;
 
 pub(super) const FUNCS: [&str; 10] = ["sqrt", "asin", "acos", "atan", "sin", "cos", "tan", "abs", "log", "ln"];
 pub(super) const WORDS: [&str; 6] = ["exp", "pi", "xor", "and", "or", "e"];
@@ -12,12 +11,19 @@ pub fn eval(s: &str) -> Option<f64> { calc(s).map(|n| n.v) }
 pub fn calc(s: &str) -> Option<Num> { calc_with(s, winrust_common::numbers::decimal_comma()) }
 
 pub(super) fn calc_with(s: &str, decimal_comma: bool) -> Option<Num> {
+    parse(&chars(s, decimal_comma)?, None, false)
+}
+
+/// The expression as the parser reads it.
+pub(super) fn chars(s: &str, decimal_comma: bool) -> Option<Vec<char>> {
     let s = winrust_common::numbers::points(s, decimal_comma).replace('×', "*").replace('÷', "/").replace('−', "-");
     let s: Vec<char> = s.chars().filter(|c| !c.is_whitespace()).collect();
-    if s.len() > 1000 {
-        return None; // also bounds the recursion below
-    }
-    let mut p = Parser { s, i: 0, depth: 0 };
+    (s.len() <= 1000).then_some(s) // also bounds the recursion below
+}
+
+/// `var`: the value of x, for a graph. There "2x" is a product, and trigonometry may be in radians.
+pub(super) fn parse(s: &[char], var: Option<f64>, radians: bool) -> Option<Num> {
+    let mut p = Parser { s, i: 0, depth: 0, var, radians };
     let v = p.or()?;
     (p.i == p.s.len() && v.v.is_finite()).then_some(v)
 }
@@ -26,13 +32,27 @@ pub(super) fn int(v: f64) -> Option<i64> {
     (v.fract() == 0.0 && v.abs() < 9e15).then_some(v as i64)
 }
 
-struct Parser {
-    s: Vec<char>,
+struct Parser<'a> {
+    s: &'a [char],
     i: usize,
     depth: u32,
+    var: Option<f64>,
+    radians: bool,
 }
 
-impl Parser {
+impl Parser<'_> {
+    /// In a graph: does a factor follow with no sign between, as in "2x" or "3(x+1)"?
+    fn implicit(&self) -> bool {
+        let rest = &self.s[self.i..];
+        let starts = |w: &str| w.chars().count() <= rest.len() && w.chars().zip(rest).all(|(a, &b)| a == b);
+        self.var.is_some() && !starts("xor") && (FUNCS.iter().any(|f| starts(f)) || ["x", "(", "π", "√", "pi", "e"].iter().any(|w| starts(w)))
+    }
+    fn angle(&self, degrees: f64) -> f64 {
+        if self.radians { degrees } else { degrees.to_radians() }
+    }
+    fn degrees(&self, radians: f64) -> f64 {
+        if self.radians { radians } else { radians.to_degrees() }
+    }
     fn eat(&mut self, word: &str) -> bool {
         let n = word.chars().count();
         let hit = self.s.len() >= self.i + n && self.s[self.i..self.i + n].iter().copied().eq(word.chars());
@@ -100,6 +120,8 @@ impl Parser {
                 v = v.div(self.unary()?);
             } else if self.eat("mod") {
                 v = v.rem(self.unary()?);
+            } else if self.implicit() {
+                v = v.mul(self.unary()?);
             } else {
                 return Some(v);
             }
@@ -151,13 +173,13 @@ impl Parser {
                 return Some(match f {
                     "sqrt" => x.sqrt(),
                     // whole multiples of 180 come out as exactly zero
-                    "sin" => round(x.to_radians().sin()),
-                    "cos" => round(x.to_radians().cos()),
-                    "tan" if round(x.to_radians().cos()) == 0.0 => return None,
-                    "tan" => round(x.to_radians().tan()),
-                    "asin" => x.asin().to_degrees(),
-                    "acos" => x.acos().to_degrees(),
-                    "atan" => x.atan().to_degrees(),
+                    "sin" => round(self.angle(x).sin()),
+                    "cos" => round(self.angle(x).cos()),
+                    "tan" if round(self.angle(x).cos()) == 0.0 => return None,
+                    "tan" => round(self.angle(x).tan()),
+                    "asin" => self.degrees(x.asin()),
+                    "acos" => self.degrees(x.acos()),
+                    "atan" => self.degrees(x.atan()),
                     "abs" => x.abs(),
                     "log" => x.log10(),
                     _ => x.ln(),
@@ -176,11 +198,18 @@ impl Parser {
         if self.eat("e") {
             return Some(std::f64::consts::E.into());
         }
+        if let Some(x) = self.var {
+            if self.eat("x") {
+                return Some(x.into());
+            }
+        }
         if self.eat("(") {
             let v = self.or()?;
             return self.eat(")").then_some(v);
         }
-        for (prefix, radix) in [("0x", 16), ("0b", 2), ("0o", 8)] {
+        // in a graph "0x" is nought times x
+        let bases = if self.var.is_none() { 3 } else { 0 };
+        for (prefix, radix) in [("0x", 16), ("0b", 2), ("0o", 8)].into_iter().take(bases) {
             if self.eat(prefix) {
                 let start = self.i;
                 // "0xffand1": the a of "and" is not a hex digit
@@ -253,34 +282,3 @@ pub fn show(v: f64) -> String {
         format!("{}", r + 0.0)
     }
 }
-
-/// (category, units as (name, size in the base unit)). Temperature is handled apart.
-pub(super) type Units = &'static [(&'static str, f64)];
-pub(super) fn categories() -> [(&'static str, Units); 6] {
-    [
-        (t!("Длина", "Length", tw: "長度", uk: "Довжина", es: "Longitud"), &[("mm", 0.001), ("cm", 0.01), ("m", 1.0), ("km", 1000.0), ("in", 0.0254), ("ft", 0.3048), ("yd", 0.9144), ("mi", 1609.344)]),
-        (t!("Масса", "Mass", tw: "質量", uk: "Маса", es: "Masa"), &[("g", 0.001), ("kg", 1.0), ("t", 1000.0), ("oz", 0.028349523125), ("lb", 0.45359237)]),
-        (t!("Данные", "Data", tw: "資料", uk: "Дані", es: "Datos"), &[("bit", 0.125), ("B", 1.0), ("KB", 1024.0), ("MB", 1048576.0), ("GB", 1073741824.0), ("TB", 1099511627776.0)]),
-        (t!("Скорость", "Speed", tw: "速度", uk: "Швидкість", es: "Velocidad"), &[("m/s", 1.0), ("km/h", 1.0 / 3.6), ("mph", 0.44704), ("knot", 0.514444)]),
-        (t!("Площадь", "Area", tw: "面積", uk: "Площа", es: "Área"), &[("cm²", 0.0001), ("m²", 1.0), ("ha", 10000.0), ("km²", 1e6), ("ft²", 0.09290304), ("acre", 4046.8564224)]),
-        (t!("Температура", "Temperature", tw: "溫度", uk: "Температура", es: "Temperatura"), &[("°C", 0.0), ("°F", 1.0), ("K", 2.0)]),
-    ]
-}
-
-pub fn convert(category: usize, v: f64, from: usize, to: usize) -> f64 {
-    let units = categories()[category].1;
-    if category == 5 {
-        let c = match from {
-            0 => v,
-            1 => (v - 32.0) / 1.8,
-            _ => v - 273.15,
-        };
-        return match to {
-            0 => c,
-            1 => c * 1.8 + 32.0,
-            _ => c + 273.15,
-        };
-    }
-    v * units[from].1 / units[to].1
-}
-

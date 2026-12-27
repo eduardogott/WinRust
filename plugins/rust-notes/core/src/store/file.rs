@@ -85,7 +85,7 @@ pub fn load(path: &Path) -> Result<Loaded, Trouble> {
     let mut b = Vec::new();
     std::fs::File::open(path)?.take(MOST + 1).read_to_end(&mut b)?;
     if b.len() as u64 > MOST { return Err(Trouble::TooLarge) }
-    let wide = |b: &[u8], f: fn([u8; 2]) -> u16| (b.len() % 2 == 0).then(|| String::from_utf16(&b.chunks_exact(2).map(|c| f([c[0], c[1]])).collect::<Vec<_>>()).ok()).flatten();
+    let wide = |b: &[u8], f: fn([u8; 2]) -> u16| (b.len() & 1 == 0).then(|| String::from_utf16(&b.chunks_exact(2).map(|c| f([c[0], c[1]])).collect::<Vec<_>>()).ok()).flatten();
     let (text, letters) = match &b[..] {
         [0xEF, 0xBB, 0xBF, r @ ..] => (String::from_utf8(r.to_vec()).ok(), Letters::Bom),
         [0xFF, 0xFE, r @ ..] => (wide(r, u16::from_le_bytes), Letters::Le),
