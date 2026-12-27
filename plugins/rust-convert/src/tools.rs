@@ -94,7 +94,7 @@ fn output(mut c: Command) -> Result<(bool, String, String), String> {
 /// The line that says why: the last one that is not only about where.
 pub fn last_line(err: &str) -> String {
     let lines: Vec<&str> = err.lines().map(str::trim).filter(|l| !l.is_empty()).collect();
-    let general = ["Conversion failed!", "Error while filtering", "Nothing was written", "Terminating thread", "Task finished", "Error opening output files", "Error opening input files"];
+    let general = ["Conversion failed!", "Error splitting the argument list", "Error parsing", "Error while filtering", "Nothing was written", "Terminating thread", "Task finished", "Error opening output files", "Error opening input files"];
     let best = lines.iter().rev().find(|l| !general.iter().any(|g| l.contains(g))).or(lines.last()).copied().unwrap_or("");
     // "[libx264 @ 000001f2] too many threads": the address says nothing
     let best = match (best.starts_with('['), best.find("] ")) {

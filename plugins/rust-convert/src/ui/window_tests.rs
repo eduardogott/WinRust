@@ -5,6 +5,7 @@ use super::*;
 fn options_go_to_the_chosen_files() {
     let h = make();
     let dir = std::env::temp_dir().join(format!("convert-window-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir); // of a run that failed
     std::fs::create_dir_all(&dir).unwrap();
     for n in ["b.mp4", "a.mp4", "c.txt"] {
         std::fs::write(dir.join(n), "x").unwrap();
@@ -41,5 +42,67 @@ fn options_go_to_the_chosen_files() {
     files::remove();
     assert_eq!(names(), ["a.mp4"]);
     std::fs::remove_dir_all(dir).unwrap();
+    unsafe { DestroyWindow(h) };
+}
+
+fn wait(what: &str, until: impl Fn() -> bool) {
+    let begun = std::time::Instant::now();
+    while !until() {
+        assert!(begun.elapsed().as_secs() < 60, "{what}");
+        unsafe {
+            let mut m: MSG = std::mem::zeroed();
+            while PeekMessageW(&mut m, std::ptr::null_mut(), 0, 0, PM_REMOVE) != 0 {
+                DispatchMessageW(&m);
+            }
+        }
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+}
+
+/// With WINRUST_FFMPEG=C:\...\ffmpeg.exe: from the button to the finished files, and a stop in the middle.
+#[test]
+fn converts_with_a_real_ffmpeg() {
+    let Some(exe) = std::env::var_os("WINRUST_FFMPEG").map(PathBuf::from) else { return eprintln!("WINRUST_FFMPEG is not set: nothing is checked") };
+    let tools = Tools::at(&exe).expect("ffmpeg.exe and ffprobe.exe");
+    let caps = tools.caps().expect("a list of encoders");
+    let dir = std::env::temp_dir().join(format!("convert-ä {}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir); // of a run that failed
+    std::fs::create_dir_all(&dir).unwrap();
+    let film = dir.join("ein Film 100%.mkv");
+    let a = format!("-v error -f lavfi -i testsrc2=s=640x360:r=25:d=6 -f lavfi -i sine=d=6 -c:v mpeg4 -q:v 2 {}", "OUT");
+    let a: Vec<String> = a.split(' ').map(|s| if s == "OUT" { film.to_string_lossy().into_owned() } else { s.into() }).collect();
+    assert!(tools.run(&a, false).status().unwrap().success());
+    let h = make();
+    need::found(Some((tools, caps)));
+    files::add(vec![dir.clone()]);
+    wait("probing", || STATE.with_borrow(|s| s.items[0].stage == Stage::Ready));
+    assert!(text(item(COMMAND)).contains("-c:v libx264"));
+    let names = || {
+        let mut v: Vec<String> = std::fs::read_dir(&dir).unwrap().map(|f| f.unwrap().file_name().to_string_lossy().into_owned()).collect();
+        v.sort();
+        v
+    };
+    let idle = || STATE.with_borrow(|s| s.run.is_none());
+    for expected in ["ein Film 100%.mp4", "ein Film 100% (2).mp4"] {
+        send(h, WM_COMMAND, START, 0);
+        assert!(!idle());
+        wait("converting", idle);
+        STATE.with_borrow(|s| assert!(matches!(&s.items[0].stage, Stage::Done(p, n) if p.file_name().unwrap() == expected && *n > 1000), "{:?}", s.items[0].stage));
+        commands::again(&[]);
+    }
+    STATE.with_borrow_mut(|s| s.items[0].opts = Opts::default().with(&[("vcodec", "hevc"), ("speed", "7"), ("split", "2")]));
+    let before = names();
+    send(h, WM_COMMAND, START, 0);
+    wait("the first news", || STATE.with_borrow(|s| matches!(s.items[0].stage, Stage::Running(..))));
+    send(h, WM_COMMAND, START, 0);
+    wait("stopping", idle);
+    STATE.with_borrow(|s| assert_eq!(s.items[0].stage, Stage::Stopped));
+    assert_eq!(names(), before, "nothing is left behind");
+    // what FFmpeg says comes back
+    STATE.with_borrow_mut(|s| s.items[0].opts = Opts::default().with(&[("outargs", "-no_such_thing 1")]));
+    send(h, WM_COMMAND, START, 0);
+    wait("failing", idle);
+    STATE.with_borrow(|s| assert!(matches!(&s.items[0].stage, Stage::Failed(e) if e.contains("no_such_thing")), "{:?}", s.items[0].stage));
+    std::fs::remove_dir_all(&dir).unwrap();
     unsafe { DestroyWindow(h) };
 }

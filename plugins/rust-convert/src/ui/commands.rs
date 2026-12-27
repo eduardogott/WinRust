@@ -89,7 +89,7 @@ pub fn refresh() {
         let need = s.looked && s.tools.is_none();
         visible(NEED_INSTALL, need);
         visible(NEED_CHOOSE, need);
-        set_text(item(START), say(if busy { "stop" } else { "start" }));
+        set_text(item(START), say(if busy { "stop" } else { "go" }));
         enable(START, busy || (s.tools.is_some() && s.items.iter().any(|i| i.info.is_some())));
         enable(JOIN, !busy && n > 1 && s.tools.is_some());
         enable(REMOVE, !busy && !at.is_empty());

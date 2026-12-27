@@ -156,7 +156,7 @@ fn create(h: HWND) {
     label(STATUS, "");
     button(NEED_INSTALL, "need.install");
     button(NEED_CHOOSE, "need.choose");
-    set_kind(ctl(h, "BUTTON", say("start"), WS_TABSTOP | BS_DEFPUSHBUTTON as u32, 0, START), KIND_ACCENT);
+    set_kind(ctl(h, "BUTTON", say("go"), WS_TABSTOP | BS_DEFPUSHBUTTON as u32, 0, START), KIND_ACCENT);
     unsafe { DragAcceptFiles(h, 1) };
     let kept = keep::load();
     STATE.with_borrow_mut(|s| {
