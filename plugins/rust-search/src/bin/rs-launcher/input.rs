@@ -27,7 +27,7 @@ pub(crate) fn row_at(y: i32) -> Option<usize> {
 }
 
 /// Win32 delivers a supplementary character as two WM_CHAR UTF-16 units. Insert both or neither.
-const MAX_UNITS: usize = 200;
+pub(crate) const MAX_UNITS: usize = 200;
 
 pub(crate) fn completion(q: &str) -> usize {
     quick::expression(q).map_or(0, |(_, count)| {

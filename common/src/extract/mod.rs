@@ -1,6 +1,7 @@
-//! The text of a file for the content search: plain text (UTF-8, UTF-16, the ANSI code page and Windows-1251), Office
-//! Open XML (.docx/.xlsx/.pptx are zip files; Windows has no filter for them without Office), and PDF and old Office
-//! through the filters Windows ships for its own indexer (IFilter).
+//! The text of a file for the content search: plain text (UTF-8, UTF-16, the ANSI code page and Windows-1251), documents
+//! that are zip files (`zipdoc.rs`: Office Open XML, OpenDocument, EPUB), HTML (`markup.rs`), RTF, mail (`eml.rs`),
+//! notebooks, and PDF and old Office through the filters Windows ships for its own indexer (IFilter). Every file is
+//! anybody's: nothing here may panic or grow past `MAX_TEXT`.
 use std::{
     ffi::c_void,
     fs,
@@ -21,17 +22,37 @@ use windows_sys::{
     core::GUID,
 };
 
+mod eml;
+mod ipynb;
+mod markup;
+mod rtf;
+mod zipdoc;
+
 const MAX_TEXT: usize = 32 << 20;
 
-/// Lowercased text of the file. Some("") = a binary with no text; None = it could not be read this time.
-pub fn text(path: &str) -> Option<String> {
+/// What a file says, in its own case.
+pub struct Doc {
+    pub text: String,
+    pub lines: bool, // the file is the text: a line number in it means something
+}
+
+/// Some with no text = a binary; None = it could not be read this time.
+pub fn text(path: &str) -> Option<Doc> {
     let ext = Path::new(path).extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
-    let t = match ext.as_str() {
-        "docx" | "xlsx" | "pptx" => ooxml(&fs::read(path).ok()?)?,
+    let mut lines = false;
+    let text = match ext.as_str() {
+        "docx" | "xlsx" | "pptx" | "odt" | "ods" | "odp" | "epub" => zipdoc::text(&ext, &fs::read(path).ok()?)?,
         "pdf" | "doc" | "xls" | "ppt" => apart(path)?,
-        _ => plain(&fs::read(path).ok()?),
+        "rtf" => rtf::text(&fs::read(path).ok()?),
+        "eml" => eml::text(&fs::read(path).ok()?),
+        "ipynb" => ipynb::text(&plain(&fs::read(path).ok()?)),
+        "html" | "htm" | "xhtml" => markup::html(&plain(&fs::read(path).ok()?)),
+        _ => {
+            lines = true;
+            plain(&fs::read(path).ok()?)
+        }
     };
-    Some(t.to_lowercase())
+    Some(Doc { text, lines })
 }
 
 /// The argument that turns a WinRust program into the filter process, see `serve_filter`.
@@ -103,7 +124,7 @@ fn plain(data: &[u8]) -> String {
     if data[..data.len().min(8192)].contains(&0) {
         return String::new();
     }
-    if let Ok(s) = std::str::from_utf8(data) {
+    if let Ok(s) = std::str::from_utf8(data.strip_prefix(b"\xef\xbb\xbf").unwrap_or(data)) {
         return s.to_string();
     }
     // not UTF-8: the system's code page, and 1251 too, so Russian files are found on a Western system
@@ -115,72 +136,14 @@ fn plain(data: &[u8]) -> String {
     s
 }
 
+/// The text of bytes in a Windows code page.
 fn ansi(data: &[u8], page: u32) -> String {
+    if data.is_empty() {
+        return String::new();
+    }
     let mut wide = vec![0u16; data.len()]; // one unit per byte at most
     let n = unsafe { MultiByteToWideChar(page, 0, data.as_ptr(), data.len() as i32, wide.as_mut_ptr(), wide.len() as i32) };
     String::from_utf16_lossy(&wide[..n.max(0) as usize])
-}
-
-fn le(d: &[u8], at: usize, n: usize) -> Option<usize> {
-    Some(d.get(at..at.checked_add(n)?)?.iter().rev().fold(0, |v, &b| v << 8 | b as usize))
-}
-
-/// The parts of a document that hold its text, out of the zip's central directory.
-fn ooxml(zip: &[u8]) -> Option<String> {
-    let end = zip.windows(4).rposition(|w| w == b"PK\x05\x06")?;
-    let (count, mut at) = (le(zip, end.checked_add(10)?, 2)?, le(zip, end.checked_add(16)?, 4)?);
-    let mut out = String::new();
-    let mut budget = MAX_TEXT; // for all parts together: any number of entries can point at one big stream
-    for _ in 0..count {
-        if zip.get(at..at.checked_add(4)?)? != b"PK\x01\x02" {
-            return None;
-        }
-        let method = le(zip, at.checked_add(10)?, 2)?;
-        let size = le(zip, at.checked_add(20)?, 4)?;
-        let name_len = le(zip, at.checked_add(28)?, 2)?;
-        let skip = le(zip, at.checked_add(30)?, 2)?.checked_add(le(zip, at.checked_add(32)?, 2)?)?;
-        let local = le(zip, at.checked_add(42)?, 4)?;
-        let name_start = at.checked_add(46)?;
-        let name_end = name_start.checked_add(name_len)?;
-        let name = std::str::from_utf8(zip.get(name_start..name_end)?).unwrap_or("");
-        at = name_end.checked_add(skip)?;
-        let wanted = name == "word/document.xml" || name == "xl/sharedStrings.xml" || (name.starts_with("ppt/slides/slide") && name.ends_with(".xml"));
-        if !wanted {
-            continue;
-        }
-        if zip.get(local..local.checked_add(4)?)? != b"PK\x03\x04" {
-            return None;
-        }
-        let local_name = le(zip, local.checked_add(26)?, 2)?;
-        let local_extra = le(zip, local.checked_add(28)?, 2)?;
-        let start = local.checked_add(30)?.checked_add(local_name)?.checked_add(local_extra)?;
-        let raw = zip.get(start..start.checked_add(size)?)?;
-        let xml = match method {
-            0 if raw.len() <= budget => raw.to_vec(),
-            0 => return None,
-            8 => miniz_oxide::inflate::decompress_to_vec_with_limit(raw, budget).ok()?,
-            _ => continue,
-        };
-        let Some(left) = budget.checked_sub(xml.len()) else { break };
-        budget = left;
-        strip_tags(&String::from_utf8_lossy(&xml), &mut out);
-    }
-    Some(out)
-}
-
-/// Tags go (Word splits one word across several of them); the end of a paragraph or cell becomes a line break.
-fn strip_tags(xml: &str, out: &mut String) {
-    for (i, piece) in xml.split('<').enumerate() {
-        let (tag, text) = if i == 0 { ("", piece) } else { piece.split_once('>').unwrap_or((piece, "")) };
-        if matches!(tag, "/w:p" | "/a:p" | "/si" | "w:tab/" | "w:br/") {
-            out.push('\n');
-        }
-        if text.contains('&') {
-            out.push_str(&text.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&apos;", "'").replace("&amp;", "&"));
-        } else {
-            out.push_str(text);
-        }
-    }
 }
 
 #[link(name = "query")]
@@ -279,18 +242,6 @@ fn filtered(path: &str) -> Option<String> {
 mod tests {
     use super::*;
 
-    /// A zip with one deflated part, as Office writes it.
-    fn zip(name: &str, body: &[u8]) -> Vec<u8> {
-        let z = miniz_oxide::deflate::compress_to_vec(body, 6);
-        let le2 = |v: usize| (v as u16).to_le_bytes();
-        let le4 = |v: usize| (v as u32).to_le_bytes();
-        let mut out = [&b"PK\x03\x04"[..], &[0; 22], &le2(name.len()), &le2(0), name.as_bytes(), &z].concat();
-        let dir = out.len();
-        out.extend([&b"PK\x01\x02"[..], &[0; 6], &le2(8), &[0; 8], &le4(z.len()), &le4(body.len()), &le2(name.len()), &[0; 12], &le4(0), name.as_bytes()].concat());
-        out.extend([&b"PK\x05\x06"[..], &[0; 4], &le2(1), &le2(1), &le4(out.len() - dir), &le4(dir), &le2(0)].concat());
-        out
-    }
-
     #[test]
     fn a_filter_that_fails_or_hangs_is_cut_off() {
         let cmd = |line: &str| {
@@ -307,44 +258,6 @@ mod tests {
         ping.args(["-n", "30", "127.0.0.1"]);
         assert_eq!(run(ping, Duration::from_millis(200)), None, "not cached as empty");
         assert!(t.elapsed() < long);
-    }
-
-    #[test]
-    fn office_documents_give_their_words() {
-        let doc = zip("word/document.xml", "<w:p><w:r><w:t>Го</w:t></w:r><w:r><w:t>довой &amp; отчёт</w:t></w:r></w:p>".as_bytes());
-        assert_eq!(ooxml(&doc).unwrap(), "Годовой & отчёт\n");
-        assert_eq!(ooxml(b"not a zip"), None);
-        assert_eq!(ooxml(&doc[..doc.len() - 30]), None);
-    }
-
-    #[test]
-    fn ooxml_validates_headers_and_compression_methods() {
-        let zip_method = |name: &str, body: &[u8], method: u16| {
-            let le2 = |v: usize| (v as u16).to_le_bytes();
-            let le4 = |v: usize| (v as u32).to_le_bytes();
-            let mut out = [&b"PK\x03\x04"[..], &[0; 22], &le2(name.len()), &le2(0), name.as_bytes(), body].concat();
-            let dir = out.len();
-            out.extend([&b"PK\x01\x02"[..], &[0; 6], &le2(method as usize), &[0; 8], &le4(body.len()), &le4(body.len()), &le2(name.len()), &[0; 12], &le4(0), name.as_bytes()].concat());
-            out.extend([&b"PK\x05\x06"[..], &[0; 4], &le2(1), &le2(1), &le4(out.len() - dir), &le4(dir), &le2(0)].concat());
-            out
-        };
-        let body = b"<w:p><w:t>stored</w:t></w:p>";
-        let stored = zip_method("word/document.xml", body, 0);
-        assert_eq!(ooxml(&stored), Some("stored\n".to_string()));
-
-        // Unknown compression method (e.g. Deflate64 = 9) must be skipped instead of parsed as XML.
-        let unknown = zip_method("word/document.xml", body, 9);
-        assert_eq!(ooxml(&unknown), Some(String::new()));
-
-        // Corrupt local and central directory signatures must be rejected.
-        let mut bad_local = stored.clone();
-        bad_local[0] = b'X';
-        assert_eq!(ooxml(&bad_local), None);
-
-        let mut bad_cd = stored;
-        let cd_pos = bad_cd.windows(4).position(|w| w == b"PK\x01\x02").unwrap();
-        bad_cd[cd_pos] = b'X';
-        assert_eq!(ooxml(&bad_cd), None);
     }
 
     #[test]

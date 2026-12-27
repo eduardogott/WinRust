@@ -7,6 +7,7 @@ pub(crate) struct View {
     pub(crate) fonts: [isize; 5],
     pub(crate) text: Vec<u16>,
     pub(crate) rows: Vec<(String, String, isize, String)>, // title, subtitle, icon, glyph (instant rows)
+    pub(crate) hits: Vec<Option<content::Hit>>, // by row: the line found inside the file
     pub(crate) total: usize,
     pub(crate) status: Option<String>,
     pub(crate) sel_f: f32,

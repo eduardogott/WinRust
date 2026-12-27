@@ -81,6 +81,7 @@ mod purge;
 mod render;
 mod render_purge;
 mod state;
+mod text_search;
 mod wndproc;
 use format::*;
 use hotkeys::*;
@@ -95,6 +96,7 @@ use purge::*;
 use render::*;
 use render_purge::*;
 use state::*;
+use text_search::*;
 use wndproc::*;
 
 fn kill_search_host() {

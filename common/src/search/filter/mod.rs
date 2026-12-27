@@ -114,6 +114,11 @@ fn key_of(w: &str) -> Option<(bool, Key, usize)> {
     Some((!w.starts_with('-'), key, colon + 1))
 }
 
+/// Whether the text searches inside files should give `word` (quotes and all) to `parse` rather than look for it.
+pub fn is_filter(word: &str) -> bool {
+    key_of(word).is_some_and(|(.., at)| word.find('"').is_none_or(|p| p >= at))
+}
+
 /// Each one is compared with every name on the disk: a request of hundreds would hold up everybody's search.
 const MAX_FILTERS: usize = 32;
 
@@ -147,6 +152,19 @@ fn has_ext(name: &str, dotted: &str) -> bool {
 impl Query {
     fn all(&self, f: impl Fn(&Filter) -> Option<bool>) -> bool {
         self.filters.iter().all(|(wanted, x)| f(x).is_none_or(|yes| yes == *wanted))
+    }
+
+    /// The extensions of the first `ext:` or `type:` filter, without their dots.
+    pub fn wanted_exts(&self) -> Option<Vec<&str>> {
+        self.filters.iter().find_map(|f| match f {
+            (true, Filter::Ext(list)) => Some(list.iter().map(|e| e.trim_start_matches('.')).collect()),
+            _ => None,
+        })
+    }
+
+    /// A `folder:C:\…` filter: the user named the place themselves.
+    pub fn names_a_drive(&self) -> bool {
+        self.filters.iter().any(|(wanted, f)| *wanted && matches!(f, Filter::Folder(r) if r.drive.is_some()))
     }
 
     /// The filters that go by the name alone.

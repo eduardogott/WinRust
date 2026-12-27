@@ -19,7 +19,8 @@ The client side of the pipe is in `common/src/search.rs`; topbar uses it too.
 | `filtered.rs` | searches with filters (`size:>10mb modified:week folder:src ext:pdf type:image -ext:tmp "two words"`; syntax: `common/src/search/filter/`): name and folder first, then size and date of what is left, one second per answer; the client asks again until it is whole |
 | `meta.rs`, `record.rs` | reads size and date from file records (`FSCTL_GET_NTFS_FILE_RECORD`), keeps what a broad search read for two minutes (12 bytes per record number), forgets what the journal says has changed |
 | `bin/rs-launcher/` | `rs-launcher.exe` UI, window procedure, input/IME, launch/mods/hotkeys, context menu, purge flow, and GDI/GDI+ rendering |
-| `bin/rs-launcher/long_search.rs` | the card's `text:` and filter searches: partial answers, the footer's progress, size and date of the rows |
+| `bin/rs-launcher/long_search.rs` | the card's filter searches: partial answers, the footer's progress, size and date of the rows |
+| `bin/rs-launcher/text_search.rs` | the card's `text:` search (engine: `common/src/content/`), the "Search inside files" row and Ctrl+F, the two-line row of a hit |
 | `watch.rs` | breaks off a pipe client that sends no request or does not read its answer |
 | `common.rs` | NTFS drive list and helpers shared by both programs |
 | `quick.rs`, `quick/units.rs` | instant rows above file results: calculator, unit conversion (`10 km in miles`), Windows tools and settings by name |
