@@ -1,7 +1,7 @@
 # wintools
 
 One exe (`wintools.exe`) that holds Notepad, Calculator, Registry Editor, Event Viewer, Device Manager, Disk Management, the media
-player, the notification card, Paint, Keep awake, the environment and hosts editor and drive health; the first argument picks the tool (`wintools <notepad|calc|regedit|events|devices|disks|player|notify|paint|awake|env|health> [args]`).
+player, the notification card, Paint, Keep awake, the environment and hosts editor, drive health and window tools; the first argument picks the tool (`wintools <notepad|calc|regedit|events|devices|disks|player|notify|paint|awake|env|health|windows> [args]`).
 The installer also registers it (not Paint: Windows' own is a Store app) as the stand-in for the Windows programs through IFEO (`redirect.rs`; `mmc.exe` only for
 eventvwr/devmgmt/diskmgmt.msc, the rest passes through).
 Test with `scripts\check.ps1 -p wintools`.
@@ -31,5 +31,6 @@ registry. Do not run those paths to try a change; test pure logic only. Every re
 | `env/` | `env`: environment variables and hosts. Pure with tests: `vars.rs`, `hosts.rs` (byte-for-byte lines, the debloat block is read only), `job.rs`. `store.rs` (registry, file), `apply.rs` (conflict checks; elevated copy `env --apply <file> <sha256>`), `backup.rs` (`%APPDATA%\WinRust\env-backups`), window: `mod.rs`, `view.rs`, `actions.rs`, `save.rs`, `editors.rs`, `paths.rs`, `modal.rs`. Never press Save on a real system to try a change: tests use keys and files of their own |
 | `health/` | `health`: the physical drives and a speed test. Pure with tests: `smart.rs` (NVMe log, ATA sectors, descriptors), `verdict.rs`, `speed.rs`. `read.rs` asks the drives: READ ONLY, never add a command that writes or starts a self-test. `report.rs` words, `run.rs` + `test_ui.rs` the speed test (own temporary file, deleted with its handle) |
 | `health/warn/` | `health --check` (the task `WinRust drive check`, made by the installer): `compare.rs` and `state.rs` (pure with tests: what is news, `drive-health.tsv`), `words.rs`, `task.rs` (reads and enables/disables the task, never makes it), `ui.rs` (the switch). Never switch the task on a real system to try a change |
+| `winmgr/` | `windows [--background]`: always on top, see-through, window layouts; lives in the tray. Pure with tests: `rules.rs` (which windows may be touched), `opacity.rs`, `fit.rs`, `matching.rs`, `format.rs` (both files). `change.rs` (changes to other windows, marked on them and undone at the end), `frame.rs`, `layouts.rs`, `sys.rs`, `keys.rs`, `start.rs` (one per session, HKCU Run `WinRustWindows`), window: `mod.rs`, `ui.rs`, `view.rs`, `actions.rs`, `tray.rs`. Never try it on real windows from a test: tests make their own. Files: `%APPDATA%\WinRust\windows.txt`, `window-layouts.tsv` |
 | `testing.rs` | `pump` and `shot` for tests that open a real window (pictures go to `WINRUST_SHOTS`) |
 | `redirect.rs` | standing in for Windows programs (IFEO) |

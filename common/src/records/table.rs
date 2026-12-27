@@ -140,6 +140,15 @@ pub const RECORDS: &[Record] = &[
             at(Local, super::notepad::DIR, Like("base-", ".tmp"), Dates::File),
         ],
     },
+    // saved by hand, with the titles of the windows that were open
+    Record {
+        id: "window-layouts", group: Group::Tools, program: "wintools", switch: false, care: true, text: true,
+        places: &[
+            at(Roaming, "WinRust", One("window-layouts.tsv"), Dates::File),
+            at(Roaming, "WinRust", One("window-layouts.tsv.bak"), Dates::File),
+            at(Roaming, "WinRust", Like(".window-layouts.tsv.", ".tmp"), Dates::File),
+        ],
+    },
     // there only while something is unsaved, or after a crash
     Record {
         id: "notes-unsaved", group: Group::Tools, program: "rust-notes", switch: false, care: true, text: false,

@@ -1,5 +1,5 @@
 #![windows_subsystem = "windows"]
-// wintools <notepad|calc|regedit|events|devices|disks|player|notify|paint|awake|env|health> [args]
+// wintools <notepad|calc|regedit|events|devices|disks|player|notify|paint|awake|env|health|windows> [args]
 // Small replacements of the Windows accessories, one exe. Nothing of Windows is replaced or hooked.
 mod awake;
 mod calc;
@@ -19,10 +19,11 @@ mod regperm;
 mod regsearch;
 #[cfg(all(test, windows))]
 mod testing;
+mod winmgr;
 use winrust_gui::{anim, draw, gui, look_order, richedit, theme};
 
 /// (tool, Russian name, English name); the position + 1 is the icon resource id (app.rc).
-const TOOLS: [(&str, &str, &str); 12] = [
+const TOOLS: [(&str, &str, &str); 13] = [
     ("notepad", "Блокнот WinRust", "WinRust Notepad"),
     ("calc", "Калькулятор WinRust", "WinRust Calculator"),
     ("regedit", "Редактор реестра WinRust", "WinRust Registry Editor"),
@@ -35,6 +36,7 @@ const TOOLS: [(&str, &str, &str); 12] = [
     ("awake", "Не засыпать WinRust", "WinRust Keep Awake"),
     ("env", "Переменные и hosts WinRust", "WinRust Environment and Hosts"),
     ("health", "Здоровье дисков WinRust", "WinRust Drive Health"),
+    ("windows", "Управление окнами WinRust", "WinRust Window Tools"),
 ];
 
 fn main() {
@@ -87,9 +89,10 @@ fn main() {
         "paint" => paint::run(file),
         "health" if rest.first().is_some_and(|a| a == "--check") => health::check(),
         "health" => health::run(),
+        "windows" => winmgr::run(&rest.iter().map(|a| a.to_string_lossy().into_owned()).collect::<Vec<_>>()),
         "env" => env::run(&rest.iter().map(|a| a.to_string_lossy().into_owned()).collect::<Vec<_>>()),
         "awake" => awake::run(&rest.iter().map(|a| a.to_string_lossy().into_owned()).collect::<Vec<_>>()),
         "notify" => notify::run(&rest.iter().map(|a| a.to_string_lossy().into_owned()).collect::<Vec<_>>()),
-        _ => gui::info(std::ptr::null_mut(), winrust_common::t!("wintools notepad | calc | regedit | events | devices | disks | player | notify <title> <text> | paint [file] | awake [minutes|off] | env | health", "wintools notepad | calc | regedit | events | devices | disks | player | notify <title> <text> | paint [file] | awake [minutes|off] | env | health", tw: "用法：wintools notepad | calc | regedit | events | devices | disks | player | notify <標題> <內容> | paint [檔案] | awake [分鐘|off] | env | health", uk: "wintools notepad | calc | regedit | events | devices | disks | player | notify <заголовок> <текст> | paint [файл] | awake [хвилини|off] | env | health", es: "wintools notepad | calc | regedit | events | devices | disks | player | notify <título> <texto> | paint [archivo] | awake [minutos|off] | env | health")),
+        _ => gui::info(std::ptr::null_mut(), winrust_common::t!("wintools notepad | calc | regedit | events | devices | disks | player | notify <title> <text> | paint [file] | awake [minutes|off] | env | health | windows", "wintools notepad | calc | regedit | events | devices | disks | player | notify <title> <text> | paint [file] | awake [minutes|off] | env | health | windows", tw: "用法：wintools notepad | calc | regedit | events | devices | disks | player | notify <標題> <內容> | paint [檔案] | awake [分鐘|off] | env | health | windows", uk: "wintools notepad | calc | regedit | events | devices | disks | player | notify <заголовок> <текст> | paint [файл] | awake [хвилини|off] | env | health | windows", es: "wintools notepad | calc | regedit | events | devices | disks | player | notify <título> <texto> | paint [archivo] | awake [minutos|off] | env | health | windows")),
     }
 }
