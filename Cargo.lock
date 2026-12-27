@@ -2737,6 +2737,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "rust-manual"
+version = "0.1.0"
+dependencies = [
+ "embed-resource",
+ "windows-sys 0.61.2",
+ "winrust-common",
+ "winrust-gui",
+]
+
+[[package]]
 name = "rust-network"
 version = "0.1.0"
 dependencies = [

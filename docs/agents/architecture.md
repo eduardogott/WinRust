@@ -33,6 +33,7 @@ parts of Windows. Each program is its own exe; none of them links to another. Th
 | `rust-startup` | `rust-startup.exe` | Everything that starts with Windows, on and off; `--watch` tells about new entries. |
 | `rust-color` | `rust-color.exe` | Colour picker with a magnifier. |
 | `rust-pdf` | `rust-pdf.exe` | PDF reader, editor and scanner, own project. `plugins/rust-pdf/AGENTS.md`. |
+| `rust-manual` | `rust-manual.exe` | The launcher of all programs and the manual, with an icon on the desktop. `plugins/rust-manual/AGENTS.md`. |
 | `rust-notes` | `rust-notes.exe` | Notebooks and a Markdown editor. `plugins/rust-notes/AGENTS.md`. |
 | `rust-shortcuts` | `rust-shortcuts.exe` | Keyboard shortcut settings UI backed by `%APPDATA%\WinRust\shortcuts.txt` (`common/src/shortcuts.rs`). See `docs/agents/shortcuts.md`. |
 | `wintools` | `wintools.exe` | Notepad, calculator, registry editor, event viewer, Paint, drive health, hosts editor and other small tools. `plugins/wintools/AGENTS.md`. |

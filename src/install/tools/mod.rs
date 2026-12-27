@@ -78,7 +78,7 @@ pub(crate) fn ks_dir() -> PathBuf {
     program_files().join("rust-shortcuts")
 }
 
-/// The folder of a small tool that is named like its plugin (rust-network, rust-apps, rust-startup, rust-color, rust-pdf, rust-notes).
+/// The folder of a small tool that is named like its plugin (rust-network, rust-apps, rust-startup, rust-color, rust-pdf, rust-notes, rust-manual).
 pub(crate) fn small_dir(name: &str) -> PathBuf {
     program_files().join(name)
 }

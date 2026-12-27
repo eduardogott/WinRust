@@ -197,6 +197,21 @@ pub(crate) const PLUGINS: &[Plugin] = &[
         glyph: "\u{EF3C}",
     },
     Plugin {
+        name: "rust-manual",
+        title: Tr("Справочник WinRust", "WinRust Manual", "WinRust マニュアル", "Manual do WinRust", "WinRust 手册"),
+        group: APPS,
+        desc: Tr("Запускает все программы WinRust из одного окна и объясняет то, у чего окна нет: панель, поиск, снимки экрана, горячие клавиши. Со значком на рабочем столе, для первых дней.", "Starts every WinRust program from one window and explains the parts without a window: the bar, search, screenshots, shortcuts. With an icon on the desktop, for the first days.", "WinRust のすべてのプログラムを 1 つのウィンドウから起動し、ウィンドウのない機能 (バー、検索、スクリーンショット、ショートカット) を説明します。デスクトップにアイコンを置き、使い始めの数日を助けます。", "Abre todos os programas do WinRust em uma só janela e explica as partes que não têm janela: a barra, a pesquisa, as capturas de tela, os atalhos. Com um ícone na área de trabalho, para os primeiros dias.", "在一个窗口中启动所有 WinRust 程序，并讲解没有窗口的部分：任务栏、搜索、截图、快捷键。桌面上有图标，适合刚开始使用的几天。"),
+        warn: Tr("Ничего системного не меняется: файл в Program Files, ярлык в меню Пуск и значок на рабочем столе.", "Nothing in the system is changed: a file in Program Files, a Start menu shortcut and an icon on the desktop.", "システムは何も変更されません: Program Files 内のファイル、スタート メニューのショートカット、デスクトップのアイコンのみです。", "Nada no sistema é alterado: um arquivo em Program Files, um atalho no menu Iniciar e um ícone na área de trabalho.", "不更改系统里的任何东西：只在 Program Files 里放一个文件，并建一个开始菜单快捷方式和一个桌面图标。"),
+        installed: || small_installed("rust-manual"),
+        actions: Some((
+            || small_install("rust-manual"),
+            || small_uninstall("rust-manual"),
+        )),
+        settings: false,
+        bulk: true,
+        glyph: "\u{E897}",
+    },
+    Plugin {
         name: "rust-notes",
         title: Tr("Заметки и Markdown", "Notes and Markdown", "ノートと Markdown", "Notas e Markdown", "笔记与 Markdown"),
         group: APPS,

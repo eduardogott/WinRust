@@ -46,6 +46,16 @@ pub(crate) fn ks_uninstall() -> Result<(), String> {
 /// rust-notes has a second entry: a blank Markdown file in a window of its own.
 const MD_LNK: &str = "WinRust Markdown";
 
+/// The manual is for the first days: its icon lies on the desktop, too.
+const MANUAL_LNK: &str = "WinRust Manual";
+
+/// The desktop of all users: nobody has to be signed in for an install, and an administrator may do it for somebody else.
+fn on_desktop(name: &str) -> PathBuf {
+    let all = i18n::reg::get_text(r"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Shell Folders", "Common Desktop").filter(|d| !d.is_empty()).map(PathBuf::from);
+    let folder = all.or_else(|| Some(PathBuf::from(env::var_os("PUBLIC")?).join("Desktop"))).unwrap_or_else(|| PathBuf::from(r"C:\Users\Public\Desktop"));
+    folder.join(format!("{name}.lnk"))
+}
+
 /// The Start menu name of a small tool.
 fn small_lnk(name: &str) -> &'static str {
     match name {
@@ -54,15 +64,23 @@ fn small_lnk(name: &str) -> &'static str {
         "rust-startup" => "WinRust Startup",
         "rust-pdf" => "WinRust PDF",
         "rust-notes" => "WinRust Notes",
+        "rust-manual" => MANUAL_LNK,
         _ => "WinRust Color Picker",
     }
 }
 
 pub(crate) fn small_install(name: &str) -> Result<(), String> {
     let (file, dir) = (format!("{name}.exe"), small_dir(name));
+    let first = !small_installed(name);
     tool_install(&file, &dir, Some(small_lnk(name)))?;
     match name {
         "rust-pdf" => opens(&PDF, &dir, &file),
+        "rust-manual" => {
+            if first { // an update does not bring back an icon somebody has deleted
+                soft(MANUAL_LNK, shortcut(&on_desktop(MANUAL_LNK), &dir.join(&file), ""));
+            }
+            Ok(())
+        }
         "rust-notes" => {
             soft(MD_LNK, shortcut(&start_lnk(MD_LNK), &dir.join(&file), "--markdown"));
             opens(&MARKDOWN, &dir, &file)
@@ -86,6 +104,7 @@ pub(crate) fn small_uninstall(name: &str) -> Result<(), String> {
         "rust-startup" => autostart("WinRustStartup"),
         "rust-color" => autostart("WinRustColor"),
         "rust-pdf" => opens_no_more(&PDF),
+        "rust-manual" => _ = fs::remove_file(on_desktop(MANUAL_LNK)),
         "rust-notes" => {
             _ = fs::remove_file(start_lnk(MD_LNK));
             opens_no_more(&MARKDOWN); // the notebooks in Documents are the user's and stay

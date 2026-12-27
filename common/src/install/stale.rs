@@ -29,6 +29,7 @@ pub fn component_exe_paths(id: &str) -> Vec<PathBuf> {
         "rust-startup" => vec![pf.join(r"rust-startup\rust-startup.exe")],
         "rust-color" => vec![pf.join(r"rust-color\rust-color.exe")],
         "rust-pdf" => vec![pf.join(r"rust-pdf\rust-pdf.exe")],
+        "rust-manual" => vec![pf.join(r"rust-manual\rust-manual.exe")],
         "rust-notes" => vec![pf.join(r"rust-notes\rust-notes.exe")],
         "photoview" => vec![pf.join(r"photoview\photoview.exe")],
         "wiztree" => vec![pf.join(r"winrust-disk\wiztree.exe")],
