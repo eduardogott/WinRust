@@ -3,7 +3,7 @@ param([string]$Exe)
 if ($env:GITHUB_ACTIONS -ne 'true') { throw 'only on the runner' }
 $ErrorActionPreference = 'Continue'
 Add-Type -AssemblyName System.Drawing, System.Windows.Forms
-Add-Type -ReferencedAssemblies System.Drawing, System.Drawing.Common, System.Drawing.Primitives, System.Collections @'
+Add-Type -ErrorAction Stop -ReferencedAssemblies System.Drawing @'
 using System; using System.Text; using System.Drawing; using System.Drawing.Drawing2D; using System.Drawing.Imaging; using System.Runtime.InteropServices; using System.Collections.Generic;
 public static class W {
   [StructLayout(LayoutKind.Sequential)] public struct RECT { public int L, T, R, B; }
