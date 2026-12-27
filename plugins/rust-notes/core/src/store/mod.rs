@@ -52,7 +52,6 @@ impl Folder {
 
 fn fill(f: &mut Folder, deep: usize, left: &mut usize) {
     let Ok(all) = std::fs::read_dir(&f.path) else { return };
-    let mut empty = None;
     for e in all.flatten() {
         let (p, n) = (e.path(), e.file_name().to_string_lossy().into_owned());
         // `file_type` does not follow links, so a folder cannot hold itself
@@ -62,12 +61,12 @@ fn fill(f: &mut Folder, deep: usize, left: &mut usize) {
         if t.is_dir() && deep < DEEPEST {
             let mut g = Folder { name: n, path: p, ..Folder::default() };
             fill(&mut g, deep + 1, left);
-            if g.name == PICTURES && g.pages.is_empty() && g.folders.is_empty() { empty = Some(()) } else { f.folders.push(g) }
+            // the folder of the pictures is not a section
+            if !(g.name == PICTURES && g.pages.is_empty() && g.folders.is_empty()) { f.folders.push(g) }
         } else if t.is_file() && is_page(&p) {
             f.pages.push(Page { title: p.file_stem().unwrap_or_default().to_string_lossy().into_owned(), path: p });
         }
     }
-    let _ = empty;
     let order = order(&f.path);
     let rank = |n: &str| order.iter().position(|o| o == n).unwrap_or(usize::MAX);
     f.folders.sort_by_cached_key(|g| (rank(&g.name), natural(&g.name)));

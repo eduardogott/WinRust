@@ -5,6 +5,7 @@ pub mod find;
 pub mod html;
 pub mod inline;
 pub mod lines;
+pub mod links;
 pub mod shown;
 pub mod store;
 pub mod table;

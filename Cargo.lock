@@ -2663,6 +2663,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "rust-notes"
+version = "0.1.0"
+dependencies = [
+ "embed-resource",
+ "notes-core",
+ "windows",
+ "windows-numerics",
+ "windows-sys 0.61.2",
+ "winrust-common",
+ "winrust-gui",
+]
+
+[[package]]
 name = "rust-settings"
 version = "0.1.0"
 dependencies = [

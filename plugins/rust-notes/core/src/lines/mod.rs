@@ -5,7 +5,7 @@ mod marks;
 pub use cells::{Side, cells, columns};
 use marks::*;
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub enum Kind {
     Text,
     Blank,
@@ -63,6 +63,13 @@ pub struct Line {
     pub mark_at: usize,
     /// The first line of the table or the block of code.
     pub group: usize,
+}
+
+impl Line {
+    /// A task that is done.
+    pub fn mark_done(&self) -> bool {
+        matches!(self.mark, Mark::Task(true, _))
+    }
 }
 
 struct Fence { with: u8, count: usize, quote: u8, indent: usize, first: usize }

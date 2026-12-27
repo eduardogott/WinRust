@@ -4,6 +4,8 @@ mod keys;
 mod marks;
 mod walk;
 
+pub use blocks::List;
+
 use crate::lines::{self, Kind, Line};
 use std::collections::HashMap;
 
@@ -63,6 +65,12 @@ impl Doc {
 
     pub fn lines(&self) -> &[Line] {
         &self.lines
+    }
+
+    /// A line without its marks.
+    pub fn line_text(&self, i: usize) -> &str {
+        let l = &self.lines[i];
+        &self.text[l.body..l.tail]
     }
 
     pub fn reference(&self, name: &str) -> Option<String> {
