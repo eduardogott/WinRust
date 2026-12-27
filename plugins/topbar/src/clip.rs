@@ -22,6 +22,7 @@ mod input;
 mod scroll;
 mod stitch;
 mod paint_view;
+pub(crate) mod qr;
 mod wnd;
 
 static OVERLAY: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
@@ -224,6 +225,7 @@ fn capture_key(key: u16, ctrl: bool, shift: bool, alt: bool, selected: bool) -> 
         (true, 0x53) => Some(SelAction::Save),
         (true, VK_T) => Some(SelAction::Pin),
         (true, 0x5A) => Some(SelAction::Undo),
+        (false, VK_S) => Some(SelAction::Scroll),
         _ => None,
     }
 }
@@ -237,6 +239,8 @@ fn capture_shortcuts_require_a_selection_and_exact_modifiers() {
         assert!(capture_key(vk, ctrl, false, false, true).is_some());
     }
     assert!(capture_key(0x43, false, false, false, true).is_none());
+    assert_eq!(capture_key(VK_S, false, false, false, true), Some(SelAction::Scroll));
+    assert!(capture_key(VK_S, false, false, false, false).is_none());
 }
 pub(in crate::clip) fn handle_cursor(h: Handle) -> *const u16 {
     match h {

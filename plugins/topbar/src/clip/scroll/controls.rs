@@ -3,15 +3,35 @@ use super::*;
 pub(super) struct Panel {
     pub(super) bar: Rect,
     counter: Rect,
-    buttons: [Rect; 4],
+    strip: Rect, // the buttons share it
+    side: bool,  // one below another
+}
+
+impl Panel {
+    fn buttons(&self, n: usize) -> Vec<Rect> {
+        let (s, n) = (self.strip, n as i32);
+        (0..n).map(|i| if self.side {
+            Rect { top: s.top + s.h() * i / n, bottom: s.top + s.h() * (i + 1) / n, ..s }
+        } else {
+            Rect { left: s.left + s.w() * i / n, right: s.left + s.w() * (i + 1) / n, ..s }
+        }).collect()
+    }
+}
+
+/// What the buttons do, left to right.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Act { Auto, Manual, Finish, Copy, Edit, Save, Pin, Cancel }
+
+fn acts(phase: Phase) -> &'static [Act] {
+    if phase == Phase::Export { &[Act::Copy, Act::Edit, Act::Save, Act::Pin, Act::Cancel] } else { &[Act::Auto, Act::Manual, Act::Finish, Act::Cancel] }
 }
 
 pub(super) fn layout(area: Rect, screen: Rect, scale: f32) -> Panel {
     let px = |n: i32| (scale * n as f32).round() as i32;
     let (pad, gap, bh) = (px(5), px(10), px(32));
     let (cw, bw) = (px(198), px(86));
-    let horizontal = (cw + 4 * bw + 2 * pad, bh + 2 * pad);
-    let vertical = (cw + 2 * pad, bh * 5 + 2 * pad);
+    let horizontal = (cw + 5 * bw + 2 * pad, bh + 2 * pad);
+    let vertical = (cw + 2 * pad, bh * 6 + 2 * pad);
     let (w, h) = horizontal;
     let above = area.top - gap - h;
     let below = area.bottom + gap;
@@ -28,18 +48,16 @@ pub(super) fn layout(area: Rect, screen: Rect, scale: f32) -> Panel {
     };
     let bar = Rect::from_corners((x, y), (x + width, y + height));
     let counter = Rect::from_corners((x + pad, y + pad), (x + pad + cw, y + pad + bh));
-    let buttons = std::array::from_fn(|i| {
-        let i = i as i32;
-        if side { counter.offset(0, (i + 1) * bh) } else {
-            let l = counter.right + i * bw;
-            Rect { left: l, right: l + bw, ..counter }
-        }
-    });
-    Panel { bar, counter, buttons }
+    let strip = if side {
+        Rect { top: counter.bottom, bottom: counter.bottom + 5 * bh, ..counter }
+    } else {
+        Rect { left: counter.right, right: counter.right + 5 * bw, ..counter }
+    };
+    Panel { bar, counter, strip, side }
 }
 
 
-enum Output { Copy, Save, Pin }
+enum Output { Copy, Edit, Save, Pin }
 
 unsafe fn failed(hw: HWND, message: &'static str) {
     SESSION.with_borrow_mut(|slot| {
@@ -52,6 +70,7 @@ unsafe fn output(hw: HWND, kind: Output) {
         let Some(path) = crate::settings::pick_file(hw, true, "PNG (*.png)\0*.png\0", "png", "WinRust.png") else { return };
         Some(path)
     } else { None };
+    let app = ST.with_borrow(|slot| slot.as_ref().map(|s| s.app.clone())).unwrap_or_default();
     let Some((bmp, area, screen, h)) = SESSION.with_borrow(|slot| {
         let s = slot.as_ref()?;
         Some((s.bitmap()?, s.view.rect, s.screen, s.image.height() as i32))
@@ -61,6 +80,13 @@ unsafe fn output(hw: HWND, kind: Output) {
     };
     let ok = match kind {
         Output::Copy => crate::copy_bitmap(bmp),
+        // the overlay goes first: the editor must not open behind it
+        Output::Edit => {
+            ShowWindow(hw, SW_HIDE);
+            let ok = actions::edit(bmp, &app);
+            if !ok { ShowWindow(hw, SW_SHOW); }
+            ok
+        }
         Output::Save => {
             let ok = crate::shot::encode(bmp, std::path::Path::new(path.as_ref().unwrap()),"png");
             DeleteObject(bmp);
@@ -73,22 +99,38 @@ unsafe fn output(hw: HWND, kind: Output) {
     };
     if ok {
         DestroyWindow(hw);
-        if !matches!(kind, Output::Pin) { crate::shot::success(path.as_deref().unwrap_or("")); }
+        if matches!(kind, Output::Copy | Output::Save) { crate::shot::success(path.as_deref().unwrap_or("")); }
     } else {
         failed(hw, t!("Не удалось экспортировать длинный снимок. Повторите попытку.", "Could not export scrolling capture. Try again.", zh: "长截屏导出失败，请重试", tw: "長截圖匯出失敗，請重試", ja: "スクロール画像の出力に失敗しました。再試行してください", pt: "Falha ao exportar. Tente novamente.", cs: "Export snímku se nezdařil. Zkuste to znovu.", es: "Error al exportar. Inténtalo de nuevo.", de: "Export fehlgeschlagen. Erneut versuchen.", fr: "Échec de l’exportation. Réessayez.", tr: "Aktarılamadı, tekrar deneyin.", ko: "긴 캡처 내보내기 실패. 다시 시도하세요"));
     }
 }
 
-unsafe fn click(hw: HWND, i: usize) {
-    if i == 3 { DestroyWindow(hw); return; }
-    if SESSION.with_borrow(|slot|slot.as_ref().is_some_and(|s|s.phase == Phase::Export)) {
-        output(hw, match i {0 => Output::Copy, 1 => Output::Save, _ => Output::Pin});
-    } else if i == 2 {
-        tick(hw, true);
-    } else {
-        SESSION.with_borrow_mut(|slot|if let Some(s) = slot {
-            s.set_phase(hw, if i == 0 { Phase::Auto}else { Phase::Manual },"");
-        });
+unsafe fn run(hw: HWND, act: Act) {
+    // a key may ask for what this phase has no button for
+    if !SESSION.with_borrow(|slot| slot.as_ref().is_some_and(|s| acts(s.phase).contains(&act))) { return; }
+    match act {
+        Act::Cancel => { DestroyWindow(hw); }
+        Act::Copy => output(hw, Output::Copy),
+        Act::Edit => output(hw, Output::Edit),
+        Act::Save => output(hw, Output::Save),
+        Act::Pin => output(hw, Output::Pin),
+        Act::Finish => tick(hw, true),
+        Act::Auto | Act::Manual => SESSION.with_borrow_mut(|slot| if let Some(s) = slot {
+            s.set_phase(hw, if act == Act::Auto { Phase::Auto } else { Phase::Manual }, "");
+        }),
+    }
+}
+
+fn name(act: Act) -> &'static str {
+    match act {
+        Act::Copy => t!("Копировать", "Copy", zh: "复制", tw: "複製", ja: "コピー", pt: "Copiar", cs: "Kopírovat", es: "Copiar", de: "Kopieren", fr: "Copier", tr: "Kopyala", ko: "복사", uk: "Копіювати"),
+        Act::Edit => t!("Изменить", "Edit", zh: "编辑", tw: "編輯", ja: "編集", pt: "Editar", cs: "Upravit", es: "Editar", de: "Bearbeiten", fr: "Modifier", tr: "Düzenle", ko: "편집", uk: "Змінити"),
+        Act::Save => t!("В PNG", "Save PNG", zh: "另存为 PNG", tw: "另存為 PNG", ja: "PNG 保存", pt: "Salvar PNG", cs: "Uložit PNG", es: "Guardar PNG", de: "Als PNG", fr: "En PNG", tr: "PNG kaydet", ko: "PNG 저장", uk: "У PNG"),
+        Act::Pin => t!("Закрепить", "Pin", zh: "贴图", tw: "釘圖", ja: "ピン留め", pt: "Fixar", cs: "Připnout", es: "Fijar", de: "Anheften", fr: "Épingler", tr: "Sabitle", ko: "고정", uk: "Закріпити"),
+        Act::Cancel => t!("Отмена", "Cancel", zh: "取消", tw: "取消", ja: "キャンセル", pt: "Cancelar", cs: "Zrušit", es: "Cancelar", de: "Abbrechen", fr: "Annuler", tr: "İptal", ko: "취소", uk: "Скасувати"),
+        Act::Auto => t!("Авто", "Auto scroll", zh: "自动滚动", tw: "自動捲動", ja: "自動", pt: "Automático", cs: "Auto", es: "Automático", de: "Automatisch", fr: "Auto", tr: "Otomatik", ko: "자동 스크롤", uk: "Авто"),
+        Act::Manual => t!("Вручную", "Manual", zh: "手动滚轮", tw: "手動滾輪", ja: "手動", pt: "Manual", cs: "Ručně", es: "Manual", de: "Manuell", fr: "Manuel", tr: "Elle", ko: "수동 스크롤", uk: "Вручну"),
+        Act::Finish => t!("Стоп", "Stop", zh: "停止", tw: "停止", ja: "停止", pt: "Parar", cs: "Zastavit", es: "Parar", de: "Stopp", fr: "Arrêter", tr: "Durdur", ko: "중지", uk: "Стоп"),
     }
 }
 
@@ -115,27 +157,19 @@ unsafe fn paint(hw: HWND) {
             info = format!("{} px · {}", s.image.height(), s.status);
         }
         draw(panel.counter, &info, p.text);
-        let labels = if s.phase == Phase::Export {
-            [
-                t!("Копировать", "Copy", zh: "复制", tw: "複製", ja: "コピー", pt: "Copiar", cs: "Kopírovat", es: "Copiar", de: "Kopieren", fr: "Copier", tr: "Kopyala", ko: "복사"),
-                t!("В PNG", "Save PNG", zh: "另存为 PNG", tw: "另存為 PNG", ja: "PNG 保存", pt: "Salvar PNG", cs: "Uložit PNG", es: "Guardar PNG", de: "Als PNG", fr: "En PNG", tr: "PNG kaydet", ko: "PNG 저장"),
-                t!("Закрепить", "Pin", zh: "贴图", tw: "釘圖", ja: "ピン留め", pt: "Fixar", cs: "Připnout", es: "Fijar", de: "Anheften", fr: "Épingler", tr: "Sabitle", ko: "고정"),
-                t!("Отмена", "Cancel", zh: "取消", tw: "取消", ja: "キャンセル", pt: "Cancelar", cs: "Zrušit", es: "Cancelar", de: "Abbrechen", fr: "Annuler", tr: "İptal", ko: "취소"),
-            ]
-        } else {
-            [
-                t!("Авто", "Auto scroll", zh: "自动滚动", tw: "自動捲動", ja: "自動", pt: "Automático", cs: "Auto", es: "Automático", de: "Automatisch", fr: "Auto", tr: "Otomatik", ko: "자동 스크롤"),
-                t!("Вручную", "Manual", zh: "手动滚轮", tw: "手動滾輪", ja: "手動", pt: "Manual", cs: "Ručně", es: "Manual", de: "Manuell", fr: "Manuel", tr: "Elle", ko: "수동 스크롤"),
-                t!("Готово", "Finish", zh: "完成", tw: "完成", ja: "完了", pt: "Concluir", cs: "Hotovo", es: "Terminar", de: "Fertig", fr: "Terminer", tr: "Bitir", ko: "완료"),
-                t!("Отмена", "Cancel", zh: "取消", tw: "取消", ja: "キャンセル", pt: "Cancelar", cs: "Zrušit", es: "Cancelar", de: "Abbrechen", fr: "Annuler", tr: "İptal", ko: "취소"),
-            ]
-        };
-        let selected = match s.phase { Phase::Export | Phase::Auto => 0, Phase::Manual => 1, Phase::Paused => 2 };
-        for (i, &r) in panel.buttons.iter().enumerate() {
-            if i == selected || s.hover == Some(i) {
-                draw_rrect(dc, r, if i == selected { p.accent}else { p.hover }, None, px(7.));
+        let selected = match s.phase { Phase::Export => Act::Copy, Phase::Auto => Act::Auto, Phase::Manual => Act::Manual, Phase::Paused => Act::Finish };
+        let list = acts(s.phase);
+        for (i, (&act, r)) in list.iter().zip(panel.buttons(list.len())).enumerate() {
+            if act == selected || s.hover == Some(i) {
+                draw_rrect(dc, r, if act == selected { p.accent } else { p.hover }, None, px(7.));
             }
-            draw(r, labels[i], if i == selected { on_accent()}else { p.text});
+            let word = if act == Act::Finish && s.phase == Phase::Paused {
+                // nothing is running any more that could be stopped
+                t!("Готово", "Finish", zh: "完成", tw: "完成", ja: "完了", pt: "Concluir", cs: "Hotovo", es: "Terminar", de: "Fertig", fr: "Terminer", tr: "Bitir", ko: "완료", uk: "Готово")
+            } else {
+                name(act)
+            };
+            draw(r, word, if act == selected { on_accent() } else { p.text });
         }
         SelectObject(dc, old);
     }));
@@ -152,7 +186,7 @@ pub(in crate::clip) unsafe fn dispatch(hw: HWND, msg: u32, wp: WPARAM, lp: LPARA
         WM_MOUSEMOVE | WM_MOUSELEAVE | WM_LBUTTONDOWN => {
             let hit = SESSION.with_borrow_mut(|slot| {
                 let s = slot.as_mut()?;
-                let hit = s.panel.buttons.iter().position(|r|msg != WM_MOUSELEAVE && r.contains(pt));
+                let hit = s.panel.buttons(acts(s.phase).len()).iter().position(|r|msg != WM_MOUSELEAVE && r.contains(pt));
                 if s.hover != hit {
                     s.hover = hit;
                     InvalidateRect(hw, &to_win_rect(s.panel.bar), 0);
@@ -163,7 +197,8 @@ pub(in crate::clip) unsafe fn dispatch(hw: HWND, msg: u32, wp: WPARAM, lp: LPARA
                 }
                 hit
             });
-            if msg == WM_LBUTTONDOWN && let Some(i) = hit { click(hw, i); }
+            let act = hit.and_then(|i| SESSION.with_borrow(|slot| slot.as_ref().and_then(|s| acts(s.phase).get(i).copied())));
+            if let Some(act) = act.filter(|_| msg == WM_LBUTTONDOWN) { run(hw, act); }
         }
         // Windows normally routes the real wheel through the open region.
         // Forward it only when the user's wheel policy targets the focus window.
@@ -177,10 +212,10 @@ pub(in crate::clip) unsafe fn dispatch(hw: HWND, msg: u32, wp: WPARAM, lp: LPARA
             let ready = SESSION.with_borrow(|slot|slot.as_ref().is_some_and(|s|s.phase == Phase::Export));
             match wp as u16 {
                 VK_RETURN | VK_ESCAPE if !ready => tick(hw, true),
-                VK_RETURN => click(hw, 0),
-                VK_ESCAPE => click(hw, 3),
+                VK_RETURN => run(hw, Act::Copy),
+                VK_ESCAPE => run(hw, Act::Cancel),
                 k if ready && GetKeyState(VK_CONTROL as i32) < 0 => match k {
-                    VK_C => click(hw, 0), VK_S => click(hw, 1), VK_T => click(hw, 2), _ => {}
+                    VK_C => run(hw, Act::Copy), VK_E => run(hw, Act::Edit), VK_S => run(hw, Act::Save), VK_T => run(hw, Act::Pin), _ => {}
                 },
                 _ => {}
             }
@@ -202,7 +237,9 @@ mod tests {
             let panel = layout(area, screen, 1.5);
             assert!(!panel.bar.intersects(area));
             assert_eq!(panel.bar.clamp_to(screen), panel.bar);
-            for b in panel.buttons { assert_eq!(b.clamp_to(panel.bar), b); }
+            for n in [4, 5] {
+                for b in panel.buttons(n) { assert_eq!(b.clamp_to(panel.bar), b); }
+            }
         }
     }
 }

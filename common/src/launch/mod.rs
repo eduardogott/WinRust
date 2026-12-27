@@ -251,6 +251,19 @@ pub fn url(target: &str) -> bool {
     ok && shell_execute(t)
 }
 
+/// A web page from a source nobody vouches for (a QR code): `http`/`https` only, nothing a command line could take
+/// apart, and from an elevated program only with the rights of the signed-in user.
+pub fn web_page(target: &str) -> bool {
+    let http = ["https://", "http://"].iter().any(|p| target.len() > p.len() && target.get(..p.len()).is_some_and(|s| s.eq_ignore_ascii_case(p)));
+    if !http || target.chars().any(|c| c.is_control() || c.is_whitespace() || c == '"') {
+        return false;
+    }
+    if elevated() {
+        return as_session_user(&format!("\"{}\" url.dll,FileProtocolHandler {target}", system_program("rundll32.exe")));
+    }
+    shell_execute(target)
+}
+
 /// `ShellExecuteW("open", file, args)`: true when the shell started it.
 fn shell_execute_args(file: &str, args: &str) -> bool {
     use std::ptr::{null, null_mut};

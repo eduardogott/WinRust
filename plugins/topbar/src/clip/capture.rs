@@ -172,6 +172,8 @@ unsafe fn session(video: bool, key: u32, again: Option<delay::Again>) -> Option<
         OVERLAY.store(hw as usize, Relaxed);
         crate::force_fg(hw);
         modes::listen(hw, key);
+        UpdateWindow(hw); // the picture first, then the codes in it
+        qr::begin(hw);
         SetTimer(hw, ANIM_TIMER, ANIM_TICK_MS, None);
         let mut m: MSG = zeroed();
         while winrust_common::msg::next(&mut m) {

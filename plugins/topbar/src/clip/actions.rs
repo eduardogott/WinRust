@@ -85,18 +85,25 @@ pub(super) unsafe fn complete(hw: HWND, kind: CompleteKind) {
             }
         }
         CompleteKind::Edit => {
-            // "To a file" is off: the editor still needs one, written before the clipboard takes the bitmap
-            let temp = (crate::opt(crate::Opt::ShotNoFile) != 0)
-                .then(|| std::env::temp_dir().join(format!("Screenshot {}.png", std::time::UNIX_EPOCH.elapsed().map_or(0, |d| d.as_millis()))))
-                .filter(|p| crate::encode(piece, p, "png"));
-            if let Some(path) = crate::shotcfg::edit_file(crate::save_bitmap(piece, &app), temp) {
-                crate::open_editor(&path);
-            }
+            edit(piece, &app);
         }
         CompleteKind::Pin => {
             pin::spawn_pinned_window(piece, vx + r.left, vy + r.top, r.w(), r.h());
         }
     }
+}
+
+/// Saves the picture and opens it in the editor; takes the bitmap. False: no file could be made.
+pub(super) unsafe fn edit(piece: HBITMAP, app: &str) -> bool {
+    // "To a file" is off: the editor still needs one, written before the clipboard takes the bitmap
+    let temp = (crate::opt(crate::Opt::ShotNoFile) != 0)
+        .then(|| std::env::temp_dir().join(format!("Screenshot {}.png", std::time::UNIX_EPOCH.elapsed().map_or(0, |d| d.as_millis()))))
+        .filter(|p| crate::encode(piece, p, "png"));
+    let file = crate::shotcfg::edit_file(crate::save_bitmap(piece, app), temp);
+    if let Some(path) = &file {
+        crate::open_editor(path);
+    }
+    file.is_some()
 }
 
 /// What Full selects: every monitor for a picture, one for a recording.
