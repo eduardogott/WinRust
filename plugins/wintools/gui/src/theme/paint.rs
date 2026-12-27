@@ -23,7 +23,8 @@ pub(super) fn draw_menu(d: &DRAWITEMSTRUCT) {
     if checked {
         label(d.hDC, "✓", RECT { left: d.rcItem.left + px(6), right: d.rcItem.left + px(20), ..d.rcItem }, p.text, DT_CENTER);
     }
-    label(d.hDC, name, r, p.text, DT_LEFT);
+    let ink = if d.itemState & (ODS_GRAYED | ODS_DISABLED) != 0 { p.dim } else { p.text };
+    label(d.hDC, name, r, ink, DT_LEFT);
     label(d.hDC, key, r, p.dim, DT_RIGHT);
 }
 
@@ -49,8 +50,12 @@ pub(super) fn draw_button(c: &NMCUSTOMDRAW) -> Option<LRESULT> {
     if !from_w(&name).eq_ignore_ascii_case("button") || c.dwDrawStage != CDDS_PREPAINT {
         return None;
     }
-    let p = pal();
     let h = c.hdr.hwndFrom;
+    if unsafe { GetWindowLongW(h, GWL_STYLE) } & (0xF | BS_PUSHLIKE) == BS_AUTOCHECKBOX {
+        check_box(c);
+        return Some(CDRF_SKIPDEFAULT as LRESULT);
+    }
+    let p = pal();
     let kind = unsafe { GetPropW(h, w("wr-kind").as_ptr()) } as usize;
     let pressed = c.uItemState & CDIS_SELECTED != 0;
     let level = crate::anim::hover(h, c.uItemState & CDIS_HOT != 0);
@@ -104,6 +109,27 @@ pub(super) fn draw_button(c: &NMCUSTOMDRAW) -> Option<LRESULT> {
         }
     }
     Some(CDRF_SKIPDEFAULT as LRESULT)
+}
+
+fn check_box(c: &NMCUSTOMDRAW) {
+    let (p, on) = (pal(), send(c.hdr.hwndFrom, BM_GETCHECK, 0, 0) == 1);
+    let side = px(16);
+    let top = (c.rc.top + c.rc.bottom - side) / 2;
+    let mark = RECT { left: c.rc.left + 1, top, right: c.rc.left + 1 + side, bottom: top + side };
+    let radius = if style::style().square() { 0 } else { px(5) };
+    let border = if on || c.uItemState & (CDIS_FOCUS | CDIS_HOT) != 0 { p.accent } else { p.dim };
+    fill(c.hdc, &c.rc, p.bg);
+    draw::round(c.hdc, &mark, radius, if on { p.accent } else { p.bg }, Some(border));
+    if on {
+        draw::glyph(c.hdc, "\u{E73E}", mark, draw::on(p.accent), 8);
+    }
+    let words = RECT { left: mark.right + px(8), ..c.rc };
+    let font = draw::Font::new(super::ui_face(), 9, 400);
+    draw::text(c.hdc, &text(c.hdr.hwndFrom), words, p.text, &font, DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
+    if c.uItemState & CDIS_FOCUS != 0 {
+        let wide = draw::width(c.hdc, &text(c.hdr.hwndFrom), &font);
+        fill(c.hdc, &RECT { top: c.rc.bottom - 1, right: words.left + wide, ..words }, p.accent);
+    }
 }
 
 /// On the list view: its header reports custom draw to the list, not to the main window.

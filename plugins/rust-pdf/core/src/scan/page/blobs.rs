@@ -99,7 +99,7 @@ fn glyph_like(c: &Comp) -> bool {
     let (w, h) = (c.u1 - c.u0 + 1.0, c.v1 - c.v0 + 1.0);
     let big = w.max(h);
     let small = w.min(h);
-    big >= 4.0 && big <= 90.0 && small >= 2.0 && c.area >= 8 && (c.area as f32) < w * h * 0.95 && big < small * 8.0
+    (4.0..=90.0).contains(&big) && small >= 2.0 && c.area >= 8 && (c.area as f32) < w * h * 0.95 && big < small * 8.0
 }
 
 /// Horizontal vs vertical text: direction to each glyph's nearest neighbour.

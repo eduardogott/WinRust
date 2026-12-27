@@ -55,5 +55,19 @@ fn ground(img: &DynamicImage) -> [u8; 3] {
     [0, 1, 2].map(|c| (px.iter().map(|p| p[c] as u32).sum::<u32>() / n) as u8)
 }
 
+
+/// Some drivers only give plain pixels: a JPEG of them, or what it was already.
+pub fn compact(b: Vec<u8>) -> Vec<u8> {
+    if !b.starts_with(b"BM") {
+        return b;
+    }
+    let mut out = Vec::new();
+    let done = crate::file::guarded(|| {
+        let i = image::load_from_memory_with_format(&b, image::ImageFormat::Bmp).ok()?.to_rgb8();
+        image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, 88).encode_image(&i).ok()
+    });
+    if done.flatten().is_some() { out } else { b }
+}
+
 #[cfg(test)]
 mod tests;

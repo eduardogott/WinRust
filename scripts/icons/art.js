@@ -6,7 +6,7 @@
     "player": "#EC4899", "notify": "#F97316", "reshell": "#3B82F6", "chrome-rs": "#EF4444",
     "debloat": "#22C55E", "oxid-settings": "#F97316", "purge": "#E11D48", "rs-du": "#06B6D4",
     "rs-shell": "#8B5CF6", "rtaskmgr": "#10B981", "rust-search": "#3B82F6",
-    "network": "#0891B2", "apps": "#F43F5E", "startup": "#84CC16", "color": "#D946EF", "paint": "#EAB308"
+    "network": "#0891B2", "apps": "#F43F5E", "startup": "#84CC16", "color": "#D946EF", "paint": "#EAB308", "pdf": "#DC2626"
   };
   function hexToRgb(h) {
     const n = parseInt(h.slice(1), 16);
@@ -278,6 +278,11 @@
         <circle cx="36" cy="19" r="4.2" fill="url(#a2_${u})"/>
         <path d="M55.5 24.5a3 3 0 0 1 2.3 4.9L45.5 45.5l-5-4.2 12.6-15.6a3 3 0 0 1 2.4-1.2Z" fill="{{ink}}"/>
         <path d="M39.5 42.5l4.8 4c.8 5-3.3 9.5-11.3 9 3-2 2.3-4.5 2.7-7.5.3-2.6 1.6-4.7 3.8-5.5Z" fill="url(#a2_${u})"/>`;
+      case "pdf": return `
+        <path d="M18 7h19l13 13v32a5 5 0 0 1-5 5H18a5 5 0 0 1-5-5V12a5 5 0 0 1 5-5Z" fill="url(#a1_${u})" stroke="{{rim}}" stroke-width="1.3" stroke-linejoin="round"/>
+        <path d="M37 7l13 13H41a4 4 0 0 1-4-4V7Z" fill="url(#a2_${u})"/>
+        <path d="M21 26h16M21 33h22" stroke="{{ink}}" stroke-width="3.4" stroke-linecap="round" opacity="0.55"/>
+        <rect x="8" y="39" width="48" height="8" rx="4" fill="url(#a2_${u})"/>`;
       case "color": return `
         <path d="M37 19l8 8-22 22-9 3 1-11 22-22Z" fill="url(#a1_${u})" stroke="{{rim}}" stroke-width="1.6" stroke-linejoin="round"/>
         <path d="M27 33l9 3-13 13-9 3 1-7 12-12Z" fill="url(#a2_${u})"/>
@@ -411,6 +416,11 @@
         <polygon points="33,15 41,15 41,23 33,23" fill="url(#c1_${u})"/>
         <polygon points="54,23 59,27 46,45 40,40" fill="{{ink}}"/>
         <polygon points="39,42 45,47 43,54 31,57 35,48" fill="url(#c1_${u})"/>`);
+      case "pdf": return wrapC(u, `
+        <polygon points="16,7 37,7 51,21 51,57 13,57 13,10" fill="{{paper}}" stroke="{{rim}}" stroke-width="1.3"/>
+        <polygon points="37,7 51,21 37,21" fill="url(#c1_${u})"/>
+        <path d="M21 27h12M21 34h22" stroke="{{ink}}" stroke-width="3.4" opacity="0.55"/>
+        <polygon points="10,40 57,40 54,48 7,48" fill="url(#c1_${u})"/>`);
       case "color": return wrapC(u, `
         <polygon points="36,18 46,28 24,50 12,52 14,40" fill="{{paper}}" stroke="{{rim}}" stroke-width="1.5"/>
         <polygon points="26,30 38,36 24,50 12,52 14,42" fill="url(#c1_${u})"/>

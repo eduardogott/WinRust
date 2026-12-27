@@ -21,7 +21,7 @@ pub enum Job {
 
 pub enum Done {
     /// None: the page cannot be drawn.
-    Draw(View, Option<Image>),
+    Draw(View, Marks, Option<Image>),
     Text(usize, Text, Vec<Link>),
     Contents(Vec<Entry>, Option<String>),
 }
@@ -117,7 +117,10 @@ fn take(shared: &(Mutex<Shared>, Condvar), only: Option<u64>) -> Option<Order> {
 
 fn run<'a>(file: &'a File, cache: &RenderCache<'a>, settings: &InterpreterSettings, links: &Links<'a>, job: Job) -> Done {
     match job {
-        Job::Draw(v, marks) => Done::Draw(v, draw(file, cache, settings, v, &marks)),
+        Job::Draw(v, marks) => {
+            let i = draw(file, cache, settings, v, &marks);
+            Done::Draw(v, marks, i)
+        }
         Job::Text(p) => Done::Text(p, read(file, p), links.of_page(p)),
         Job::Contents => Done::Contents(links.contents(), guarded(|| links.title()).flatten()),
     }
@@ -140,7 +143,7 @@ mod tests {
         let v = View::whole(&f, 1, Turn::default(), 0.5).unwrap();
         w.want(vec![o(&f, Job::Draw(v, Marks::default())), o(&g, Job::Text(0)), o(&f, Job::Text(0)), o(&f, Job::Contents)]);
         let next = || rx.recv_timeout(Duration::from_secs(20)).unwrap();
-        assert!(matches!(next(), (id, Done::Draw(d, Some(i))) if id == f.id && d == v && i.w == 200));
+        assert!(matches!(next(), (id, Done::Draw(d, _, Some(i))) if id == f.id && d == v && i.w == 200));
         assert!(matches!(next(), (id, Done::Text(0, t, _)) if id == g.id && t.string(0, 9) == "other"));
         assert!(matches!(next(), (id, Done::Text(0, t, _)) if id == f.id && t.string(0, 9) == "one"));
         assert!(matches!(next(), (id, Done::Contents(c, None)) if id == f.id && c.is_empty()));

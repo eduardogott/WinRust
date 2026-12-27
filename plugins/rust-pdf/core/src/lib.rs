@@ -12,6 +12,7 @@ pub mod text;
 pub mod worker;
 pub mod write;
 
-pub use file::{Failure, File};
+pub use file::{Failure, File, guarded};
+pub use hayro::kurbo::BezPath;
 pub use geometry::{Rect, Turn};
 pub use mark::Mark;

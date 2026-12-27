@@ -9,7 +9,7 @@ mod xml;
 
 pub use discover::{Found, look, sweep};
 pub use escl::{Able, Client, Colour, Feed, Paper, Trouble, Wanted};
-pub use page::{Pose, Scanned};
+pub use page::{Pose, Scanned, compact};
 
 use std::time::Duration;
 

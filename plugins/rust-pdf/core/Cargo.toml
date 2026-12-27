@@ -9,7 +9,7 @@ description = "What rust-pdf knows about PDF files and scanned pages; nothing of
 [dependencies]
 hayro = { version = "0.10", default-features = false, features = ["embed-fonts", "embed-cmaps"] }
 lopdf = { version = "0.48.0", default-features = false }
-image = { version = "0.25.10", default-features = false, features = ["jpeg", "png"] }
+image = { version = "0.25.10", default-features = false, features = ["bmp", "jpeg", "png"] }
 getrandom = "0.4"
 
 [lints]

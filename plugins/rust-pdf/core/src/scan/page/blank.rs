@@ -44,7 +44,7 @@ pub fn ink(g: &GrayImage) -> f32 {
 
     // Local paper level in blocks (follows uneven lighting, but never drops far
     // below the global level, so a photo or a dark box still counts as ink).
-    let bs = ((w / 40).max(8)) as usize;
+    let bs = (w / 40).max(8);
     let (bw, bh) = (iw.div_ceil(bs), ih.div_ceil(bs));
     let mut bg = vec![0u8; bw * bh];
     for by in 0..bh {

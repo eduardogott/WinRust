@@ -7,7 +7,6 @@ use std::sync::Arc;
 
 type Pages = Arc<Vec<Sheet>>;
 
-#[derive(Default)]
 pub struct Doc {
     /// The file whose title, contents and forms are kept.
     pub main: Option<Arc<File>>,
@@ -15,6 +14,13 @@ pub struct Doc {
     undo: Vec<Pages>,
     redo: Vec<Pages>,
     saved: Pages,
+}
+
+impl Default for Doc {
+    fn default() -> Doc {
+        let pages = Pages::default();
+        Doc { main: None, saved: pages.clone(), pages, undo: Vec::new(), redo: Vec::new() }
+    }
 }
 
 /// Steps back at most.
@@ -157,7 +163,7 @@ mod tests {
     #[test]
     fn pages_move_and_go_and_come_back() {
         let mut d = doc(6);
-        assert_eq!(d.move_to(&set(&[1, 4]), 3), set(&[2, 3]).iter().map(|i| i - 0).collect());
+        assert_eq!(d.move_to(&set(&[1, 4]), 3), set(&[2, 3]));
         assert_eq!(order(&d), [0, 2, 1, 4, 3, 5]);
         assert_eq!(d.move_to(&set(&[0]), 6), set(&[5]));
         d.delete(&set(&[0, 5]));
@@ -180,6 +186,7 @@ mod tests {
 
     #[test]
     fn marks_and_scans_are_steps() {
+        assert!(!Doc::default().changed());
         let mut d = doc(2);
         let m = Mark::black(crate::Rect::new(0.0, 0.0, 9.0, 9.0));
         d.mark(vec![(0, m.clone()), (1, m.clone())]);

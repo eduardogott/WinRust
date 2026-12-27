@@ -59,6 +59,12 @@ pub fn draw<'a>(file: &'a File, cache: &RenderCache<'a>, settings: &InterpreterS
     })?
 }
 
+/// One picture of a page as it is in the document, for paper and for reading its letters: `scale` pixels for a point.
+pub fn once(s: &crate::write::Sheet, scale: f32) -> Option<Image> {
+    let v = View::whole(&s.file, s.page, s.turn, scale)?;
+    draw(&s.file, &RenderCache::new(), &InterpreterSettings::default(), v, &s.marks)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

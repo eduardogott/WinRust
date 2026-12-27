@@ -29,8 +29,8 @@ pub struct Links<'a> { file: &'a File, pages: HashMap<(u32, i32), usize>, root: 
 /// PDF text: UTF-16 or UTF-8 with a mark, else nearly Latin-1.
 pub fn decoded(b: &[u8]) -> String {
     let s: String = match b {
-        [0xFE, 0xFF, r @ ..] => String::from_utf16_lossy(&r.chunks_exact(2).map(|c| u16::from_be_bytes([c[0], c[1]])).collect::<Vec<_>>()),
-        [0xFF, 0xFE, r @ ..] => String::from_utf16_lossy(&r.chunks_exact(2).map(|c| u16::from_le_bytes([c[0], c[1]])).collect::<Vec<_>>()),
+        [0xFE, 0xFF, r @ ..] => String::from_utf16_lossy(&r.as_chunks().0.iter().map(|c| u16::from_be_bytes(*c)).collect::<Vec<_>>()),
+        [0xFF, 0xFE, r @ ..] => String::from_utf16_lossy(&r.as_chunks().0.iter().map(|c| u16::from_le_bytes(*c)).collect::<Vec<_>>()),
         [0xEF, 0xBB, 0xBF, r @ ..] => String::from_utf8_lossy(r).into_owned(),
         _ => b.iter().map(|&b| match b {
             0x84 => '—', 0x85 => '–', 0x8D => '“', 0x8E => '”', 0x8F => '‘', 0x90 => '’', 0xA0 => '€',

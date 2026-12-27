@@ -53,7 +53,7 @@ pub(super) fn line_stats(boxes: &[(Glyph, u32)]) -> LineStats {
     let glyph_ok = |g: &Glyph, area: u32| {
         let (w, h) = (g.w(), g.h());
         let (big, small) = (w.max(h), w.min(h));
-        big >= 4.0 && big <= 90.0 && small >= 2.0 && area >= 8 && (area as f32) < w * h * 0.95 && big < small * 8.0
+        (4.0..=90.0).contains(&big) && small >= 2.0 && area >= 8 && (area as f32) < w * h * 0.95 && big < small * 8.0
     };
     let candidates: Vec<Glyph> = boxes.iter().filter(|(g, a)| glyph_ok(g, *a)).map(|b| b.0).collect();
     if candidates.len() < 10 {

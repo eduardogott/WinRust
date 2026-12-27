@@ -90,7 +90,7 @@ fn answer(m: &[u8]) -> Option<(Option<u16>, bool, Option<String>)> {
         }
     }
     let label = model.or(instance).map(|n| n.chars().filter(|c| !c.is_control()).take(100).collect());
-    ours.then(|| match (port, plain) { (Some(p), _) => (Some(p), true, label), (_, p) => (p, false, label) })
+    ours.then_some(match (port, plain) { (Some(p), _) => (Some(p), true, label), (_, p) => (p, false, label) })
 }
 
 /// Asks all scanners to call out, for so long.
@@ -134,7 +134,7 @@ pub fn sweep(net: &dyn Net, stop: &(dyn Fn() -> bool + Sync), found: &(dyn Fn(Fo
     std::thread::scope(|s| {
         for _ in 0..32 {
             s.spawn(|| {
-                while let Some(ip) = Some(()).filter(|_| !stop()).and_then(|_| left.lock().unwrap_or_else(|e| e.into_inner()).pop()) {
+                while let Some(ip) = (!stop()).then_some(()).and_then(|_| left.lock().unwrap_or_else(|e| e.into_inner()).pop()) {
                     if let Some(f) = one(net, ip, [443, 80]) {
                         found(f);
                     }
