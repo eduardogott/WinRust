@@ -10,6 +10,7 @@ use winapi::um::winuser::*;
 
 mod actions;
 mod clicks;
+mod hour;
 mod keyboard;
 mod layout;
 mod lifecycle;
@@ -36,6 +37,7 @@ pub enum Btn {
     RuleDelete,
     BoostOn,
     BoostOff,
+    Hour,
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -106,6 +108,8 @@ pub struct Ui {
     pub scroll: f64,
     pub drag: Option<(i32, f64)>,
     pub perf_sel: PerfKind,
+    /// "Last hour" is open on the Performance page: the chosen moment, or none.
+    pub hour: Option<Option<f64>>,
     pub toast: Option<(String, Instant)>,
     pub tip: Option<(String, (i32, i32))>,
     pub lay: Option<Lay>,
@@ -169,6 +173,7 @@ pub enum Act {
     RefreshNow,
     SetSpeed(u8),
     CopyPerf,
+    LastHour,
 }
 
 /// `Ui::last_click` key of a click on the Performance graph (double-click there toggles the graph summary view).
@@ -240,6 +245,7 @@ pub(super) fn page_buttons(p: Page) -> Vec<(Btn, &'static str, char)> {
         Page::Rules => vec![(Btn::RuleDelete, t!("Удалить правило", "Delete rule", ja: "ルールを削除", pt: "Excluir regra", zh: "删除规则", es: "Eliminar regla", de: "Regel löschen", fr: "Supprimer la règle", tr: "Kuralı sil", tw: "刪除規則", uk: "Видалити правило"), '\u{E74D}'), (Btn::More, "", '\u{E712}')],
         Page::History => vec![(Btn::More, "", '\u{E712}')],
         Page::Boost => vec![(Btn::BoostOn, t!("Включить", "Enable", ja: "有効にする", pt: "Ativar", zh: "启用", es: "Habilitar", de: "Aktivieren", fr: "Activer", tr: "Etkinleştir", tw: "啟用", uk: "Увімкнути"), '\u{E73E}'), (Btn::BoostOff, t!("Выключить", "Disable", ja: "無効にする", pt: "Desativar", zh: "禁用", es: "Deshabilitar", de: "Deaktivieren", fr: "Désactiver", tr: "Devre dışı bırak", tw: "停用", uk: "Вимкнути"), '\u{E711}')],
+        Page::Performance => vec![(Btn::Hour, t!("Последний час", "Last hour", ja: "過去 1 時間", pt: "Última hora", zh: "最近一小时", es: "Última hora", de: "Letzte Stunde", fr: "Dernière heure", tr: "Son bir saat", tw: "最近一小時", uk: "Остання година"), '\u{E81C}')],
         _ => vec![],
     }
 }

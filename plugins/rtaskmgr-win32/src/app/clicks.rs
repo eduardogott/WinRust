@@ -91,6 +91,7 @@ impl App {
                 }
             }
             Hit::Setting(i) => self.on_setting(i, x),
+            Hit::None if self.hour_click(x, y) => {}
             Hit::None => {
                 // double-click on the Performance graph switches the graph summary view, as in Windows' Task Manager
                 let toggle = {
@@ -195,6 +196,7 @@ impl App {
             Btn::RuleDelete => self.do_act(Act::RuleDelete),
             Btn::BoostOn => self.do_act(Act::BoostOn),
             Btn::BoostOff => self.do_act(Act::BoostOff),
+            Btn::Hour => self.do_act(Act::LastHour),
             Btn::More => {
                 let items = self.more_menu();
                 let r = self.ui.borrow().lay.as_ref().and_then(|l| l.buttons.iter().find(|x| x.1 == Btn::More).map(|x| x.0));

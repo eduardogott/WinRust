@@ -233,6 +233,7 @@ fn main() {
         scroll: 0.0,
         drag: None,
         perf_sel: draw::PerfKind::Cpu,
+        hour: None,
         toast: None,
         tip: None,
         lay: None,

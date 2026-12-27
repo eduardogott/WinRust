@@ -29,7 +29,7 @@ pub fn skip(attrs: u32, tag: u32) -> Option<Skip> {
 fn verbatim(path: &str) -> String { if path.starts_with(r"\\?\") { path.into() } else { format!(r"\\?\{path}") } }
 
 /// Attributes and reparse tag as the folder lists them: some cloud attributes are only there, and nothing is opened for it.
-fn listed(path: &str) -> Option<(u32, u32)> {
+pub fn listed(path: &str) -> Option<(u32, u32)> {
     if path.trim_start_matches(r"\\?\").contains(['*', '?', '\0']) { return None; } // wildcards here, not a name
     let p: Vec<u16> = verbatim(path).encode_utf16().chain([0]).collect();
     unsafe {

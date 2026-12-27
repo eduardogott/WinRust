@@ -2,6 +2,7 @@
 use crate::{data::*, model::*, ui::*};
 
 mod graph;
+mod hour_view;
 mod overlays;
 mod perf_items;
 mod perf_layout;
@@ -12,6 +13,7 @@ mod table;
 #[cfg(test)]
 pub use perf_items::conn_name;
 pub use perf_items::perf_items_for;
+pub use hour_view::{hour_layout, hour_time};
 pub use perf_layout::{PerfItem, PerfKind, graph_span, perf_kinds, perf_layout, perf_metrics, tile_cols};
 use perf_layout::mem_dimm_facts;
 pub use perf_view::{GLayout, GraphSpec};

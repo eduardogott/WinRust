@@ -12,6 +12,7 @@ use sysinfo::{Networks, Pid, System};
 mod assess;
 mod gather;
 mod hints;
+pub mod hour;
 mod refresh;
 mod slow;
 mod warm;
@@ -136,6 +137,8 @@ pub struct Data {
     pub startup: Vec<startup::Item>,
     pub hist: Vec<Vec<String>>,
     pub series: Series,
+    pub hour: hour::Hour,
+    started: Instant,
     pub rules: Vec<Rule>,
     rule_cnt: HashMap<(usize, u32), u32>,
     acc: HistAcc,
@@ -231,6 +234,8 @@ impl Data {
             startup: vec![],
             hist: vec![],
             series: Series::default(),
+            hour: Default::default(),
+            started: Instant::now(),
             rules: cfg.rules.clone(),
             rule_cnt: HashMap::new(),
             acc: HistAcc::default(),

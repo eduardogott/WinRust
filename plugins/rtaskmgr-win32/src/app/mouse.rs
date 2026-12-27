@@ -80,7 +80,7 @@ impl App {
     pub fn btn_enabled(&self, ui: &Ui, d: &Data, b: Btn) -> bool {
         let has_sel = ui.sel.is_some();
         match b {
-            Btn::RunTask | Btn::More => true,
+            Btn::RunTask | Btn::More | Btn::Hour => true,
             Btn::EndTask | Btn::Restart | Btn::Efficiency | Btn::SvcStart | Btn::SvcStop | Btn::StartEnable | Btn::StartDisable | Btn::RuleDelete | Btn::BoostOn | Btn::BoostOff => {
                 let _ = d;
                 has_sel
@@ -117,7 +117,8 @@ impl App {
             }
         }
         let hit = self.hit_test(&ui, x, y);
-        let mut redraw = hit != ui.hit;
+        // the moment under the pointer is what is shown
+        let mut redraw = hit != ui.hit || (ui.page == Page::Performance && ui.hour.is_some());
         ui.hit = hit;
         if let Some((sy, s0)) = ui.drag {
             if let Some(lay) = ui.lay.clone() {

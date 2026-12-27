@@ -25,6 +25,7 @@ pub struct State {
     pub block_sort: (BlockCol, bool),
     /// Lower-case path -> place in the image list.
     pub icons: HashMap<String, i32>,
+    pub usage: super::usage::View,
 }
 
 /// Number of rows and the chosen row of a list.
@@ -38,12 +39,13 @@ impl State {
     pub fn new() -> Self {
         State {
             programs: vec![], hosts: Hosts::new(), firewall: Firewall::default(), ready: false, rows: vec![], conns: vec![], blocks: vec![], program: None, conn: None, block: None,
-            sort: (ProgCol::Name, false), conn_sort: (ConnCol::Remote, false), block_sort: (BlockCol::Name, false), icons: HashMap::new(),
+            sort: (ProgCol::Name, false), conn_sort: (ConnCol::Remote, false), block_sort: (BlockCol::Name, false), icons: HashMap::new(), usage: Default::default(),
         }
     }
 
     pub fn take(&mut self, s: Snapshot) {
         (self.programs, self.hosts, self.firewall, self.ready) = (s.programs, s.hosts, s.firewall, true);
+        self.usage.set(s.usage);
     }
 
     /// Filters and sorts everything again; the new rows of the program, connection and blocked lists.

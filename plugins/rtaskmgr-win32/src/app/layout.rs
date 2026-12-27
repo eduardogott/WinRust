@@ -79,6 +79,10 @@ impl App {
             lay.vbar = lay.rows_area;
         }
         match ui.page {
+            Page::Performance if ui.hour.is_some() => {
+                lay.perf_list = R::new(body.l, body.t, body.l, body.b);
+                lay.perf_main = R::new(body.l + px(16.0), body.t + px(8.0), body.r - px(16.0), body.b - px(8.0));
+            }
             Page::Performance => {
                 // «Сводка графиков»: список ресурсов убран, график занимает всю страницу
                 if d.cfg.summary {

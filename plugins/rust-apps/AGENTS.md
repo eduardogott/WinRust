@@ -10,6 +10,7 @@ left behind. Window code and theme come from `plugins/wintools/gui`; the Uninsta
 | `ui/flow.rs` | uninstall, wait, look for leftovers, on workers |
 | `ui/found.rs`, `ui/ask.rs`, `ui/sheet.rs` | the leftovers window; the question before a removal; the modal window both use |
 | `ui/table.rs`, `ui/icons.rs` | list view calls; program icons |
+| `winget/`, `ui/updates.rs` | "Updates": `winget upgrade` by the full path of its alias, its table read by column places (pure, tested); one at a time |
 | `uninst/` | starts the uninstall command and tells when it is done |
 | `store.rs` | Store apps: list and remove |
 | `left/names.rs`, `left/policy.rs` | when a name matches; what may go at all (pure, tested) |
@@ -23,5 +24,8 @@ left behind. Window code and theme come from `plugins/wintools/gui`; the Uninsta
 - Nothing is deleted for good: files go to the Recycle Bin, keys and tasks are saved under
   `%LOCALAPPDATA%\WinRust\uninstaller-backup` first.
 
+- winget: the only program started is the App Execution Alias, never through a shell or PATH; an id must pass `valid_id`;
+  source and package terms are accepted only after the user's yes; nothing is looked up in the background.
+
 ## Never on a real system while testing
-Do not press Uninstall on a program or app you want to keep, and do not confirm a removal in the leftovers window.
+Do not press Uninstall on a program or app you want to keep, do not confirm a removal in the leftovers window, and do not press "Update selected".

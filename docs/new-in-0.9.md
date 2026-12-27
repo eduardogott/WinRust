@@ -37,6 +37,13 @@ what password managers copy, and removing the mod deletes its data.
 ## File manager
 
 - **Rename several files:** select them and press F2.
+- **Checksums:** **Checksums…** in the right-click menu of files or folders shows SHA-256, SHA-1, MD5, SHA-512 and CRC32.
+  Paste the value from a download page to see at once whether it matches. **Save as…** writes a `.sha256` (or `.md5`,
+  `.sfv`…) file; **Verify checksums** in the menu of such a file says which files are OK, changed or missing.
+- **Secure delete:** right-click, **Secure delete**, **Overwrite and delete permanently…**. It says what it will do and No
+  is the default. Overwriting cannot promise anything on an SSD or where snapshots, OneDrive or backups exist: full disk
+  encryption is what protects. Hard-linked, compressed, encrypted, cloud, network, read-only and system files are left
+  alone, with the reason.
 - **Split view:** Ctrl+Shift+D. Tab or F6 switches sides, Ctrl+F5 copies and Ctrl+F6 moves the selection to the other side.
 - **ZIP with a password:** the archive asks when it is opened; **Compress with password…** makes one (AES-256). Names of files
   inside a ZIP stay readable without the password: the format does not hide them. A 7z made there can hide them too.
@@ -92,6 +99,12 @@ picture. `I` or Alt+Enter shows the details, Ctrl+Shift+C copies them.
 - **rs-du:** what the cleaner takes from your own files waits 7 days in a quarantine. `u` in the cleaner or `rs-du --undo`
   brings it back; `rs-du --keep-days 30` changes the time.
 
+## Task Manager
+
+- **Last hour** (Performance page, or press H): CPU, memory, disk, network and GPU over the last 60 minutes. Point at or
+  click any moment to see which programs were busiest then. Kept in memory only, so it covers the time Task Manager has been
+  running (window or tray).
+
 ## Four new tools
 
 Install them from the WinRust window, or `plugin-launcher install rust-network rust-apps rust-startup rust-color`. They are in
@@ -99,6 +112,12 @@ Start.
 
 - **WinRust Network:** which programs connect where, and how much they send and receive. **Block** adds a Windows Firewall rule
   for the program (Windows asks for an administrator); unblock takes it away, and so does removing the tool.
+  **Data use** shows today, this month and last month, kept 13 months on this PC: the whole PC always, per program while the window
+  runs as administrator; only what goes through while WinRust Network runs. Optional (off): a note when a program goes online
+  for the first time, with **Show** and **Block**; a small background process looks every 5 seconds, so very short connections
+  can slip by.
+- **WinRust Uninstaller, Updates:** lists what winget can update and installs the ticked ones one after another. Needs
+  winget ("App Installer"); goes on the network only when you open it and agree.
 - **WinRust Uninstaller:** double-click a program to run its own uninstaller. Then it lists what was left. What surely belongs
   to the program is ticked; look at the rest yourself. Files go to the Recycle Bin, registry keys and tasks are saved first in
   `%LOCALAPPDATA%\WinRust\uninstaller-backup`.

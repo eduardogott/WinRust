@@ -160,7 +160,7 @@ pub(crate) unsafe extern "system" fn proc(h: HWND, m: u32, wp: WPARAM, lp: LPARA
                 0
             }
             wm::WM_UI => on_ui(h, wp, lp),
-            wm::WM_PASSWORD => { zippass::answer(h); 0 }
+            wm::WM_PASSWORD => { zippass::answer(h); 0 } wm::WM_SHRED => { shred::answered(h, wm::SHRED.take(wp)); 0 }
             // WM_DEVICECHANGE: a drive came or went (device tree changed, arrival, removal): debounce so bus resets don't stall (#186)
             0x0219 if !desk() && matches!(wp, 0x0007 | 0x8000 | 0x8004) => { SetTimer(h, 9, 400, None); 1 }
             WM_ERASEBKGND if desk() && desk::erase(wp as _, h) => 1,

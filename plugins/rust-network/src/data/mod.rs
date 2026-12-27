@@ -1,10 +1,12 @@
 //! What the window shows, gathered on a thread of its own: connections by program, their speed, names, the firewall.
 pub mod addr;
 pub mod hosts;
+pub mod meter;
 pub mod model;
 mod owners;
 mod speed;
 pub mod table;
+pub mod usage;
 
 pub use speed::stop as stop_speed;
 
@@ -32,6 +34,8 @@ const EVERY: Duration = Duration::from_secs(2);
 /// The DNS cache and the firewall rules change seldom and take longer to read: every so many looks.
 const NAMES_EVERY: u32 = 3;
 const FIREWALL_EVERY: u32 = 15;
+/// While the window cannot be seen, only the bytes are added up, this often.
+const UNSEEN_EVERY: Duration = Duration::from_secs(10);
 
 #[derive(Default)]
 pub struct Snapshot {
@@ -40,6 +44,7 @@ pub struct Snapshot {
     pub firewall: Firewall,
     /// Whether the speed is known at all (administrator rights).
     pub speed: bool,
+    pub usage: Vec<usage::Line>,
 }
 
 #[derive(PartialEq)]
@@ -83,9 +88,10 @@ fn work(h: HWND, orders: Receiver<Order>) {
     let mut wall = Firewall::default();
     let mut drawn: HashSet<String> = HashSet::new();
     let (mut visible, mut round, mut next) = (true, 0u32, Instant::now());
+    let mut used = Vec::new();
     loop {
         // many F5 in a row are one refresh
-        let first = if visible { orders.recv_timeout(next.saturating_duration_since(Instant::now())) } else { orders.recv().map_err(|_| RecvTimeoutError::Disconnected) };
+        let first = orders.recv_timeout(if visible { next.saturating_duration_since(Instant::now()) } else { UNSEEN_EVERY });
         if first == Err(RecvTimeoutError::Disconnected) {
             return;
         }
@@ -101,15 +107,30 @@ fn work(h: HWND, orders: Receiver<Order>) {
             }
         }
         if !visible {
-            speed.pause();
+            if winrust_common::records::on(meter::RECORD) {
+                if let Some((_, bytes)) = speed.read() {
+                    let owned = owners.of(bytes.keys().copied().collect());
+                    count(&bytes, &owned);
+                }
+                meter::sample_total();
+                meter::flush(false);
+            } else {
+                speed.pause();
+            }
             continue;
         }
         if Instant::now() < next {
             continue;
         }
         let conns = table::connections();
-        let owned = owners.of(conns.iter().map(|c| c.pid).collect());
-        let rates = speed.read();
+        let read = speed.read();
+        let (rates, bytes) = read.map_or((None, None), |(r, b)| (Some(r), Some(b)));
+        let owned = owners.of(conns.iter().map(|c| c.pid).chain(bytes.iter().flat_map(|b| b.keys().copied())).collect());
+        if let Some(bytes) = &bytes {
+            count(bytes, &owned);
+        }
+        meter::sample_total();
+        meter::flush(false);
         let programs = model::group(&conns, &owned, rates.as_ref());
         if round % NAMES_EVERY == 0 {
             names.refresh();
@@ -117,14 +138,25 @@ fn work(h: HWND, orders: Receiver<Order>) {
         if round % FIREWALL_EVERY == 0 {
             wall = firewall::read();
         }
+        if round % NAMES_EVERY == 0 {
+            used = meter::view();
+        }
         round = round.wrapping_add(1);
         let hosts = names.of(conns.iter().filter_map(|c| c.remote).map(|r| r.ip()));
-        let paths: Vec<String> = programs.iter().filter_map(|p| p.path.clone()).chain(wall.blocks.iter().map(|b| b.path.clone())).collect();
-        *OUT.lock().unwrap() = Some(Snapshot { programs, hosts, firewall: wall.clone(), speed: rates.is_some() });
+        let paths: Vec<String> = programs.iter().filter_map(|p| p.path.clone()).chain(wall.blocks.iter().map(|b| b.path.clone())).chain(used.iter().map(|u| u.program.clone()).filter(|p| p.contains('\\'))).collect();
+        *OUT.lock().unwrap() = Some(Snapshot { programs, hosts, firewall: wall.clone(), speed: rates.is_some(), usage: used.clone() });
         unsafe { PostMessageW(h, WM_SNAPSHOT, 0, 0) };
         next = Instant::now() + EVERY;
         load_icons(h, &paths, &mut drawn);
     }
+}
+
+/// Adds the bytes to the program each pid is.
+fn count(bytes: &std::collections::HashMap<u32, (u64, u64)>, owned: &std::collections::HashMap<u32, model::Owner>) {
+    meter::add_programs(bytes.iter().map(|(pid, &(down, up))| {
+        let owner = owned.get(pid).filter(|_| *pid != 0);
+        (owner.map_or(String::new(), |o| o.path.clone().unwrap_or_else(|| o.name.clone())), down, up)
+    }));
 }
 
 /// The icons of the programs not seen before; after the list, because an exe on a slow disk takes its time.
