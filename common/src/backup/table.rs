@@ -228,6 +228,7 @@ pub const ROWS: &[Row] = &[
     set("color.options", "color", Roaming, r"WinRust\color-picker.txt", Lines(100, 100)),
     set("color.history", "color", Roaming, r"WinRust\colors.txt", Lines(500, 200)),
     // its `monitor=` lines belong to displays of this PC
+    set("awake.options", "awake", Roaming, r"WinRust\awake.txt", Keys(&["mode", "time", "rate", "screen", "battery"])),
     set("video.options", "video", Roaming, r"WinRust\wallpaper.txt", Keys(&["volume", "speed", "fit", "pause"])),
     set("privacy.records", "privacy", Roaming, r"WinRust\records.txt", Lines(200, 100)),
     set("privacy.notepad-forgets", "privacy", Local, r"WinRust\notepad-session\disabled.txt", Mark),

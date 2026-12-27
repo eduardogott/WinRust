@@ -137,10 +137,15 @@ pub fn apply_icon(h: HWND) {
     set_relaunch_icon(h, id);
 }
 
-/// Shows the window and pumps messages. `keys`: (Ctrl held, virtual key, command id) sent to the window as WM_COMMAND.
-pub fn run(main: HWND, keys: &[(bool, u16, usize)]) {
+/// The taskbar identity and the style, for a tool that shows its window and pumps messages itself.
+pub fn prepare(main: HWND) {
     set_identity(main);
     theme::attach(main);
+}
+
+/// Shows the window and pumps messages. `keys`: (Ctrl held, virtual key, command id) sent to the window as WM_COMMAND.
+pub fn run(main: HWND, keys: &[(bool, u16, usize)]) {
+    prepare(main);
     crate::anim::open(main);
     unsafe {
         ShowWindow(main, SW_SHOW);
