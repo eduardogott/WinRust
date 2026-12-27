@@ -1,0 +1,31 @@
+[workspace]
+members = ["core"]
+
+[package]
+name = "rust-pdf"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.92"
+license = "GPL-3.0-only"
+
+[dependencies]
+pdf-core = { path = "core" }
+winrust-common = { path = "../../common" }
+winrust-gui = { path = "../wintools/gui" }
+windows-sys = { version = "0.61.2", features = ["Win32_Foundation"] }
+
+[lints]
+workspace = true
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true # panic stays "unwind": a damaged PDF must not take the window with it
+
+[workspace.lints.clippy]
+# Handles are raw pointers everywhere in this WinAPI code; the rest are layout taste, not bugs.
+not_unsafe_ptr_arg_deref = "allow"
+collapsible_if = "allow"
+collapsible_match = "allow"
+too_many_arguments = "allow"
+type_complexity = "allow"

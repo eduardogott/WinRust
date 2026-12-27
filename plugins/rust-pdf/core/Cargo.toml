@@ -1,0 +1,16 @@
+[package]
+name = "pdf-core"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.92"
+license = "GPL-3.0-only"
+description = "What rust-pdf knows about PDF files and scanned pages; nothing of Windows"
+
+[dependencies]
+hayro = { version = "0.10", default-features = false, features = ["embed-fonts", "embed-cmaps"] }
+lopdf = { version = "0.48.0", default-features = false }
+image = { version = "0.25.10", default-features = false, features = ["jpeg", "png"] }
+getrandom = "0.4"
+
+[lints]
+workspace = true
