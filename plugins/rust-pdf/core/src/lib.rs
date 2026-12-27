@@ -6,6 +6,7 @@ pub mod find;
 pub mod geometry;
 pub mod links;
 pub mod mark;
+pub mod scan;
 pub mod text;
 pub mod worker;
 pub mod write;
