@@ -3,7 +3,7 @@ use std::time::SystemTime;
 
 /// The page's name.
 pub(crate) fn title() -> &'static str {
-    t!("Хранится на этом ПК", "Stored on this PC", pt: "Armazenado neste PC", es: "Guardado en este PC", de: "Auf diesem PC gespeichert", fr: "Stocké sur ce PC", tw: "儲存在這台電腦上", uk: "Зберігається на цьому ПК")
+    t!("Хранится на этом ПК", "Stored on this PC", ja: "この PC に保存されている情報", zh: "保存在本机的内容", tr: "Bu bilgisayarda saklananlar", ko: "이 PC에 저장된 항목", pt: "Armazenado neste PC", es: "Guardado en este PC", de: "Auf diesem PC gespeichert", fr: "Stocké sur ce PC", tw: "儲存在這台電腦上", uk: "Зберігається на цьому ПК")
 }
 
 pub(super) fn size_text(b: u64) -> String {

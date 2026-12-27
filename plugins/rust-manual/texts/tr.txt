@@ -145,7 +145,7 @@ Her iki çubukla da gelir, WinRust'ınki ya da Smooth. Win+Shift+S'ye bas, sonra
 - D, kapanacak menüler için 3, 5 ya da 10 saniye bekler.
 - S, kaydırılması gereken tüm sayfayı alır.
 - Ekrandaki QR kodları kendiliğinden okunur: Q içeriğini kopyalar, O adresi açar.
-- Pin, resmi tüm pencerelerin üstünde tutar.
+- “Sabitle”, resmi tüm pencerelerin üstünde tutar.
 # Kayıt
 Win+Shift+R ekranı video olarak kaydeder. Ardından gelen bildirimde bundan GIF yapan bir düğme vardır.
 
@@ -154,7 +154,7 @@ Win+V daha önce kopyaladığın metin ve resimleri gösterir. Birini seç ve ya
 # Bilmekte fayda var
 - Liste Windows hesabın için şifrelenir. Bu bilgisayardaki başka bir kullanıcı okuyamaz.
 - Parola yöneticilerinin kopyaladıkları listeye alınmaz.
-- Listeyi boşaltabilir ya da birkaç gün sonra kendiliğinden unutmasını sağlayabilirsin: Ayarlar, “Stored on this PC”.
+- Listeyi boşaltabilir ya da birkaç gün sonra kendiliğinden unutmasını sağlayabilirsin: Ayarlar, “Bu bilgisayarda saklananlar”.
 ! settings | Ayarlar'ı aç
 
 == looks | Görünümler ve diller
@@ -164,12 +164,12 @@ Tüm WinRust programları aynı görünümü paylaşır. Bir kez değiştirirsin
 Normal ve Yüzen dock gibi sakin olanlar ile Terminal, Windows 98 ve Oxid camı gibi özel olanlar var. Kendi görünümlerini kaydedip Windows'un açık ve koyu moduyla değişmelerini sağlayabilirsin.
 Dil de aynı sayfalarda.
 # Ayarlarını yanında götür
-Ayarlar, “Settings backup” tüm WinRust programlarının ayarlarını tek dosyaya kaydeder ve burada ya da başka bir bilgisayarda geri yükler.
+Ayarlar, “Ayar yedeği” tüm WinRust programlarının ayarlarını tek dosyaya kaydeder ve burada ya da başka bir bilgisayarda geri yükler.
 ! settings | Ayarlar'ı aç
 
 == privacy | Verilerin
 WinRust'ın hesabı ve reklamı yoktur, ne yaptığını da bildirmez.
-- Ayarlar'daki “Stored on this PC”, hakkında yazdığı her şeyi listeler: başlatmalar, aramalar, gezilen klasörler. Her satır silinebilir, kapatılabilir ya da birkaç gün sonra unutulabilir.
+- Ayarlar'daki “Bu bilgisayarda saklananlar”, hakkında yazdığı her şeyi listeler: başlatmalar, aramalar, gezilen klasörler. Her satır silinebilir, kapatılabilir ya da birkaç gün sonra unutulabilir.
 - Saatte bir GitHub'a yeni sürüm olup olmadığını sorar. Bunu Ayarlar'da kapatabilirsin.
 - Bazı işlevler interneti yalnızca sen istediğinde kullanır, örneğin diğer programların güncellemeleri.
 ! settings | Ayarlar'ı aç
@@ -185,5 +185,5 @@ Yerine aynı dosyayla Windows'un programı açılır. Üç çökmeden sonra bir 
 # Antivirüsün şikâyet ediyor
 Programlar ücretli bir sertifikayla imzalı değil, bu yüzden bazı antivirüsler kuşkulanır. Biri bir programı silerse karantinadan geri al ya da parçayı yeniden yükle.
 # Windows'u eski haline döndür
-WinRust yükleyicisini açıp “Windows'u geri yükle”yi seç ya da Windows Ayarlar, Uygulamalar, WinRust, Kaldır. Windows kendi görev çubuğunu, Gezgin'i ve Görev Yöneticisi'ni geri alır, sonra WinRust ondan hiçbir şey kalmadığını denetler. Dosyaların kalır. “Remove apps” ile kaldırdığın uygulamalar geri gelmez; Microsoft Store'da bulunurlar.
+WinRust yükleyicisini açıp “Windows'u geri yükle”yi seç ya da Windows Ayarlar, Uygulamalar, WinRust, Kaldır. Windows kendi görev çubuğunu, Gezgin'i ve Görev Yöneticisi'ni geri alır, sonra WinRust ondan hiçbir şey kalmadığını denetler. Dosyaların kalır. “Uygulamaları kaldır” ile kaldırdığın uygulamalar geri gelmez; Microsoft Store'da bulunurlar.
 ! install | WinRust yükleyicisini aç

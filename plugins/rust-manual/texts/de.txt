@@ -145,7 +145,7 @@ Sie gehören zu beiden Leisten, der von WinRust und Smooth. Drücke Win+Umschalt
 - D wartet 3, 5 oder 10 Sekunden, für Menüs, die sich sonst schließen.
 - S nimmt eine ganze Seite auf, die gescrollt werden muss.
 - QR-Codes auf dem Bildschirm werden von selbst gelesen: Q kopiert den Inhalt, O öffnet die Adresse.
-- Pin hält das Bild über allen Fenstern.
+- „Anheften“ hält das Bild über allen Fenstern.
 # Aufnahme
 Win+Umschalt+R nimmt den Bildschirm als Video auf. Die Meldung danach hat einen Knopf, der daraus ein GIF macht.
 
@@ -185,5 +185,5 @@ Stattdessen öffnet sich das Programm von Windows mit derselben Datei. Nach drei
 # Dein Antivirus beschwert sich
 Die Programme sind nicht mit einem bezahlten Zertifikat signiert, deshalb sind manche Virenscanner misstrauisch. Löscht einer ein Programm, hole es aus der Quarantäne zurück oder installiere den Teil erneut.
 # Windows wiederherstellen wie zuvor
-Öffne das WinRust-Installationsprogramm und wähle „Windows wiederherstellen“, oder Windows-Einstellungen, Apps, WinRust, Deinstallieren. Windows bekommt seine Taskleiste, den Explorer und den Task-Manager zurück, dann prüft WinRust, dass nichts von ihm übrig ist. Deine Dateien bleiben. Apps, die du mit „Remove apps“ entfernt hast, kommen nicht zurück; sie sind im Microsoft Store.
+Öffne das WinRust-Installationsprogramm und wähle „Windows wiederherstellen“, oder Windows-Einstellungen, Apps, WinRust, Deinstallieren. Windows bekommt seine Taskleiste, den Explorer und den Task-Manager zurück, dann prüft WinRust, dass nichts von ihm übrig ist. Deine Dateien bleiben. Apps, die du mit „Apps entfernen“ entfernt hast, kommen nicht zurück; sie sind im Microsoft Store.
 ! install | WinRust-Installationsprogramm öffnen

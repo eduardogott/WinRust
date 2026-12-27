@@ -145,7 +145,7 @@ Vêm com qualquer das barras, a do WinRust ou a Smooth. Pressione Win+Shift+S e 
 - D espera 3, 5 ou 10 segundos, para menus que se fechariam.
 - S captura uma página inteira que precisa ser rolada.
 - Códigos QR na tela são lidos sozinhos: Q copia o conteúdo, O abre o endereço.
-- Pin mantém a imagem por cima de todas as janelas.
+- “Fixar” mantém a imagem por cima de todas as janelas.
 # Gravação
 Win+Shift+R grava a tela em vídeo. O aviso depois tem um botão que faz um GIF dele.
 

@@ -179,7 +179,7 @@ pub(in crate::clip) fn sel_item_meta(act: SelAction) -> (&'static str, &'static 
         SelAction::Tool(Tool::Number) => ("\u{E8FD}", t!("Номера", "Steps", tw: "編號", zh: "序号", es: "Pasos", uk: "Номери", ja: "番号", pt: "Passos", cs: "Kroky", de: "Schritte", fr: "Étapes", tr: "Adımlar", ko: "번호")),
         SelAction::Undo => ("\u{E7A7}", ""),
         SelAction::Scroll => ("\u{E74B}", scroll::label()),
-        SelAction::Pin => ("\u{E718}", t!("Закреп.", "Pin", tw: "釘選", zh: "贴图", es: "Fijar", uk: "Закріп.")),
+        SelAction::Pin => ("\u{E718}", t!("Закреп.", "Pin", ja: "固定", pt: "Fixar", de: "Anheften", fr: "Épingler", tr: "Sabitle", ko: "고정", tw: "釘選", zh: "贴图", es: "Fijar", uk: "Закріп.")),
         SelAction::Edit => ("\u{E790}", t!("Изм.", "Edit", tw: "編輯", zh: "编辑", es: "Editar", uk: "Змін.")),
         SelAction::Save => ("\u{E74E}", t!("Сохр.", "Save", tw: "儲存", zh: "保存", es: "Guardar", uk: "Збер.")),
         SelAction::Text => ("\u{E8D2}", t!("Текст", "Text", ja: "テキスト", pt: "Texto", zh: "文字", es: "Texto", de: "Text", fr: "Texte", tr: "Metin", tw: "文字", uk: "Текст")),
