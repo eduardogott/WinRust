@@ -1,7 +1,7 @@
 use winrust_common::{Lang, tables};
 
 /// (Russian name, English name, tool); the position + 1 is the icon in wintools.exe.
-pub(crate) const WT_LINKS: [(&str, &str, &str); 12] = [
+pub(crate) const WT_LINKS: [(&str, &str, &str); 13] = [
     ("Блокнот WinRust", "WinRust Notepad", "notepad"),
     ("Калькулятор WinRust", "WinRust Calculator", "calc"),
     ("Редактор реестра WinRust", "WinRust Registry Editor", "regedit"),
@@ -14,6 +14,7 @@ pub(crate) const WT_LINKS: [(&str, &str, &str); 12] = [
     ("Не засыпать WinRust", "WinRust Keep Awake", "awake"),
     ("Переменные и hosts WinRust", "WinRust Environment and Hosts", "env"),
     ("Здоровье дисков WinRust", "WinRust Drive Health", "health"),
+    ("Управление окнами WinRust", "WinRust Window Tools", "windows"),
 ];
 
 pub(crate) fn names(ru: &'static str, en: &'static str) -> Vec<&'static str> {

@@ -48,6 +48,7 @@ WinRust programs write down some of what you do, to put frequent things first, r
 | Automatic copies of the desktop's icon layout, with the names of the icons | rust-explorer | `%LOCALAPPDATA%\WinRust\IconLayouts` (not the layouts you saved) |
 | System load and the busiest program once a minute, for 7 days | rtaskmgr | `%APPDATA%\rtaskmgr\history.csv` |
 | The last 1000 notifications of WinRust programs | wintools | `%LOCALAPPDATA%\WinRust\notifications.tsv` |
+| Saved window layouts: each window's program, title and place (only what you save) | wintools | `%APPDATA%\WinRust\window-layouts.tsv` |
 | The last 30 colours picked or copied | rust-color | `%APPDATA%\WinRust\colors.txt` |
 | Notepad's open tabs, with text that was never saved | wintools | `%LOCALAPPDATA%\WinRust\notepad-session` |
 | Names and sizes of the folders of 10 MB and more, once a day when you scan a drive, for 5 weeks | wiztree | `%LOCALAPPDATA%\WinRust\disk\sizes-*.tsv` |

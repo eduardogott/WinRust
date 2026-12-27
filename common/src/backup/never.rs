@@ -39,6 +39,7 @@ pub const NEVER: &[Never] = &[
     no(Roaming, "topbar-tray-monitors.txt", ThisPc),
     no(Roaming, r"rust-explorer\window.txt", ThisPc),
     no(Roaming, r"rust-explorer\desktop-icons.txt", ThisPc),
+    no(Roaming, r"WinRust\window-layouts.tsv*", ThisPc), // places on this PC's monitors, and window titles
     no(Roaming, r"WinRust\rust-explorer-tags.txt*", ThisPc), // paths and file numbers; the tags are in the files, too
     no(Roaming, r"WinRust\Bar backups\", ThisPc), // copies of the bar's look the user makes by hand
     no(Local, r"WinRust\IconLayouts\", ThisPc),

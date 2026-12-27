@@ -12,9 +12,10 @@ pub enum Tool {
     PhotoView,
     WizTree,
     Color,
+    Windows,
 }
 
-pub const TOOLS: [Tool; 7] = [Tool::Search, Tool::Topbar, Tool::Explorer, Tool::TaskMgr, Tool::PhotoView, Tool::WizTree, Tool::Color];
+pub const TOOLS: [Tool; 8] = [Tool::Search, Tool::Topbar, Tool::Explorer, Tool::TaskMgr, Tool::PhotoView, Tool::WizTree, Tool::Color, Tool::Windows];
 
 pub(crate) fn program_file(rel: &str) -> PathBuf {
     PathBuf::from(crate::launch::program_files_dir()).join(rel)
@@ -38,6 +39,7 @@ impl Tool {
             Tool::PhotoView => "photoview",
             Tool::WizTree => "wiztree",
             Tool::Color => "rust-color",
+            Tool::Windows => "wintools-windows",
         }
     }
     pub fn from_id(s: &str) -> Option<Tool> {
@@ -51,6 +53,7 @@ impl Tool {
             Tool::TaskMgr => t!("Диспетчер задач (rtaskmgr)", "Task manager (rtaskmgr)", ja: "タスクマネージャー (rtaskmgr)", pt: "Gerenciador de tarefas (rtaskmgr)", zh: "任务管理器 (rtaskmgr)", es: "Administrador de tareas (rtaskmgr)", tw: "工作管理員 (rtaskmgr)", uk: "Диспетчер завдань (rtaskmgr)"),
             Tool::PhotoView => t!("Просмотр фото (photoview)", "Photo viewer (photoview)", ja: "フォトビューアー (photoview)", pt: "Visualizador de fotos (photoview)", zh: "图片查看器 (photoview)", es: "Visor de fotos (photoview)", tw: "相片檢視器 (photoview)", uk: "Перегляд фото (photoview)"),
             Tool::WizTree => t!("Анализ диска (wiztree)", "Disk analysis (wiztree)", ja: "ディスク分析 (wiztree)", pt: "Análise de disco (wiztree)", zh: "磁盘分析 (wiztree)", es: "Análisis de disco (wiztree)", tw: "磁碟分析 (wiztree)", uk: "Аналіз диска (wiztree)"),
+            Tool::Windows => t!("Управление окнами (wintools)", "Window tools (wintools)", ja: "ウィンドウ ツール (wintools)", pt: "Ferramentas de janela (wintools)", zh: "窗口工具 (wintools)", es: "Herramientas de ventana (wintools)", de: "Fensterwerkzeuge (wintools)", fr: "Outils de fenêtres (wintools)", tw: "視窗工具 (wintools)", uk: "Керування вікнами (wintools)"),
             Tool::Color => t!("Пипетка (rust-color)", "Colour picker (rust-color)", ja: "カラー ピッカー (rust-color)", pt: "Seletor de cores (rust-color)", zh: "取色器 (rust-color)", es: "Selector de color (rust-color)", de: "Farbpipette (rust-color)", fr: "Pipette à couleurs (rust-color)", tw: "色彩選擇器 (rust-color)", uk: "Піпетка (rust-color)"),
         }
     }
@@ -63,6 +66,7 @@ impl Tool {
             Tool::PhotoView => "\u{E91B}",
             Tool::WizTree => "\u{EDA2}",
             Tool::Color => "\u{EF3C}",
+            Tool::Windows => "\u{E7C4}",
         }
     }
     /// COLORREF, the same as the installer's tiles.
@@ -76,6 +80,7 @@ impl Tool {
             Tool::PhotoView => c(255, 55, 95),
             Tool::WizTree => c(191, 90, 242),
             Tool::Color => c(255, 69, 58),
+            Tool::Windows => c(100, 210, 255),
         }
     }
     pub fn is_installed(self) -> bool {
@@ -91,6 +96,7 @@ impl Tool {
                         .is_ok_and(|b| b.windows(12).any(|w| w == b"WinRust Disk"))
             }
             Tool::Color => pf(r"rust-color\rust-color.exe"),
+            Tool::Windows => pf(r"wintools\wintools.exe"),
         }
     }
 }
@@ -205,6 +211,10 @@ actions! {
     DiskGrew, "wiztree.growth", WizTree, false, (0, 0x47), ("Карта / что выросло", "Map / what grew", "マップ / 増えたフォルダー", "Mapa / o que cresceu", "地图 / 增长", "地圖／變大的資料夾", "Карта / що виросло", "Mapa / qué creció");
     // not Ctrl+Alt+C: that is AltGr+C, which types a letter on some keyboards
     ColorPick, "color.pick", Color, true, (W | S, 0x43), ("Взять цвет с экрана (пока пипетка запущена)", "Pick a colour from the screen (while the picker runs)", "画面から色を取得（ピッカーの実行中）", "Capturar uma cor da tela (com o seletor em execução)", "从屏幕取色（取色器运行时）", "從螢幕取色（色彩選擇器執行時）", "Узяти колір з екрана (поки піпетка працює)", "Capturar un color de la pantalla (con el selector en marcha)");
+    WindowPin, "windows.pin", Windows, true, (W | C, 0x54), ("Активное окно поверх всех: да / нет", "Active window always on top: on / off", "アクティブ ウィンドウを常に手前に表示", "Janela ativa sempre no topo: sim / não", "活动窗口置顶：开 / 关", "使用中視窗置頂：開 / 關", "Активне вікно поверх усіх: так / ні", "Ventana activa siempre visible: sí / no");
+    WindowMoreOpaque, "windows.opacity_more", Windows, true, (W | C, 0x21), ("Активное окно менее прозрачное", "Active window less see-through", "アクティブ ウィンドウの不透明度を上げる", "Janela ativa menos transparente", "提高活动窗口不透明度", "提高使用中視窗不透明度", "Активне вікно менш прозоре", "Ventana activa menos transparente");
+    WindowSeeThrough, "windows.opacity_less", Windows, true, (W | C, 0x22), ("Активное окно прозрачнее", "Active window more see-through", "アクティブ ウィンドウを半透明にする", "Janela ativa mais transparente", "降低活动窗口不透明度", "降低使用中視窗不透明度", "Активне вікно прозоріше", "Ventana activa más transparente");
+    WindowRestoreLayout, "windows.restore_layout", Windows, true, (0, 0), ("Восстановить последнее расположение окон", "Restore the last window layout", "最後のウィンドウ配置を復元", "Restaurar a última disposição de janelas", "还原上次的窗口布局", "還原上次的視窗配置", "Відновити останнє розташування вікон", "Restaurar la última disposición de ventanas");
 }
 
 pub type Table = [Shortcut; ALL.len()];

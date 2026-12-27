@@ -16,7 +16,7 @@ Keep these outside `shortcuts.txt` (see the doc comment at the top of `common/sr
   Explorer `Ctrl+Shift+1..4`/`6` view-size and desktop-scale presets).
 - Guarded secondary fallbacks (`Win+Q` for `SearchWinS`, `Win+;` for `BarEmoji`, Explorer `Ctrl+N`/`Ctrl+D`/`F3`/`F4`/`Alt+D`/
   `Alt+Up`, PhotoView `Space`/`PgDn`/`Backspace`/`PgUp`/`0`/`Alt+Enter`).
-- Excluded tools: `wintools`, `rust-settings`, `rust-shortcuts`, `rust-search` user mod hotkeys/hotstrings,
+- Excluded tools: `wintools` (but for its window tools, `windows.*`), `rust-settings`, `rust-shortcuts`, `rust-search` user mod hotkeys/hotstrings,
   and non-interactive utilities (`ReShell`, `debloat`, `purge`, `rs-du`, `rs-wallpaper`, `oxid-settings`).
 
 ## 1. Register the action in `common/src/shortcuts.rs`
@@ -53,7 +53,7 @@ Used by `rust-explorer`, `rtaskmgr-win32`, `photoview`, and `wiztree`.
 
 ### B. Global `RegisterHotKey`
 
-Used by `rs-launcher`, `rtaskmgr-win32`, and `rs-shell`.
+Used by `rs-launcher`, `rtaskmgr-win32`, `rs-shell`, and `wintools windows`.
 
 - On window creation, call `winrust_common::shortcuts::allow_broadcast(hwnd as _)` so UIPI does not drop the broadcast when the
   window runs elevated.

@@ -6,7 +6,7 @@
     "player": "#EC4899", "notify": "#F97316", "reshell": "#3B82F6", "chrome-rs": "#EF4444",
     "debloat": "#22C55E", "oxid-settings": "#F97316", "purge": "#E11D48", "rs-du": "#06B6D4",
     "rs-shell": "#8B5CF6", "rtaskmgr": "#10B981", "rust-search": "#3B82F6",
-    "network": "#0891B2", "apps": "#F43F5E", "startup": "#84CC16", "color": "#D946EF", "paint": "#EAB308", "awake": "#A16207", "env": "#0D9488", "health": "#DC2626", "notes": "#7C3AED", "pdf": "#DC2626"
+    "network": "#0891B2", "apps": "#F43F5E", "startup": "#84CC16", "color": "#D946EF", "paint": "#EAB308", "awake": "#A16207", "env": "#0D9488", "health": "#DC2626", "windows": "#0284C7", "notes": "#7C3AED", "pdf": "#DC2626"
   };
   function hexToRgb(h) {
     const n = parseInt(h.slice(1), 16);
@@ -238,6 +238,11 @@
         <path d="M46 29h3a7 7 0 0 1 0 14h-4" fill="none" stroke="url(#a2u_${u})" stroke-width="4.4" stroke-linecap="round"/>
         <path d="M14 34h30v6c0 6.5-6 11-15 11S14 46.5 14 40Z" fill="url(#a2_${u})"/>
         <path d="M20 20c-4-5 4-7 0-12M29 20c-4-5 4-7 0-12M38 20c-4-5 4-7 0-12" fill="none" stroke="url(#a2u_${u})" stroke-width="3.2" stroke-linecap="round"/>`;
+      case "windows": return `
+        <rect x="7" y="17" width="38" height="36" rx="7" fill="{{accSoft}}" stroke="{{rim}}" stroke-width="1.2"/>
+        <rect x="17" y="9" width="40" height="34" rx="7" fill="url(#a1_${u})" stroke="{{rim}}" stroke-width="1.2"/>
+        <path d="M17 16a7 7 0 0 1 7-7h26a7 7 0 0 1 7 7v4H17Z" fill="url(#a2_${u})"/>
+        <path d="M37 27v22M30 34l7-7 7 7" fill="none" stroke="url(#a2u_${u})" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>`;
       case "env": return `
         <rect x="7" y="9" width="50" height="46" rx="8" fill="url(#a1_${u})" stroke="{{rim}}" stroke-width="1.2"/>
         <path d="M7 17a8 8 0 0 1 8-8h34a8 8 0 0 1 8 8v5H7Z" fill="url(#a2_${u})"/>
@@ -402,6 +407,11 @@
         <path d="M46 29h9v13h-10" fill="none" stroke="url(#c1u_${u})" stroke-width="4.4"/>
         <polygon points="14,33 43,33 43,41 35.5,52 21.5,52 14,41" fill="url(#c1_${u})"/>
         <path d="M21 20l-4-5 4-7M31 20l-4-5 4-7M41 20l-4-5 4-7" fill="none" stroke="url(#c1u_${u})" stroke-width="3.4"/>`);
+      case "windows": return wrapC(u, `
+        <polygon points="11,17 41,17 45,21 45,49 41,53 11,53 7,49 7,21" fill="{{accSoft}}" stroke="{{rim}}" stroke-width="1.4"/>
+        <polygon points="21,9 53,9 57,13 57,39 53,43 21,43 17,39 17,13" fill="{{paper}}" stroke="{{rim}}" stroke-width="1.4"/>
+        <polygon points="21,9 53,9 57,13 57,20 17,20 17,13" fill="url(#c1_${u})"/>
+        <path d="M37 26v24M29 34l8-8 8 8" fill="none" stroke="url(#c1u_${u})" stroke-width="4.4"/>`);
       case "env": return wrapC(u, `
         <polygon points="11,9 53,9 57,13 57,51 53,55 11,55 7,51 7,13" fill="{{paper}}" stroke="{{rim}}" stroke-width="1.4"/>
         <polygon points="11,9 53,9 57,13 57,21 7,21 7,13" fill="url(#c1_${u})"/>

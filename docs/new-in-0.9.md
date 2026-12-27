@@ -118,6 +118,20 @@ picture. `I` or Alt+Enter shows the details, Ctrl+Shift+C copies them.
   signs show only where the caret is. Ctrl+/ shows the source, Ctrl+\ the headings; it saves as HTML, too.
 - Not there yet: printing, colours inside code blocks, sync of its own.
 
+## Window tools
+
+`wintools windows`, **WinRust Window Tools** in the Start menu. It waits in the tray.
+
+- **Always on top:** Win+Ctrl+T for the active window, or pick one in the list. A thin frame marks it (can be switched off).
+- **See-through:** Win+Ctrl+PageDown makes the active window more see-through, Win+Ctrl+PageUp less; or use the slider
+  (30 to 100 %).
+- **Window layouts:** **Save layout** remembers where the open windows are, **Restore** puts them back, also from the tray.
+  Programs that are not open are started only if you tick that box; they start without files or arguments. Windows on other
+  virtual desktops are not included. A shortcut for the last layout can be set in **WinRust Shortcuts**.
+
+Quitting it (tray menu) takes the frames away and puts every window back as it was: not on top, not see-through. Windows that
+run as administrator cannot be changed.
+
 ## Keep awake, hosts and variables, drive health, calculator
 
 All are in Start with the small tools.
