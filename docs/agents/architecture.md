@@ -33,7 +33,7 @@ parts of Windows. Each program is its own exe; none of them links to another. Th
 | `rust-startup` | `rust-startup.exe` | Everything that starts with Windows, on and off; `--watch` tells about new entries. |
 | `rust-color` | `rust-color.exe` | Colour picker with a magnifier. |
 | `rust-shortcuts` | `rust-shortcuts.exe` | Keyboard shortcut settings UI backed by `%APPDATA%\WinRust\shortcuts.txt` (`common/src/shortcuts.rs`). See `docs/agents/shortcuts.md`. |
-| `wintools` | `wintools.exe` | Notepad, calculator, registry editor, event viewer, Paint and other small tools. `plugins/wintools/AGENTS.md`. |
+| `wintools` | `wintools.exe` | Notepad, calculator, registry editor, event viewer, Paint, drive health, hosts editor and other small tools. `plugins/wintools/AGENTS.md`. |
 | `debloat`, `purge` | `debloat.exe`, `purge.exe` | Turn off / remove Windows junk. `purge` has no undo. |
 | (no entry) | `oxid-settings.exe` | Settings dock for the glass style, installed with topbar. |
 

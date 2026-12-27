@@ -82,6 +82,19 @@ picture. `I` or Alt+Enter shows the details, Ctrl+Shift+C copies them.
 - **Selection:** drag to move it, with Ctrl to copy it; Esc puts it down. A pasted picture and new text can be moved the same way.
 - **Sizes** are typed: `800 x 600`, `800 x` (the height follows) or `50%`. Files are saved as PNG, JPEG or BMP.
 
+## Keep awake, hosts and variables, drive health, calculator
+
+All are in Start with the small tools.
+
+- **Keep awake** (`wintools awake [minutes|off]`): the PC does not sleep, for a time, while a program runs or while the
+  network is busy; it lives in the tray.
+- **Environment and hosts** (`wintools env`): variables of the user and the system, PATH as a list, and the hosts file
+  as a table. Nothing is written until **Save**; the state before is kept for **Restore…**. System parts ask for
+  administrator rights.
+- **Drive health** (`wintools health`): what each drive reports about itself, in plain words, and a speed test with a
+  temporary file. It only reads; some drives need the shield button, and USB adapters often tell nothing.
+- **Calculator:** **Ctrl+5** draws graphs of up to four functions of x, **Ctrl+6** counts between dates.
+
 ## Disk tools
 
 - **WinRust Disk:** Del moves a file or folder to the Recycle Bin, `T` shows what types of files fill the disk.
