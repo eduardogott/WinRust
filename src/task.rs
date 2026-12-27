@@ -176,7 +176,7 @@ mod tests {
     fn task_scheduler_accepts_the_hourly_definition() {
         use windows::Win32::System::TaskScheduler::TASK_VALIDATE_ONLY;
         let x = Task { name: "x", exe: Path::new(r"C:\x.exe"), args: "", user: None, highest: true, when: When::Hourly(59) }.xml();
-        let daily = Task { name: "x", exe: Path::new(r"C:\x.exe"), args: "", user: Some("S-1-5-18"), highest: true, when: When::Daily }.xml();
+        let daily = Task { name: "x", exe: Path::new(r"C:\x.exe"), args: "", user: None, highest: true, when: When::Daily }.xml();
         let v = VARIANT::default();
         // on success there is no task object to return, which the binding reports as an error with an S_OK code
         let check = |x: &str| match unsafe { root().unwrap().RegisterTask(&BSTR::from("WinRust-test-validate"), &BSTR::from(x), TASK_VALIDATE_ONLY.0, &v, &v, TASK_LOGON_SERVICE_ACCOUNT, &v) } {

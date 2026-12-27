@@ -41,7 +41,7 @@ fn file(l: Lang) -> &'static str {
     match l {
         Lang::Ru => include_str!("../texts/ru.txt"),
         Lang::Pt => include_str!("../texts/pt.txt"),
-        _ => include_str!("../texts/en.txt"),
+        X
     }
 }
 
