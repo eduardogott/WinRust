@@ -114,7 +114,8 @@ pub(super) fn candidates(query: &Query, alive: &(impl Fn() -> bool + Sync)) -> O
         if drive.is_some_and(|d| rules.iter().any(|r| r.hides_drive(d)) || query.filters.elsewhere(d)) {
             return Some(vec![]);
         }
-        let files: Vec<String> = match drive.and_then(|d| listed(d, folder, &list, &rules)) {
+        // nothing listed may also mean the folder is reached through a junction, which the index files elsewhere: look ourselves
+        let files: Vec<String> = match drive.and_then(|d| listed(d, folder, &list, &rules)).filter(|r| !r.trim().is_empty()) {
             Some(reply) => reply.lines().filter(|p| wanted(p, &rules, query)).map(String::from).collect(),
             None => walk(folder, &exts, &rules, alive)?.into_iter().filter(|p| wanted(p, &rules, query)).collect(),
         };
