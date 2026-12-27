@@ -116,6 +116,8 @@ Start.
   runs as administrator; only what goes through while WinRust Network runs. Optional (off): a note when a program goes online
   for the first time, with **Show** and **Block**; a small background process looks every 5 seconds, so very short connections
   can slip by.
+- **WinRust Uninstaller, Updates:** lists what winget can update and installs the ticked ones one after another. Needs
+  winget ("App Installer"); goes on the network only when you open it and agree.
 - **WinRust Uninstaller:** double-click a program to run its own uninstaller. Then it lists what was left. What surely belongs
   to the program is ticked; look at the rest yourself. Files go to the Recycle Bin, registry keys and tasks are saved first in
   `%LOCALAPPDATA%\WinRust\uninstaller-backup`.

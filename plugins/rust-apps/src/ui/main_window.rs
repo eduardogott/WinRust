@@ -1,5 +1,5 @@
 //! The list of programs: filter box, columns, menu, and the buttons below.
-use super::{Msg, WM_WORK, flow, open_backups, open_folder, programs::*, table, taken};
+use super::{Msg, WM_WORK, flow, open_backups, open_folder, programs::*, table, taken, updates};
 use std::ptr::null;
 use windows_sys::Win32::{Graphics::Gdi::ClientToScreen, System::Threading::CreateMutexW, UI::Controls::*};
 use winrust_common::{install::component_label, programs::sizes, t};
@@ -22,6 +22,7 @@ const TAB: usize = 209;
 const ESC: usize = 210;
 const ENTER: usize = 211;
 const FINISHED: usize = 212;
+const UPDATES: usize = 213;
 
 /// Widths of the columns after the name, which takes the rest.
 const WIDTHS: [i32; 4] = [190, 110, 90, 100];
@@ -74,12 +75,14 @@ fn create(h: HWND) {
     unsafe { ShowWindow(finished, SW_HIDE) };
     let uninstall = ctl(h, "BUTTON", t!("Удалить…", "Uninstall…", ja: "アンインストール…", pt: "Desinstalar…", zh: "卸载…", es: "Desinstalar…", de: "Deinstallieren…", fr: "Désinstaller…", tr: "Kaldır…", tw: "解除安裝…", ko: "제거…", uk: "Видалити…"), WS_TABSTOP, 0, UNINSTALL);
     set_kind(uninstall, KIND_ACCENT);
+    ctl(h, "BUTTON", updates::label(), WS_TABSTOP, 0, UPDATES);
     menu(h, &[
         (t!("Программа", "Program", ja: "プログラム", pt: "Programa", zh: "程序", es: "Programa", de: "Programm", fr: "Programme", tr: "Program", tw: "程式", ko: "프로그램", uk: "Програма"), &[
             (UNINSTALL, t!("Удалить…\tEnter", "Uninstall…\tEnter", ja: "アンインストール…\tEnter", pt: "Desinstalar…\tEnter", zh: "卸载…\tEnter", es: "Desinstalar…\tIntro", de: "Deinstallieren…\tEingabe", fr: "Désinstaller…\tEntrée", tr: "Kaldır…\tEnter", tw: "解除安裝…\tEnter", ko: "제거…\tEnter", uk: "Видалити…\tEnter")),
             (FOLDER, t!("Открыть папку программы", "Open the program's folder", ja: "プログラムのフォルダーを開く", pt: "Abrir a pasta do programa", zh: "打开程序文件夹", es: "Abrir la carpeta del programa", de: "Programmordner öffnen", fr: "Ouvrir le dossier du programme", tr: "Programın klasörünü aç", tw: "開啟程式資料夾", ko: "프로그램 폴더 열기", uk: "Відкрити папку програми")),
             (0, ""),
             (TYPED, t!("Остатки ранее удалённой программы…", "Leftovers of a program removed earlier…", ja: "以前削除したプログラムの残り…", pt: "Restos de um programa já removido…", zh: "以前删除的程序的残留项…", es: "Restos de un programa ya quitado…", de: "Reste eines früher entfernten Programms…", fr: "Restes d’un programme déjà supprimé…", tr: "Daha önce kaldırılan bir programın kalıntıları…", tw: "先前已移除程式的殘留項目…", ko: "이전에 제거한 프로그램의 남은 항목…", uk: "Залишки раніше видаленої програми…")),
+            (UPDATES, updates::label()),
             (BACKUPS, t!("Открыть папку копий", "Open backup folder", ja: "バックアップ フォルダーを開く", pt: "Abrir pasta de backup", zh: "打开备份文件夹", es: "Abrir carpeta de copias", de: "Sicherungsordner öffnen", fr: "Ouvrir les sauvegardes", tr: "Yedek klasörünü aç", tw: "開啟備份資料夾", ko: "백업 폴더 열기", uk: "Відкрити папку копій")),
             (0, ""),
             (EXIT, t!("Выход", "Exit", ja: "終了", pt: "Sair", zh: "退出", es: "Salir", de: "Beenden", fr: "Quitter", tr: "Çıkış", tw: "結束", ko: "끝내기", uk: "Вихід")),
@@ -102,9 +105,10 @@ fn layout(h: HWND) {
     table::width(list, 0, (cx - px(20) - others - px(24)).max(px(220)));
     let y = cy - px(40);
     place(item(h, UNINSTALL), cx - px(150), y, px(140), px(30));
-    place(item(h, FINISHED), cx - px(350), y, px(190), px(30));
+    place(item(h, UPDATES), cx - px(300), y, px(140), px(30));
+    place(item(h, FINISHED), cx - px(500), y, px(190), px(30));
     let waiting = unsafe { IsWindowVisible(item(h, FINISHED)) } != 0;
-    place(item(h, STATUS), px(10), y, cx - px(if waiting { 370 } else { 170 }), px(34));
+    place(item(h, STATUS), px(10), y, cx - px(if waiting { 520 } else { 320 }), px(34));
     unsafe { windows_sys::Win32::Graphics::Gdi::InvalidateRect(h, null(), 1) };
 }
 
@@ -113,6 +117,7 @@ pub fn working(h: HWND, text: &str, waiting: bool) {
     unsafe {
         ShowWindow(item(h, FINISHED), if waiting { SW_SHOW } else { SW_HIDE });
         windows_sys::Win32::UI::Input::KeyboardAndMouse::EnableWindow(item(h, UNINSTALL), text.is_empty() as i32);
+        windows_sys::Win32::UI::Input::KeyboardAndMouse::EnableWindow(item(h, UPDATES), text.is_empty() as i32);
     }
     layout(h);
     if text.is_empty() {
@@ -182,6 +187,10 @@ fn command(h: HWND, id: usize, code: u32) {
             }
         }
         BACKUPS => open_backups(h),
+        UPDATES if !flow::busy() => {
+            updates::open(h);
+            reload(h);
+        }
         REFRESH => reload(h),
         SYSTEM => {
             let on = !SHOW_SYSTEM.get();
@@ -270,7 +279,7 @@ mod tests {
 
     #[test]
     fn command_ids_are_not_the_controls_ids() {
-        let ids = [UNINSTALL, TYPED, FOLDER, BACKUPS, REFRESH, SYSTEM, EXIT, FIND, TAB, ESC, ENTER, FINISHED];
+        let ids = [UNINSTALL, TYPED, FOLDER, BACKUPS, REFRESH, SYSTEM, EXIT, FIND, TAB, ESC, ENTER, FINISHED, UPDATES];
         assert!(ids.iter().all(|&i| ![FILTER, LIST, STATUS, IDOK as usize, IDCANCEL as usize].contains(&i)));
     }
 }

@@ -10,6 +10,7 @@ mod programs;
 pub mod rows;
 mod sheet;
 mod table;
+mod updates;
 
 use crate::{left::{Finding, subject::Subject}, remove, uninst};
 use winrust_gui::gui::*;
@@ -26,6 +27,12 @@ pub enum Msg {
     /// Each finding with whether only an administrator can remove it.
     Found(Box<Subject>, Vec<(Finding, bool)>),
     Removed(Result<remove::Report, String>),
+    /// What winget can update; then, per row of that list, how it goes.
+    Updates(Result<Vec<crate::winget::parse::Update>, String>),
+    UpdateStarted(usize),
+    UpdateSkipped(usize),
+    UpdateDone(usize, Result<(), String>),
+    UpdatesEnd,
 }
 
 pub const WM_WORK: u32 = WM_APP + 1;
