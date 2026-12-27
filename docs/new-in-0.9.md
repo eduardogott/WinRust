@@ -81,6 +81,10 @@ picture. `I` or Alt+Enter shows the details, Ctrl+Shift+C copies them.
   Rust, C and C++, C#, Java, JavaScript, Go, Python, Ruby, PHP, Lua, SQL and CSS. Texts over 2 million characters and lines
   over 20,000 stay plain. Colours are never printed, copied or saved.
 - **Ctrl+G** goes to a line. Lines are counted as the file has them, however the window breaks them.
+- **Find and replace** (Ctrl+F, Ctrl+H) sit in a bar under the menus: match case (Alt+C), whole word (Alt+W) and regular
+  expressions (Alt+R), with `$1` or `${name}` in the replacement. **Replace all** is one step for Ctrl+Z.
+- **Several cursors:** Ctrl+D takes the next place of the same word, Ctrl+Shift+L all of them, Alt+click and Ctrl+Alt+Up / Down
+  add a cursor. Copying and pasting go line by line to each; Esc leaves one.
 - **Files over 50 MB** open at once, whatever their size, for reading: search, go to a line, select and copy (64 MB at a
   time). They are read from the disk as you scroll and cannot be changed there.
 
