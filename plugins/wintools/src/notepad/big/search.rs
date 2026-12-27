@@ -1,6 +1,7 @@
 //! The search in the background, and how far it is.
 use super::find::Needle;
 use regex::Regex;
+use std::io::{Seek, SeekFrom};
 use super::*;
 use std::sync::atomic::AtomicU64;
 
@@ -19,7 +20,8 @@ impl View {
 /// The byte its text begins with, after the mark that names the encoding.
 fn bom(enc: Enc, file: &File) -> u64 {
     let mut head = [0u8; 3];
-    let got = file.try_clone().and_then(|f| f.take(3).read(&mut head)).unwrap_or(0);
+    // the handle is shared with the painting, which always seeks first
+    let got = file.try_clone().and_then(|mut f| f.seek(SeekFrom::Start(0)).and_then(|_| f.take(3).read(&mut head))).unwrap_or(0);
     super::rows::sniff(&head[..got]).filter(|s| s.0 == enc).map_or(0, |s| s.1 as u64)
 }
 
@@ -45,10 +47,11 @@ pub(in super::super) fn find(h: HWND, re: Regex, plain: Option<&str>, back: bool
     // a very long line is not read again from its beginning
     let head = head.filter(|&h| h <= from && from - h < 1 << 20).unwrap_or(from).max(start);
     std::thread::spawn(move || {
-        let base = Cell::new(0);
+        // how much was read before this part, and where this part began
+        let (base, began) = (Cell::new(0), Cell::new(0));
         let mut told = 0;
         let mut go = |p: u64| {
-            at.store(p.wrapping_sub(from).wrapping_add(base.get()), Relaxed);
+            at.store(base.get() + p.saturating_sub(began.get()), Relaxed);
             told += 1;
             if told % 16 == 0 {
                 unsafe { PostMessageW(to as HWND, WM_READ, 0, 0) };
@@ -63,8 +66,9 @@ pub(in super::super) fn find(h: HWND, re: Regex, plain: Option<&str>, back: bool
                 continue;
             }
             if i == 1 {
-                base.set(len); // counted on from the end
+                base.set(if back { from.saturating_sub(start) } else { len.saturating_sub(from) });
             }
+            began.set(if needle.is_some() { begin } else { read });
             found = match &needle {
                 Some(n) => n.search(&mut file, begin, end, &mut go).unwrap_or(None),
                 None => super::lines::search(&mut file, enc, &re, read, (begin, end), back, &mut go).unwrap_or(None),

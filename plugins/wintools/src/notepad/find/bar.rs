@@ -8,17 +8,18 @@ use windows_sys::Win32::Graphics::Gdi::InvalidateRect;
 use windows_sys::Win32::UI::Shell::{DefSubclassProc, SetWindowSubclass};
 use winrust_common::t;
 
-const FIND: usize = 301;
-const CASE: usize = 302;
-const WORD: usize = 303;
-const REGEX: usize = 304;
-const PREV: usize = 305;
-const NEXT: usize = 306;
-const CLOSE: usize = 307;
-const WITH: usize = 308;
-const ONE: usize = 309;
-const ALL: usize = 310;
-const NOTE: usize = 311;
+// far above the ids of the tabs, which count up from 200
+const FIND: usize = 0xE000;
+const CASE: usize = 0xE001;
+const WORD: usize = 0xE002;
+const REGEX: usize = 0xE003;
+const PREV: usize = 0xE004;
+const NEXT: usize = 0xE005;
+const CLOSE: usize = 0xE006;
+const WITH: usize = 0xE007;
+const ONE: usize = 0xE008;
+const ALL: usize = 0xE009;
+const NOTE: usize = 0xE00A;
 /// In the order Tab goes through them.
 const ORDER: [usize; 10] = [FIND, WITH, CASE, WORD, REGEX, PREV, NEXT, ONE, ALL, CLOSE];
 const HIGH: i32 = 36;

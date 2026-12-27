@@ -4,7 +4,7 @@ mod bar;
 pub(super) mod engine;
 mod job;
 
-pub(super) use bar::{arrange, is_open, notify, open, owns_focus, select_all_in_field};
+pub(super) use bar::{arrange, close, is_open, notify, open, owns_focus, select_all_in_field};
 pub(super) use job::{TIMER, WM_SCANNED, count_again, finished, forget};
 
 use super::state::*;

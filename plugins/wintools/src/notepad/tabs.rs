@@ -36,6 +36,7 @@ pub(super) fn new_tab() {
     apply_font(e); // sets the colour too, after the font
     super::view::wrap(e);
     super::look::follow(e);
+    super::multi::follow(e);
     add_tab(Doc { edit: e as isize, tab: 0, path: None, enc: Enc::Utf8, lf: false, disk: None, text_id: 0, base_id: 0, big: false });
 }
 

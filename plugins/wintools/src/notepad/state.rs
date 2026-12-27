@@ -184,7 +184,11 @@ pub(super) fn status_parts() -> Option<[String; 5]> {
     if let Some([place, size]) = super::big::status(e) {
         return Some([place, size, format!("{}%", ZOOM.get()), eol.into(), enc.into()]);
     }
-    Some([tf!("Стр {}, стлб {}", "Ln {}, Col {}", tw: "第 {} 行，第 {} 欄", uk: "Ряд {}, стп {}", es: "Lín {}, Col {}", line + 1, col + 1), tf!("Символов: {n}", "{n} characters", tw: "{n} 個字元", uk: "Символів: {n}", es: "{n} caracteres"), format!("{}%", ZOOM.get()), eol.into(), enc.into()])
+    let mut parts = [tf!("Стр {}, стлб {}", "Ln {}, Col {}", tw: "第 {} 行，第 {} 欄", uk: "Ряд {}, стп {}", es: "Lín {}, Col {}", line + 1, col + 1), tf!("Символов: {n}", "{n} characters", tw: "{n} 個字元", uk: "Символів: {n}", es: "{n} caracteres"), format!("{}%", ZOOM.get()), eol.into(), enc.into()];
+    if let Some(n) = super::multi::count_label(e) {
+        parts[0] = format!("{} · {n}", parts[0]);
+    }
+    Some(parts)
 }
 
 pub(super) fn status_redraw() {

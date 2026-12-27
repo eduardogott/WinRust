@@ -66,7 +66,7 @@ pub(super) fn search<R: Read + Seek>(from: R, enc: Enc, re: &Regex, read: u64, r
         if m.at >= range.1 && line.rows.is_empty() {
             return Ok(found);
         }
-        if mark.at - seen >= 4 << 20 || seen == 0 {
+        if mark.at.saturating_sub(seen) >= 4 << 20 || seen == 0 {
             seen = mark.at.max(1);
             if !go(mark.at) {
                 return Ok(None);

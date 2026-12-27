@@ -7,6 +7,7 @@ mod find;
 mod gutter;
 mod lines;
 mod look;
+mod multi;
 mod one_window;
 mod print;
 mod session;
