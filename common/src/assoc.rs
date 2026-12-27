@@ -29,3 +29,4 @@ pub const PHOTO: Opens = Opens {
     exts: &["jpg", "jpeg", "jfif", "png", "bmp", "gif", "tif", "tiff", "webp", "heic", "avif"],
 };
 pub const PDF: Opens = Opens { prog: "WinRustPdf", app: "WinRust PDF", key: "Pdf", what: "PDF document", about: "PDF reader, editor and scanner", exts: &["pdf"] };
+pub const MARKDOWN: Opens = Opens { prog: "WinRustMarkdown", app: "WinRust Markdown", key: "Markdown", what: "Markdown text", about: "Light Markdown editor", exts: &["md", "markdown"] };

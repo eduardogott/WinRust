@@ -59,6 +59,7 @@ plugins:
           - 'plugins/rust-apps/**'
           - 'plugins/rust-color/**'
           - 'plugins/rust-network/**'
+          - 'plugins/rust-notes/**'
           - 'plugins/rust-pdf/**'
           - 'plugins/rust-startup/**'
           - 'plugins/smooth/**'

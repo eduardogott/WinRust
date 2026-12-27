@@ -197,6 +197,21 @@ pub(crate) const PLUGINS: &[Plugin] = &[
         glyph: "\u{EF3C}",
     },
     Plugin {
+        name: "rust-notes",
+        title: Tr("Заметки и Markdown", "Notes and Markdown", "ノートと Markdown", "Notas e Markdown", "笔记与 Markdown"),
+        group: APPS,
+        desc: Tr("Тетради с разделами и страницами в одном окне: картинки, таблицы, задачи и поиск по всему, сохраняется по мере ввода. Тот же лёгкий редактор открывает файлы Markdown и показывает их оформленными прямо при наборе.", "Notebooks with sections and pages in one window: pictures, tables, tasks and a search over everything, saved as you type. The same light editor opens Markdown files and shows them formatted while you write.", "セクションとページを持つノートブックを 1 つのウィンドウで: 画像、表、タスク、全体検索、入力しながら自動保存。同じ軽量エディターで Markdown ファイルも開け、書きながら整形表示します。", "Cadernos com seções e páginas em uma só janela: imagens, tabelas, tarefas e pesquisa em tudo, salvos enquanto você digita. O mesmo editor leve abre arquivos Markdown e os mostra formatados enquanto você escreve.", "在一个窗口中管理带分区和页面的笔记本：图片、表格、任务和全文搜索，边输入边保存。同一个轻量编辑器也能打开 Markdown 文件，并在书写时直接显示排版效果。"),
+        warn: Tr("Файл в Program Files, два ярлыка в меню Пуск и строка «WinRust Markdown» в «Открыть с помощью». Страницы хранятся в Документах обычными файлами .md; при удалении они остаются.", "A file in Program Files, two Start menu shortcuts and a 'WinRust Markdown' entry in 'Open with'. The pages are plain .md files in Documents; uninstalling leaves them there.", "Program Files 内のファイル、スタート メニューのショートカット 2 つ、「プログラムから開く」の「WinRust Markdown」のみです。ページはドキュメント内の普通の .md ファイルで、アンインストールしても残ります。", "Um arquivo em Program Files, dois atalhos no menu Iniciar e a entrada 'WinRust Markdown' em 'Abrir com'. As páginas são arquivos .md comuns em Documentos; desinstalar as deixa lá.", "Program Files 里的一个文件、两个开始菜单快捷方式，以及「打开方式」中的「WinRust Markdown」。页面是「文档」中的普通 .md 文件，卸载后仍会保留。"),
+        installed: || small_installed("rust-notes"),
+        actions: Some((
+            || small_install("rust-notes"),
+            || small_uninstall("rust-notes"),
+        )),
+        settings: false,
+        bulk: true,
+        glyph: "\u{E70B}",
+    },
+    Plugin {
         name: "rust-pdf",
         title: Tr("PDF и сканер", "PDF and scanner", "PDF とスキャナー", "PDF e scanner", "PDF 与扫描"),
         group: APPS,

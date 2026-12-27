@@ -6,7 +6,7 @@
     "player": "#EC4899", "notify": "#F97316", "reshell": "#3B82F6", "chrome-rs": "#EF4444",
     "debloat": "#22C55E", "oxid-settings": "#F97316", "purge": "#E11D48", "rs-du": "#06B6D4",
     "rs-shell": "#8B5CF6", "rtaskmgr": "#10B981", "rust-search": "#3B82F6",
-    "network": "#0891B2", "apps": "#F43F5E", "startup": "#84CC16", "color": "#D946EF", "paint": "#EAB308", "awake": "#A16207", "env": "#0D9488", "health": "#DC2626", "pdf": "#DC2626"
+    "network": "#0891B2", "apps": "#F43F5E", "startup": "#84CC16", "color": "#D946EF", "paint": "#EAB308", "awake": "#A16207", "env": "#0D9488", "health": "#DC2626", "notes": "#7C3AED", "pdf": "#DC2626"
   };
   function hexToRgb(h) {
     const n = parseInt(h.slice(1), 16);
@@ -293,6 +293,12 @@
         <circle cx="36" cy="19" r="4.2" fill="url(#a2_${u})"/>
         <path d="M55.5 24.5a3 3 0 0 1 2.3 4.9L45.5 45.5l-5-4.2 12.6-15.6a3 3 0 0 1 2.4-1.2Z" fill="{{ink}}"/>
         <path d="M39.5 42.5l4.8 4c.8 5-3.3 9.5-11.3 9 3-2 2.3-4.5 2.7-7.5.3-2.6 1.6-4.7 3.8-5.5Z" fill="url(#a2_${u})"/>`;
+      case "notes": return `
+        <rect x="12" y="8" width="41" height="48" rx="6.5" fill="url(#a1_${u})" stroke="{{rim}}" stroke-width="1.3"/>
+        <path d="M18.5 8H24v48h-5.5a6.5 6.5 0 0 1-6.5-6.5v-35A6.5 6.5 0 0 1 18.5 8Z" fill="url(#a2_${u})"/>
+        <path d="M7.5 20h9M7.5 32h9M7.5 44h9" stroke="{{ink}}" stroke-width="3.4" stroke-linecap="round"/>
+        <path d="M31 21h15" stroke="url(#a2u_${u})" stroke-width="5" stroke-linecap="round"/>
+        <path d="M31 32h14M31 41h10" stroke="{{ink}}" stroke-width="3.4" stroke-linecap="round" opacity="0.55"/>`;
       case "pdf": return `
         <path d="M18 7h19l13 13v32a5 5 0 0 1-5 5H18a5 5 0 0 1-5-5V12a5 5 0 0 1 5-5Z" fill="url(#a1_${u})" stroke="{{rim}}" stroke-width="1.3" stroke-linejoin="round"/>
         <path d="M37 7l13 13H41a4 4 0 0 1-4-4V7Z" fill="url(#a2_${u})"/>
@@ -446,6 +452,12 @@
         <polygon points="33,15 41,15 41,23 33,23" fill="url(#c1_${u})"/>
         <polygon points="54,23 59,27 46,45 40,40" fill="{{ink}}"/>
         <polygon points="39,42 45,47 43,54 31,57 35,48" fill="url(#c1_${u})"/>`);
+      case "notes": return wrapC(u, `
+        <polygon points="14,8 53,8 53,56 14,56 11,53 11,11" fill="{{paper}}" stroke="{{rim}}" stroke-width="1.3"/>
+        <polygon points="14,8 24,8 24,56 14,56 11,53 11,11" fill="url(#c1_${u})"/>
+        <path d="M7 20h10M7 32h10M7 44h10" stroke="{{ink}}" stroke-width="3.4"/>
+        <polygon points="30,18 47,18 47,24 30,24" fill="url(#c1_${u})"/>
+        <path d="M30 32h16M30 41h11" stroke="{{ink}}" stroke-width="3.4" opacity="0.55"/>`);
       case "pdf": return wrapC(u, `
         <polygon points="16,7 37,7 51,21 51,57 13,57 13,10" fill="{{paper}}" stroke="{{rim}}" stroke-width="1.3"/>
         <polygon points="37,7 51,21 37,21" fill="url(#c1_${u})"/>

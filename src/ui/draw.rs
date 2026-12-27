@@ -154,6 +154,7 @@ pub(crate) fn tile_color(name: &str) -> u32 {
         "rust-startup" => rgb(132, 204, 22),
         "rust-color" => rgb(217, 70, 239),
         "rust-pdf" => rgb(220, 38, 38),
+        "rust-notes" => rgb(124, 58, 237),
         "wintools" => rgb(48, 176, 199),
         "debloat" => rgb(100, 210, 255),
         "purge" => rgb(255, 69, 58),

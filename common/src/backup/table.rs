@@ -229,6 +229,8 @@ pub const ROWS: &[Row] = &[
     set("color.history", "color", Roaming, r"WinRust\colors.txt", Lines(500, 200)),
     // `scanner=`, `scanner-name=` and `scan=` belong to a device in this PC's network
     set("pdf.options", "pdf", Roaming, r"WinRust\pdf.txt", Keys(&["fit", "contents", "night", "straight", "skip-empty"])),
+    // where the notebooks are, and the page that was open last, belong to this PC
+    set("notes.options", "notes", Roaming, r"WinRust\notes.txt", Keys(&["side", "zoom", "notebooks", "headings"])),
     // its `monitor=` lines belong to displays of this PC
     set("awake.options", "awake", Roaming, r"WinRust\awake.txt", Keys(&["mode", "time", "rate", "screen", "battery"])),
     set("video.options", "video", Roaming, r"WinRust\wallpaper.txt", Keys(&["volume", "speed", "fit", "pause"])),

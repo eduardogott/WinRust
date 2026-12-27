@@ -138,6 +138,11 @@ pub const RECORDS: &[Record] = &[
             at(Local, super::notepad::DIR, Like("base-", ".tmp"), Dates::File),
         ],
     },
+    // there only while something is unsaved, or after a crash
+    Record {
+        id: "notes-unsaved", group: Group::Tools, program: "rust-notes", switch: false, care: true, text: false,
+        places: &[at(Local, r"WinRust\notes-unsaved", Like("", ".txt"), Dates::File), at(Local, r"WinRust\notes-unsaved", Like("", ".tmp"), Dates::File)],
+    },
     rec(crate::disk::shots::RECORD, Group::Tools, "wiztree", true, &[
         at(Local, r"WinRust\disk", Like("sizes-", ".tsv"), Dates::File),
         at(Local, r"WinRust\disk", Like(".sizes-", ".tmp"), Dates::File), // half-written ones

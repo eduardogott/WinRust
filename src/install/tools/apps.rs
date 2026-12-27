@@ -1,5 +1,5 @@
 use super::*;
-use winrust_common::assoc::{Opens, PDF, PHOTO};
+use winrust_common::assoc::{MARKDOWN, Opens, PDF, PHOTO};
 
 pub(crate) fn st_install() -> Result<(), String> {
     let r = tool_install("rust-settings.exe", &st_dir(), Some("WinRust Settings")).and_then(|_| tool_install("rs-wallpaper.exe", &st_dir(), None));
@@ -43,6 +43,9 @@ pub(crate) fn ks_uninstall() -> Result<(), String> {
     Ok(())
 }
 
+/// rust-notes has a second entry: a blank Markdown file in a window of its own.
+const MD_LNK: &str = "WinRust Markdown";
+
 /// The Start menu name of a small tool.
 fn small_lnk(name: &str) -> &'static str {
     match name {
@@ -50,6 +53,7 @@ fn small_lnk(name: &str) -> &'static str {
         "rust-apps" => "WinRust Uninstaller",
         "rust-startup" => "WinRust Startup",
         "rust-pdf" => "WinRust PDF",
+        "rust-notes" => "WinRust Notes",
         _ => "WinRust Color Picker",
     }
 }
@@ -57,7 +61,14 @@ fn small_lnk(name: &str) -> &'static str {
 pub(crate) fn small_install(name: &str) -> Result<(), String> {
     let (file, dir) = (format!("{name}.exe"), small_dir(name));
     tool_install(&file, &dir, Some(small_lnk(name)))?;
-    if name == "rust-pdf" { opens(&PDF, &dir, &file) } else { Ok(()) }
+    match name {
+        "rust-pdf" => opens(&PDF, &dir, &file),
+        "rust-notes" => {
+            soft(MD_LNK, shortcut(&start_lnk(MD_LNK), &dir.join(&file), "--markdown"));
+            opens(&MARKDOWN, &dir, &file)
+        }
+        _ => Ok(()),
+    }
 }
 
 /// Takes back what the tool itself left in Windows (its firewall blocks, its autostart entry), then the tool.
@@ -75,6 +86,10 @@ pub(crate) fn small_uninstall(name: &str) -> Result<(), String> {
         "rust-startup" => autostart("WinRustStartup"),
         "rust-color" => autostart("WinRustColor"),
         "rust-pdf" => opens_no_more(&PDF),
+        "rust-notes" => {
+            _ = fs::remove_file(start_lnk(MD_LNK));
+            opens_no_more(&MARKDOWN); // the notebooks in Documents are the user's and stay
+        }
         _ => {}
     }
     tool_remove(&format!("{name}.exe"), &small_dir(name), Some(small_lnk(name)));

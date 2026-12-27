@@ -106,7 +106,7 @@ impl World {
 
 /// WinRust's programs lie in Program Files under names of their own, and its list entry names only one of them.
 fn ourselves() -> Other {
-    const OURS: [&str; 20] = ["WinRust", "topbar", "smooth", "rust-explorer", "winrust-files", "rs-search", "rtaskmgr", "rust-settings", "rust-shortcuts", "rust-network", "rust-apps", "rust-startup", "rust-color", "rust-pdf", "photoview",
+    const OURS: [&str; 21] = ["WinRust", "topbar", "smooth", "rust-explorer", "winrust-files", "rs-search", "rtaskmgr", "rust-settings", "rust-shortcuts", "rust-network", "rust-apps", "rust-startup", "rust-color", "rust-pdf", "rust-notes", "photoview",
         "winrust-disk", "wintools", "debloat", "purge", "oxid-settings"];
     let pf = launch::program_files_dir();
     let mut folders: Vec<String> = OURS.iter().map(|d| low(&format!(r"{pf}\{d}"))).collect();

@@ -18,7 +18,7 @@ const APPS = [
   app("app", ""), app("explorer", "plugins/rust-explorer/"), app("settings", "plugins/rust-settings/"),
   app("topbar", "plugins/topbar/"), app("wiztree", "plugins/wiztree/"), app("photoview", "plugins/photoview/"),
   app("rtaskmgr", "plugins/rtaskmgr-win32/"), app("rust-search", "plugins/rust-search/"),
-  app("network", "plugins/rust-network/"), app("apps", "plugins/rust-apps/"), app("startup", "plugins/rust-startup/"), app("color", "plugins/rust-color/"), app("pdf", "plugins/rust-pdf/"),
+  app("network", "plugins/rust-network/"), app("apps", "plugins/rust-apps/"), app("startup", "plugins/rust-startup/"), app("color", "plugins/rust-color/"), app("pdf", "plugins/rust-pdf/"), app("notes", "plugins/rust-notes/"),
   tool("notepad", 1), tool("calc", 2), tool("regedit", 3), tool("events", 4), tool("devices", 5), tool("disks", 6),
   tool("player", 7), tool("notify", 8), tool("paint", 9), tool("awake", 10), tool("env", 11), tool("health", 12),
   app("reshell", "ReShell/", 0), app("debloat", "plugins/debloat/", 0),

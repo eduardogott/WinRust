@@ -3,7 +3,7 @@
 //! and opens Windows Settings on the app's own page, where one click makes it the default.
 
 use super::*;
-use winrust_common::assoc::{PDF, PHOTO, WT_REPLACES, WT_TYPES};
+use winrust_common::assoc::{MARKDOWN, PDF, PHOTO, WT_REPLACES, WT_TYPES};
 
 /// True when `rel` is a file under Program Files, where the installer puts our tools.
 fn installed(rel: &str) -> bool {
@@ -79,6 +79,7 @@ pub(super) fn rows() -> Vec<Row> {
     let wt = installed(r"wintools\wintools.exe"); // WinRust Notepad, WinRust Player and the redirects
     let pv = installed(r"photoview\photoview.exe");
     let pdf = installed(r"rust-pdf\rust-pdf.exe");
+    let notes = installed(r"rust-notes\rust-notes.exe");
     let (mut todo, mut missing, mut good): (Vec<Row>, Vec<Row>, Vec<Row>) = (vec![], vec![], vec![]);
     let item = |label: String, status: String, app: Option<&'static str>, done: bool| match app {
         Some(a) => Row::Item(label, status, Cmd::DefaultApps(a.to_string(), done)),
@@ -93,7 +94,7 @@ pub(super) fn rows() -> Vec<Row> {
             todo.push(item(label, status, app, false));
         }
     };
-    let handlers = WT_TYPES.iter().map(|&(prog, app, _, _, exts)| (prog, app, wt, exts)).chain([(&PHOTO, pv), (&PDF, pdf)].map(|(o, there)| (o.prog, o.app, there, o.exts)));
+    let handlers = WT_TYPES.iter().map(|&(prog, app, _, _, exts)| (prog, app, wt, exts)).chain([(&PHOTO, pv), (&PDF, pdf), (&MARKDOWN, notes)].map(|(o, there)| (o.prog, o.app, there, o.exts)));
     for (prog, app, is_installed, exts) in handlers {
         let ours = exts.iter().filter(|e| is_ours(prog, choice(e).as_deref())).count();
         add(app_label(app), status_text(is_installed, ours, exts.len()), is_installed, ours == exts.len(), Some(app));

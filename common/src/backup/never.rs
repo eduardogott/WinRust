@@ -58,6 +58,7 @@ pub const NEVER: &[Never] = &[
     no(Local, r"WinRust\*.log", Trace),
     no(Local, r"WinRust\disk-start.txt", Trace),
     no(Local, r"WinRust\notepad-session\session.tsv", Trace), // unsaved text of open tabs
+    no(Local, r"WinRust\notes-unsaved\", Trace), // text not saved when the program ended
     no(Local, r"WinRust\notifications.tsv", Trace),
     no(Local, r"WinRust\notifications.quiet", Trace),
     no(Local, r"WinRust\search-history.tsv", Trace),
