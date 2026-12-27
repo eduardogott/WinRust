@@ -113,4 +113,3 @@ fn run(id: &str, w: &Wanted, stop: &dyn Fn() -> bool, dir: &Path, page: &mut dyn
     }
     work.GetResults().map(|_| ())
 }
-

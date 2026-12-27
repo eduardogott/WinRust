@@ -175,4 +175,3 @@ pub fn cursor(h: HWND) -> LRESULT {
     unsafe { SetCursor(LoadCursorW(std::ptr::null_mut(), id)) };
     1
 }
-
