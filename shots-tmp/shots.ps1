@@ -23,6 +23,9 @@ public static class W {
   [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, uint d, UIntPtr e);
   [DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, UIntPtr e);
   [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern bool SystemParametersInfo(uint a, uint b, string c, uint d);
+  [DllImport("user32.dll")] static extern bool RegisterHotKey(IntPtr h, int id, uint m, uint k);
+  [DllImport("user32.dll")] static extern bool UnregisterHotKey(IntPtr h, int id);
+  public static string Taken(uint m){ var s=""; for(uint k=0x30;k<=0x5A;k++){ if(k>0x39&&k<0x41) continue; if(RegisterHotKey(IntPtr.Zero,77,m,k)) UnregisterHotKey(IntPtr.Zero,77); else s+=(char)k; } return s; }
   [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int a, out RECT r, int n);
   public static string List() { var s = new StringBuilder(); EnumWindows((h,l)=>{ if(IsWindowVisible(h)){ RECT r; GetWindowRect(h,out r); uint p; GetWindowThreadProcessId(h,out p); s.AppendLine(h+" pid "+p+" ["+Class(h)+"] "+Title(h)+" "+r.L+","+r.T+" "+(r.R-r.L)+"x"+(r.B-r.T)); } return true; }, IntPtr.Zero); return s.ToString(); }
   public static string Title(IntPtr h){ var b=new StringBuilder(300); GetWindowText(h,b,300); return b.ToString(); }
@@ -139,9 +142,20 @@ if __name__ == "__main__":
 Set-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' AppsUseLightTheme 0 -Force; Set-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' SystemUsesLightTheme 0 -Force
 (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 2
 
+foreach ($m in 8, 9, 10, 11, 12, 13, 14) { "HOTKEYS taken with mods $m (1 alt, 2 ctrl, 4 shift, 8 win): $([W]::Taken($m))" }
+# a tidy desktop: no icons of the runner's programs, no console, no message about the paging file
+Get-ChildItem "$env:PUBLIC\Desktop", "$me\Desktop" -ErrorAction SilentlyContinue | Remove-Item -Force -Recurse -ErrorAction SilentlyContinue
+function Tidy { [W]::List() -split "`n" | ForEach-Object { if ($_ -match '^(\d+) pid \d+ \[(CASCADIA_HOSTING_WINDOW_CLASS|ConsoleWindowClass)\]') { [void][W]::ShowWindow([IntPtr][long]$Matches[1], 0) } elseif ($_ -match '^(\d+) pid \d+ \[#32770\] System Properties') { [void][W]::PostMessage([IntPtr][long]$Matches[1], 0x10, [IntPtr]::Zero, [IntPtr]::Zero) } } }
+Tidy
+
 # ---- helpers ----
 function Say($n) { $f = "$out\$n.png"; if (Test-Path $f) { "$n saved $((Get-Item $f).Length)" } }
 function Screen($n) { $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $r = New-Object W+RECT; $r.R = $b.Width; $r.B = $b.Height; [W]::Grab($r, "$out\$n.png"); Say $n }
+function Put($exe, $arguments, $x, $y, $w, $h) {
+    if ($arguments) { Start-Process $exe -ArgumentList $arguments } else { Start-Process $exe }
+    $name = [IO.Path]::GetFileNameWithoutExtension($exe); Start-Sleep 3; $win = Win $name
+    [void][W]::SetWindowPos($win, [IntPtr]::Zero, $x, $y, $w, $h, 0x40); [void][W]::SetForegroundWindow($win); Start-Sleep 1
+}
 function Win($name) { $s = [Collections.Generic.HashSet[uint32]]::new(); Get-Process $name -ErrorAction SilentlyContinue | ForEach-Object { [void]$s.Add([uint32]$_.Id) }; [W]::Of($s) }
 function Shot($n, $exe, $arguments, $w, $h, $wait = 3, [scriptblock]$do, [switch]$keep) {
     if (!(Test-Path $exe)) { "$n : no $exe"; return }
