@@ -13,6 +13,23 @@ Replace the wasteful parts of Windows one tool at a time. The rule for every one
   interface frameworks and background work, not from the language.
 - Not touched, ever: kernel, drivers, security, sign-in, Windows Update, `svchost`.
 
+## Chosen next
+
+- [ ] PDF program (`rust-pdf`, engine from the author's own `eduardogott/scanflow`): a reader lighter than a browser, an editor (order, join,
+      split, turn, compress, make searchable, mark and write on pages) and a scanner window (network scanners, and those Windows knows).
+- [ ] Notebook in the way of a light OneNote: notebooks, sections, pages, search. Not notes on the desktop.
+- [ ] Markdown editor that shows the text as it will look while it is written, apart from Notepad.
+- [ ] Drive health. Keep awake. Editor for the hosts file and the environment variables.
+- [ ] File manager: checksums, secure delete.
+- [ ] Notepad: search with regular expressions, several cursors.
+- [ ] Screenshots: capture while scrolling, QR codes read by themselves.
+- [ ] Calculator: graphs, dates. Network monitor: data per month, notice about new programs. Task manager: the last hour.
+      Uninstaller: update all programs.
+
+## Later
+
+- [ ] Sign-in codes (authenticator): take over or connect the author's own `eduardogott/pwman`.
+
 ## First: try what is there
 
 - [ ] Use every tool by hand on a real Windows PC. So far only automatic tests have run there.
