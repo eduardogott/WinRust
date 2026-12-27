@@ -1,11 +1,11 @@
 //! Where every control goes. Sizes follow the texts, so a long language and a large scale fit too.
-use super::{BLOCKED, BLOCKS, CHANGE, CLEAR, CONNS, FILTER, INTERNET, LISTS, NOTIFY, PAGE_BLOCKS, PAGE_CONNS, PAGE_USAGE, PROGRAMS, STATUS, USAGE, WARNING, ctl_h, lists, menu, page_name, usage};
+use super::{BLOCKED, BLOCKS, CHANGE, CLEAR, CONNS, FILTER, INTERNET, LISTS, NOTIFY, SPEED, PAGE_BLOCKS, PAGE_CONNS, PAGE_USAGE, PROGRAMS, STATUS, USAGE, WARNING, ctl_h, lists, menu, page_name, usage};
 use windows_sys::Win32::Graphics::Gdi::{DT_NOPREFIX, DT_SINGLELINE, DT_WORDBREAK, GetDC, ReleaseDC, SelectObject};
 use winrust_common::dwrite;
 use winrust_gui::gui::*;
 
 /// Size of `s` in the interface font; wrapped when `width` is not 0.
-fn measure(h: HWND, s: &str, width: i32) -> (i32, i32) {
+pub fn measure(h: HWND, s: &str, width: i32) -> (i32, i32) {
     unsafe {
         let dc = GetDC(h);
         let old = SelectObject(dc, winrust_gui::theme::ui_font());
@@ -17,20 +17,21 @@ fn measure(h: HWND, s: &str, width: i32) -> (i32, i32) {
 }
 
 /// Widths of the buttons: the longest text each can get, so nothing moves when it changes.
-fn widths(h: HWND) -> [i32; 5] {
+fn widths(h: HWND) -> [i32; 6] {
     let wide = |s: &str| measure(h, s, 0).0 + px(26);
-    [wide(&text(ctl_h(PAGE_CONNS))), wide(&page_name(88)), wide(&text(ctl_h(PAGE_USAGE))), wide(&text(ctl_h(INTERNET))), wide(menu::block()).max(wide(menu::unblock())).max(wide(usage::clear_label()))]
+    [wide(&text(ctl_h(PAGE_CONNS))), wide(&page_name(88)), wide(&text(ctl_h(PAGE_USAGE))), wide(&text(ctl_h(INTERNET))), wide(menu::block()).max(wide(menu::unblock())).max(wide(usage::clear_label())), wide(&text(ctl_h(SPEED)))]
 }
 
 pub fn layout(h: HWND) {
     let (cx, cy) = client(h);
     let (gap, bar) = (px(6), px(28));
-    let [conns, blocks, used, internet, change] = widths(h);
+    let [conns, blocks, used, internet, change, speed] = widths(h);
     let (page, counted) = (BLOCKED.get(), usage::OPEN.get());
     place(ctl_h(PAGE_CONNS), gap, gap, conns, bar);
     place(ctl_h(PAGE_BLOCKS), gap * 2 + conns, gap, blocks, bar);
     place(ctl_h(PAGE_USAGE), gap * 3 + conns + blocks, gap, used, bar);
-    let left = gap * 5 + conns + blocks + used;
+    place(ctl_h(SPEED), gap * 4 + conns + blocks + used, gap, speed, bar);
+    let left = gap * 6 + conns + blocks + used + speed;
     let right = cx - gap - change;
     let end = if page || counted { right } else { right - gap - internet };
     place(ctl_h(FILTER), left, gap + px(2), end - gap - left, bar - px(4));

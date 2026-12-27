@@ -31,6 +31,8 @@ pub struct Drive {
     pub bytes: Option<u64>,
     pub spinning: Option<bool>,
     pub temperature: Option<i32>,
+    /// What the drive itself calls too hot.
+    pub limit: Option<i32>,
     pub health: Health,
 }
 
@@ -134,9 +136,11 @@ fn read(number: u32) -> Option<Drive> {
     let mut geometry = [0u8; 256];
     let bytes = ioctl(&h, IOCTL_DISK_GET_DRIVE_GEOMETRY_EX, &[], &mut geometry).ok().filter(|&n| n >= 32).map(|_| u64::from_le_bytes(std::array::from_fn(|i| geometry[24 + i])));
     let spinning = property(&h, StorageDeviceSeekPenaltyProperty, &[], 16).ok().and_then(|b| b.get(8).map(|&p| p != 0));
-    let temperature = property(&h, StorageDeviceTemperatureProperty, &[], 512).ok().and_then(|b| smart::temperature(&b));
+    let heat = property(&h, StorageDeviceTemperatureProperty, &[], 512).ok();
+    let temperature = heat.as_deref().and_then(smart::temperature);
+    let limit = heat.as_deref().and_then(smart::temperature_limit);
     let health = health(number, about.bus);
-    Some(Drive { number, about, bytes, spinning, temperature, health })
+    Some(Drive { number, about, bytes, spinning, temperature, limit, health })
 }
 
 /// The physical drives. May take seconds for one that sleeps: not for the window's thread.

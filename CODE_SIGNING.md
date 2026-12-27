@@ -23,6 +23,7 @@ WinRust has no telemetry, analytics or accounts. It connects to the network only
 | You open the scan window of WinRust PDF | your local network only | to find scanners (mDNS) and to scan; "Search the whole network" asks every address of your network |
 | You press "Updates..." in the uninstaller and agree | the sources configured in winget | to list and install updates of your apps |
 | You turn on the weekly `winget upgrade` | the sources configured in winget | to update your apps |
+| You press "Start" in the speed test of WinRust Network | Cloudflare (`speed.cloudflare.com`), HTTPS, no cookies or identifiers | to measure ping, download and upload speed (at most 1 GB each way) |
 
 As with any web request, the servers above see your IP address. Their own privacy policies apply, for example [GitHub's](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
 
@@ -47,6 +48,7 @@ WinRust programs write down some of what you do, to put frequent things first, r
 | Files opened from archives | rust-explorer | `%TEMP%\WinRust-zip` |
 | Automatic copies of the desktop's icon layout, with the names of the icons | rust-explorer | `%LOCALAPPDATA%\WinRust\IconLayouts` (not the layouts you saved) |
 | System load and the busiest program once a minute, for 7 days | rtaskmgr | `%APPDATA%\rtaskmgr\history.csv` |
+| Error counts and wear of each drive as last read, with a hash instead of the serial number, only while the drive warning is installed | wintools | `%LOCALAPPDATA%\WinRust\drive-health.tsv` |
 | The last 1000 notifications of WinRust programs | wintools | `%LOCALAPPDATA%\WinRust\notifications.tsv` |
 | The last 30 colours picked or copied | rust-color | `%APPDATA%\WinRust\colors.txt` |
 | Notepad's open tabs, with text that was never saved | wintools | `%LOCALAPPDATA%\WinRust\notepad-session` |
@@ -57,6 +59,7 @@ WinRust programs write down some of what you do, to put frequent things first, r
 | What was in the startup list, to tell when something new is added | rust-startup | `%LOCALAPPDATA%\WinRust\startup-seen.txt` |
 | Paths of programs and how much data each moved per day, for 13 months (counted only while WinRust Network runs) | rust-network | `%LOCALAPPDATA%\WinRust\network-usage.tsv` |
 | Paths of programs that have been online, only if "tell me when a program goes online for the first time" is on | rust-network | `%LOCALAPPDATA%\WinRust\network-seen.txt` |
+| The last 50 speed test results: time, numbers and the network card's name, never an address | rust-network | `%LOCALAPPDATA%\WinRust\network-speed.tsv` |
 | Copies of startup entries that were deleted, to put them back | rust-startup | `%LOCALAPPDATA%\WinRust\startup-backup` |
 | What mods save (encrypted for mods that may read the clipboard or searches) and their logs. Removing a mod deletes both | rs-launcher | `%APPDATA%\WinRust\mods\data`, `%APPDATA%\WinRust\mods\logs` |
 | Crash reports | all programs | `%LOCALAPPDATA%\WinRust\*-crash.log`, `%APPDATA%\rtaskmgr\crash.log` |

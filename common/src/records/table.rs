@@ -124,6 +124,8 @@ pub const RECORDS: &[Record] = &[
         at(Local, r"WinRust\IconLayouts", Like("unreadable-", ".bin"), Dates::File),
     ]),
     rec("tasks", Group::Tools, "rtaskmgr", true, &[at(Roaming, "rtaskmgr", One("history.csv"), Dates::Local)]),
+    // the last reading of each drive, to tell when one gets worse
+    copies("drive-health", Group::Tools, "wintools", &[at(Local, "WinRust", One("drive-health.tsv"), Dates::File)]),
     rec("notifications", Group::Tools, "wintools", true, &[at(Local, "WinRust", One("notifications.tsv"), Dates::Local)]),
     rec("colors", Group::Tools, "rust-color", true, &[at(Roaming, "WinRust", One("colors.txt"), Dates::First)]),
     Record {
@@ -157,6 +159,7 @@ pub const RECORDS: &[Record] = &[
     copies("startup-seen", Group::Tools, "rust-startup", &[at(Local, "WinRust", One("startup-seen.txt"), Dates::File)]),
     rec("network-usage", Group::Tools, "rust-network", true, &[at(Local, "WinRust", One("network-usage.tsv"), Dates::Local)]),
     rec("network-seen", Group::Tools, "rust-network", true, &[at(Local, "WinRust", One("network-seen.txt"), Dates::File)]),
+    rec("network-speed", Group::Tools, "rust-network", true, &[at(Local, "WinRust", One("network-speed.tsv"), Dates::First)]),
     copies("startup-backups", Group::Tools, "rust-startup", &[at(Local, r"WinRust\startup-backup", Any, Dates::File)]),
     Record {
         id: "mods-data", group: Group::Mods, program: "rs-launcher", switch: false, care: true, text: false,

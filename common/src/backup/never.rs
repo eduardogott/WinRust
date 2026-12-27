@@ -44,6 +44,7 @@ pub const NEVER: &[Never] = &[
     no(Local, r"WinRust\IconLayouts\", ThisPc),
     no(Roaming, r"WinRust\env-backups\", ThisPc), // this PC's variables and hosts file
     no(Local, r"WinRust\gamma-base.bin", ThisPc),
+    no(Local, r"WinRust\drive-health.tsv", ThisPc),
     no(Local, r"WinRust\vulkan-crash.txt", ThisPc),
     no(Local, r"reshell\", ThisPc),
     no(User, r"Software\WinRust\NightLight\Kelvin", ThisPc), // on right now
@@ -81,6 +82,7 @@ pub const NEVER: &[Never] = &[
     no(Local, r"WinRust\startup-backup*", Installed),
     no(Local, r"WinRust\network-usage*", Trace),
     no(Local, r"WinRust\network-seen*", Trace),
+    no(Local, r"WinRust\network-speed*", Trace),
     no(Local, r"WinRust\uninstaller-backup*", Installed),
     no(Local, r"WinRust\disk-snapshots*", Installed),
     no(Shared, "update-state.txt", Installed),

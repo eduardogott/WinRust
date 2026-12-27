@@ -3,6 +3,7 @@
 mod data;
 mod firewall;
 mod single;
+mod speedtest;
 mod ui;
 mod watch;
 

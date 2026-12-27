@@ -58,7 +58,16 @@ pub(super) fn yesterday() -> String {
     stamp(&st)[..10].to_string()
 }
 
+/// As the thing to open: Drive health (it takes an argument, which a file or link cannot carry).
+pub const HEALTH: &str = "winrust:health";
+
 pub(super) fn open_target(h: HWND, target: &str) {
+    if target == HEALTH {
+        if let Ok(exe) = std::env::current_exe() {
+            let _ = std::process::Command::new(exe).arg("health").spawn();
+        }
+        return;
+    }
     unsafe { ShellExecuteW(h, w("open").as_ptr(), w(target).as_ptr(), null(), null(), SW_SHOW) };
 }
 

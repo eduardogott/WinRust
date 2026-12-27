@@ -93,3 +93,15 @@ fn temperatures() {
     assert_eq!(temperature(&b), None);
     assert_eq!(temperature(&b[..20]), None);
 }
+
+#[test]
+fn the_drives_own_temperature_limit() {
+    let mut b = [0u8; 40];
+    assert_eq!(temperature_limit(&b), None);
+    b[8] = 85; // critical
+    assert_eq!(temperature_limit(&b), Some(85));
+    b[10] = 75; // warning
+    assert_eq!(temperature_limit(&b), Some(75));
+    (b[8], b[9], b[10], b[11]) = (0, 0x80, 0xff, 0x7f);
+    assert_eq!((temperature_limit(&b), temperature_limit(&b[..5])), (None, None));
+}

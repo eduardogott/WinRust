@@ -5,6 +5,8 @@ mod centre;
 mod history;
 mod toast;
 
+pub use history::HEALTH;
+
 use centre::centre_proc;
 use crate::gui::*;
 use history::{history, line, newest_lines, now, split_open};

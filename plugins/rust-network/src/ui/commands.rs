@@ -1,5 +1,5 @@
 //! What a key, a button or a menu command means for what is chosen, and where the keyboard goes.
-use super::{BLOCKED, BLOCKS, CHANGE, CLEAR, CONNS, CTL, FILTER, INTERNET, K_ENTER, K_ESC, K_TAB, LISTS, NOTIFY, PAGE_BLOCKS, PAGE_CONNS, PAGE_USAGE, PROGRAMS, REPLACE, STATE, USAGE, actions, ctl_h, lists::{self, Event}, menu, show, usage};
+use super::{BLOCKED, BLOCKS, CHANGE, CLEAR, CONNS, CTL, FILTER, INTERNET, K_ENTER, K_ESC, K_TAB, LISTS, NOTIFY, PAGE_BLOCKS, PAGE_CONNS, PAGE_USAGE, PROGRAMS, REPLACE, SPEED, STATE, USAGE, actions, ctl_h, lists::{self, Event}, menu, show, usage};
 use crate::data::{self, Order};
 use winrust_common::t;
 use winrust_gui::gui::*;
@@ -68,6 +68,7 @@ pub fn command(h: HWND, id: usize) {
         }
         menu::LOOK_UP => actions::look_up(),
         menu::ELEVATE => elevate(h, REPLACE),
+        menu::SPEED => crate::speedtest::open(h),
         menu::FIND => {
             focus(FILTER);
             send(ctl_h(FILTER), EM_SETSEL, 0, -1);
@@ -81,7 +82,7 @@ pub fn command(h: HWND, id: usize) {
         K_ENTER => match focused() {
             FILTER => focus(main_list()),
             PROGRAMS => focus(CONNS),
-            id @ (PAGE_CONNS | PAGE_BLOCKS | PAGE_USAGE | INTERNET | CHANGE | CLEAR | NOTIFY) => drop(send(ctl_h(id), BM_CLICK, 0, 0)),
+            id @ (PAGE_CONNS | PAGE_BLOCKS | PAGE_USAGE | SPEED | INTERNET | CHANGE | CLEAR | NOTIFY) => drop(send(ctl_h(id), BM_CLICK, 0, 0)),
             _ => {}
         },
         K_ESC if focused() == FILTER => set_text(ctl_h(FILTER), ""),
