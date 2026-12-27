@@ -61,7 +61,7 @@ fn hard_links_read_only_files_and_protected_folders_are_left() {
     assert!(why.contains(&&Why::ReadOnly), "{why:?}");
     assert!(why.iter().any(|w| matches!(w, Why::HardLinks(2))), "{why:?}");
     assert_eq!(p.count(Kind::File), 0);
-    let guard = Guard { inside: vec![d.to_string_lossy().into_owned()], whole: vec![] };
+    let guard = Guard::of(vec![d.to_string_lossy().into_owned()], vec![]);
     let p = plan(&[d.join("keep.txt")], &guard, MAX_ITEMS);
     assert_eq!((p.items.len(), &p.left[0].1), (0, &Why::System));
     assert!(plan(&[d.join("chosen")], &open_guard(), 1).too_many);

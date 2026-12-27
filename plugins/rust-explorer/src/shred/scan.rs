@@ -25,7 +25,16 @@ impl Guard {
     pub(crate) fn system() -> Guard {
         let known = |id| winrust_common::folders::known(id).map(|p| p.to_string_lossy().into_owned());
         let inside: Vec<String> = [&FOLDERID_Windows, &FOLDERID_ProgramFiles, &FOLDERID_ProgramFilesX86, &FOLDERID_ProgramFilesX64, &FOLDERID_ProgramData].into_iter().filter_map(known).collect();
-        Guard { inside, whole: known(&FOLDERID_Profile).into_iter().collect() }
+        Guard::of(inside, known(&FOLDERID_Profile).into_iter().collect())
+    }
+
+    /// Files are compared under the name Windows gives them. A folder known by a short name (`RUNNER~1`) or moved with a link has another one: both count.
+    fn of(mut inside: Vec<String>, mut whole: Vec<String>) -> Guard {
+        for list in [&mut inside, &mut whole] {
+            let real: Vec<String> = list.iter().filter_map(|p| Some(fs::canonicalize(p).ok()?.to_string_lossy().into_owned())).collect();
+            list.extend(real);
+        }
+        Guard { inside, whole }
     }
 }
 
