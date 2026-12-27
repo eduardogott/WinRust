@@ -61,3 +61,5 @@ Standard, scientific, programmer, converter and history are there already.
       says that the place may still be there).
 - [ ] Explorer: tags on desktop icons; a colour chosen by the user for a tag (now it follows from the tag's name).
 - [ ] Try on a Windows 10 PC with Explorer replaced: Pinyin's suggestions ([known issues](docs/known-issues.md)).
+- [ ] Paint: type text right on the picture (now a small window asks for it); keep the photo's details and colour profile when
+      saving; remember tool, size and colours; turn or mirror only the selection.

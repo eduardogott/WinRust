@@ -19,11 +19,11 @@ jobs:
         env:
           WINRUST_SHOTS: ''
         run: |
-          Remove-Item Env:WINRUST_SHOTS
           $exe = (Get-ChildItem target\debug\deps\wintools-*.exe | Sort-Object LastWriteTime | Select-Object -Last 1).FullName
           $bad = 0
           1..25 | ForEach-Object { & $exe window_tests --test-threads=4 *> run.txt; if ($LASTEXITCODE) { $bad++; "test RUN $_ exit $LASTEXITCODE"; Get-Content run.txt | Select-Object -Last 12 } }
           "test PARALLEL bad runs: $bad of 25"
+          exit 0
       - if: always()
         shell: pwsh
         run: |
