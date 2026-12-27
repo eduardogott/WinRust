@@ -1,5 +1,6 @@
 //! Several files one after another in one: all are brought to the size, speed and sound of the first.
-use crate::args::{LOCAL, Plan, start_of, strings, tail};
+use crate::args::{LOCAL, Plan, start_of, strings};
+use crate::extras::tail;
 use crate::audio::{self, Track};
 use crate::caps::Caps;
 use crate::filters::{self, Burn, Picture};

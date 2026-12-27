@@ -3,6 +3,7 @@
 pub mod args;
 mod audio;
 pub mod caps;
+mod extras;
 mod filters;
 mod image;
 mod join;
@@ -13,3 +14,4 @@ pub mod probe;
 pub mod progress;
 pub mod time;
 mod video;
+pub mod shown;

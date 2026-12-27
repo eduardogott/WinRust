@@ -2700,6 +2700,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "rust-convert"
+version = "0.1.0"
+dependencies = [
+ "convert-core",
+ "embed-resource",
+ "windows-sys 0.61.2",
+ "winrust-common",
+ "winrust-gui",
+]
+
+[[package]]
 name = "rust-explorer"
 version = "0.1.0"
 dependencies = [

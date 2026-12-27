@@ -95,7 +95,7 @@ members = [
     "plugins/rust-startup",
     "plugins/rust-color",
     "plugins/rust-manual",
-    "plugins/rust-notes", "plugins/rust-notes/core", "plugins/rust-convert/core",
+    "plugins/rust-notes", "plugins/rust-notes/core", "plugins/rust-convert", "plugins/rust-convert/core",
     "plugins/oxid-settings",
     "tools/winrust-sign",
 ]
