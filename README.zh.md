@@ -159,6 +159,8 @@ Windows 搜索与 WinRust 搜索并存并保持开启；可在组件设置中关
 | **rust-apps** | 应用卸载工具（开始菜单里的「WinRust Uninstaller」）：运行程序自带的卸载程序，然后列出它残留的内容 | 除了一个文件和一个快捷方式，什么都不改。残留内容只有在你确认后才清除：文件移到回收站，注册表项和计划任务会先保存 |
 | **rust-startup** | 启动项管理器（开始菜单里的「WinRust Startup」）：所有随 Windows 启动的项目，可启用、停用或删除；有程序把自己加进去时可以通知你 | 除了一个文件和一个快捷方式，什么都不改。只改你改动的项目；打开通知时会添加它自己的启动项 |
 | **rust-color** | 取色器（开始菜单里的「WinRust Color Picker」）：放大镜、HEX / RGB / HSL 等格式、最近 30 个颜色 | 除了一个文件和一个快捷方式，什么都不改 |
+| **rust-pdf** | PDF 阅读、编辑与扫描（开始菜单里的「WinRust PDF」）：搜索、标注、涂黑、页面排序与合并、密码、打印；可从网络或已连接的扫描仪扫描，并可选文字识别 | 除了一个文件、一个快捷方式和「打开方式」中的一项，什么都不改 |
+| **rust-notes** | 带分区、页面和搜索的笔记本（开始菜单里的「WinRust Notes」），以及边写边显示排版的 Markdown 编辑器（「WinRust Markdown」） | 除了一个文件、两个快捷方式和「打开方式」中的一项，什么都不改；页面是「文档」中的 `.md` 文件，卸载后仍会保留 |
 | **debloat** | 关闭：遥测（包括其计划任务）、诊断、Copilot、Recall、开始菜单广告、后台 Edge | 服务、计划任务和注册表策略；旧值会被保存，卸载时还原。**仅命令行：** `install debloat --yes` |
 | **purge** | 像 Tiny11 那样移除捆绑的垃圾：Clipchamp、新闻、天气、Xbox 覆盖层、Teams、Cortana、小组件、Skype 等等，外加遥测任务 | **不可逆，无法撤销。** 应用会对所有用户和镜像一并移除；应用商店、设置、开始菜单和运行库保留。先运行 `purge.exe`：它只列出清单。**仅命令行：** `install purge --yes`（OneDrive 和 Edge：`purge.exe --apply --onedrive --edge`） |
 
@@ -290,7 +292,7 @@ flowchart LR
     wintools["wintools"]
     settings["rust-settings"]
     shortcuts["rust-shortcuts"]
-    small["rust-network, rust-apps,\nrust-startup, rust-color"]
+    small["rust-network, rust-apps,\nrust-startup, rust-color,\nrust-pdf, rust-notes"]
   end
 
   installer --> topbar

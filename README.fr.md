@@ -159,6 +159,8 @@ Si l’installateur indique qu’un fichier a été supprimé, c’est l’antiv
 | **rust-apps** | Désinstallateur d’applications (« WinRust Uninstaller » dans Démarrer) : lance le désinstallateur propre au programme, puis liste ce qu’il a laissé | Aucun changement hormis le fichier et un raccourci. Les restes ne partent qu’après votre confirmation : les fichiers vont à la Corbeille, les clés de Registre et les tâches sont d’abord sauvegardées. |
 | **rust-startup** | Gestionnaire du démarrage (« WinRust Startup » dans Démarrer) : tout ce qui démarre avec Windows, à activer, désactiver ou supprimer ; peut vous prévenir quand un programme s’y ajoute | Aucun changement hormis le fichier et un raccourci. Seulement les entrées que vous modifiez ; sa propre entrée de démarrage quand vous activez les avertissements. |
 | **rust-color** | Sélecteur de couleurs (« WinRust Color Picker » dans Démarrer) : loupe, HEX / RGB / HSL et d’autres formats, les 30 dernières couleurs | Aucun changement hormis le fichier et un raccourci. |
+| **rust-pdf** | Lecteur, éditeur et scanner PDF (« WinRust PDF » dans Démarrer) : recherche, annotations, caviardage, tri et fusion de pages, mots de passe, impression ; numérise depuis les scanners du réseau ou connectés, avec reconnaissance de texte si vous le souhaitez | Aucun changement hormis le fichier, un raccourci et une entrée dans « Ouvrir avec ». |
+| **rust-notes** | Carnets avec sections, pages et recherche (« WinRust Notes » dans Démarrer), et un éditeur Markdown qui affiche le texte mis en forme pendant la saisie (« WinRust Markdown ») | Aucun changement hormis le fichier, deux raccourcis et une entrée dans « Ouvrir avec » ; les pages sont des fichiers `.md` dans Documents et y restent après la désinstallation. |
 | **debloat** | Désactive télémétrie (y compris ses tâches planifiées), diagnostics, Copilot, Recall, publicités de Démarrer et exécution d’Edge en arrière-plan. | Services, tâches planifiées et stratégies du Registre ; valeurs précédentes sauvegardées et restaurées à la désinstallation. **Ligne de commande uniquement :** `install debloat --yes`. |
 | **purge** | Supprime les applications préinstallées comme Tiny11 : Clipchamp, News, Weather, superpositions Xbox, Teams, Cortana, Widgets, Skype et autres, ainsi que les tâches de télémétrie. | **IRRÉVERSIBLE, sans annulation.** Applications retirées pour tous les utilisateurs et de l’image ; Store, Paramètres, Démarrer et runtimes conservés. Lancez d’abord `purge.exe` : il ne fait qu’afficher la liste. **Ligne de commande uniquement :** `install purge --yes` (OneDrive et Edge : `purge.exe --apply --onedrive --edge`). |
 
@@ -307,7 +309,7 @@ flowchart LR
     wintools["wintools"]
     settings["rust-settings"]
     shortcuts["rust-shortcuts"]
-    small["rust-network, rust-apps,\nrust-startup, rust-color"]
+    small["rust-network, rust-apps,\nrust-startup, rust-color,\nrust-pdf, rust-notes"]
   end
 
   installer --> topbar

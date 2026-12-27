@@ -32,6 +32,10 @@ what password managers copy, and removing the mod deletes its data.
 
 - **Delay:** press `D` in the overlay and pick 3, 5 or 10 seconds, for menus that close when you press a key.
 - **Label** and **Steps** in the toolbar of a selection: type text on the picture, or number the clicks 1, 2, 3...
+- **QR codes** on the screen are found as soon as the overlay is open; nothing has to be saved. The card shows what is in the code:
+  `Q` copies it (of a Wi-Fi code the password), `O` opens a web address, Tab goes to the next code. Nothing opens by itself.
+- **Scrolling capture:** select the part that scrolls and press `S`. It stops at the end of the page by itself; **Edit** opens the
+  whole picture in the editor.
 - **GIF:** the button on the notice after a recording, or bar settings, **Screenshots**, for any MP4.
 
 ## File manager
@@ -88,6 +92,27 @@ picture. `I` or Alt+Enter shows the details, Ctrl+Shift+C copies them.
   mouse button uses the second colour, Shift keeps lines straight and sides equal, Alt picks a colour from the picture.
 - **Selection:** drag to move it, with Ctrl to copy it; Esc puts it down. A pasted picture and new text can be moved the same way.
 - **Sizes** are typed: `800 x 600`, `800 x` (the height follows) or `50%`. Files are saved as PNG, JPEG or BMP.
+
+## PDF and scanner
+
+`plugin-launcher install rust-pdf`, then **WinRust PDF** in Start or **Open with** on a PDF.
+
+- **Reading:** search, contents, night mode; only the pages you look at are kept in memory.
+- **Changing:** sort, turn, join, split and remove pages, mark, write and draw on them, passwords. **Black-out** really removes
+  what is under it: such a page is saved as a picture.
+- **Scanning:** finds network scanners (eSCL, AirScan) and those Windows knows, makes pages straight and leaves out empty ones, and
+  can make the text searchable with the text recognition of Windows.
+
+## Notes and Markdown
+
+`plugin-launcher install rust-notes`.
+
+- **WinRust Notes:** notebooks, sections and pages on the left, one page beside them. Pages save themselves and take their name from
+  the first line. Paste pictures, drag pages to other sections, Ctrl+Shift+F searches all of them. Pages are plain `.md` files in
+  `Documents\WinRust Notes`; another folder, such as a synchronized one, can be chosen in the menu.
+- **WinRust Markdown:** one file in a window. Headings, lists, tasks, tables, links and pictures look finished while you write; the
+  signs show only where the caret is. Ctrl+/ shows the source, Ctrl+\ the headings; it saves as HTML, too.
+- Not there yet: printing, colours inside code blocks, sync of its own.
 
 ## Keep awake, hosts and variables, drive health, calculator
 

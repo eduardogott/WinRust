@@ -159,6 +159,8 @@ UAC에서 **다른 관리자 계정**의 암호를 입력하더라도 시작 프
 | **rust-apps** | 앱 제거 도구(시작 메뉴의 "WinRust Uninstaller")입니다. 프로그램 자체의 제거 프로그램을 실행한 뒤 남은 항목을 나열합니다. | 프로그램 파일과 바로 가기 외에는 변경하지 않습니다. 남은 항목은 확인한 뒤에만 삭제합니다. 파일은 휴지통으로 보내고, 레지스트리 키와 작업은 먼저 저장합니다. |
 | **rust-startup** | 시작 프로그램 관리자(시작 메뉴의 "WinRust Startup")입니다. Windows와 함께 시작하는 모든 항목을 켜거나 끄거나 삭제하며, 프로그램이 자신을 추가하면 알려 줄 수 있습니다. | 프로그램 파일과 바로 가기 외에는 변경하지 않습니다. 직접 바꾼 항목만 변경하며, 알림을 켜면 자체 시작 항목을 추가합니다. |
 | **rust-color** | 색 선택 도구(시작 메뉴의 "WinRust Color Picker")입니다. 돋보기, HEX / RGB / HSL 등의 형식, 최근 색 30개를 지원합니다. | 프로그램 파일과 바로 가기 외에는 변경하지 않습니다. |
+| **rust-pdf** | PDF 뷰어, 편집기, 스캐너(시작 메뉴의 "WinRust PDF")입니다. 검색, 표시, 가리기, 페이지 정렬과 합치기, 암호, 인쇄를 지원하고, 네트워크나 연결된 스캐너에서 스캔하며 원하면 텍스트를 인식합니다. | 프로그램 파일, 바로 가기, "연결 프로그램" 항목 외에는 변경하지 않습니다. |
+| **rust-notes** | 섹션, 페이지, 검색이 있는 노트북(시작 메뉴의 "WinRust Notes")과 쓰는 동안 서식을 보여 주는 Markdown 편집기("WinRust Markdown")입니다. | 프로그램 파일, 바로 가기 두 개, "연결 프로그램" 항목 외에는 변경하지 않습니다. 페이지는 문서 폴더의 `.md` 파일이며 제거해도 남습니다. |
 | **debloat** | 원격 분석(예약된 작업 포함), 진단, Copilot, Recall, 시작 메뉴 광고, Edge 백그라운드 실행을 끕니다. | 서비스, 예약된 작업 및 레지스트리 정책을 변경하며 이전 값을 저장하고 제거 시 복원합니다. **명령줄 전용:** `install debloat --yes` |
 | **purge** | Tiny11처럼 Clipchamp, News, Weather, Xbox 오버레이, Teams, Cortana, Widgets, Skype 등 기본 제공 앱과 원격 분석 작업을 제거합니다. | **되돌릴 수 없습니다.** 모든 사용자와 Windows 이미지에서 앱을 제거하지만 Store, 설정, 시작 메뉴, 런타임은 유지합니다. 먼저 `purge.exe`를 실행하면 제거할 항목만 표시합니다. **명령줄 전용:** `install purge --yes` (OneDrive 및 Edge: `purge.exe --apply --onedrive --edge`) |
 
@@ -307,7 +309,7 @@ flowchart LR
     wintools["wintools"]
     settings["rust-settings"]
     shortcuts["rust-shortcuts"]
-    small["rust-network, rust-apps,\nrust-startup, rust-color"]
+    small["rust-network, rust-apps,\nrust-startup, rust-color,\nrust-pdf, rust-notes"]
   end
 
   installer --> topbar

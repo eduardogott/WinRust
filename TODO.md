@@ -15,16 +15,11 @@ Replace the wasteful parts of Windows one tool at a time. The rule for every one
 
 ## Chosen next
 
-- [ ] PDF program (`rust-pdf`, engine from the author's own `eduardogott/scanflow`): a reader lighter than a browser, an editor (order, join,
-      split, turn, compress, make searchable, mark and write on pages) and a scanner window (network scanners, and those Windows knows).
-- [ ] Notebook in the way of a light OneNote: notebooks, sections, pages, search. Not notes on the desktop.
-- [ ] Markdown editor that shows the text as it will look while it is written, apart from Notepad.
-- [ ] Drive health. Keep awake. Editor for the hosts file and the environment variables.
-- [ ] File manager: checksums, secure delete.
-- [ ] Notepad: search with regular expressions, several cursors.
-- [ ] Screenshots: capture while scrolling, QR codes read by themselves.
-- [ ] Calculator: graphs, dates. Network monitor: data per month, notice about new programs. Task manager: the last hour.
-      Uninstaller: update all programs.
+All that was here is built (see [what is new](docs/new-in-0.9.md)); what it still lacks:
+
+- [ ] PDF: filling in forms; a try with real scanners.
+- [ ] Notes and Markdown: printing and PDF, colours inside code blocks, names and values for screen readers.
+- [ ] Drive health: a note when a drive gets worse (now one has to look).
 
 ## Later
 
@@ -68,9 +63,9 @@ plugins, projects, autocomplete.
 
 ## Calculator
 
-Standard, scientific, programmer, converter and history are there already.
+Standard, scientific, programmer, converter, history, graphs and dates are there already.
 
-- [ ] Compare it with the Windows one: graphing, date calculation, currency.
+- [ ] Compare it with the Windows one: currency.
 
 ## Gaps in what exists
 

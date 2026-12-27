@@ -284,6 +284,18 @@ Başlat menüsündeki **WinRust Color Picker** renk seçicidir: büyüteç, HEX 
 
 Program dosyası ve kısayol eklenir.
 
+### rust-pdf
+
+Başlat menüsündeki **WinRust PDF** bir PDF okuyucu, düzenleyici ve tarayıcıdır: arama, işaretleme, karartma, sayfaları sıralama ve birleştirme, parolalar, yazdırma; ağdaki ve bağlı tarayıcılardan tarar, istersen metni tanır.
+
+Program dosyası, kısayol ve “Birlikte aç” listesinde bir girdi eklenir.
+
+### rust-notes
+
+Başlat menüsündeki **WinRust Notes** bölümleri, sayfaları ve araması olan defterlerdir; **WinRust Markdown** ise metni yazarken biçimlendirilmiş gösteren bir düzenleyicidir.
+
+Program dosyası, iki kısayol ve “Birlikte aç” listesinde bir girdi eklenir. Sayfalar Belgeler’deki `.md` dosyalarıdır ve kaldırdıktan sonra da kalır.
+
 ### debloat
 
 Telemetriyi ve ilgili zamanlanmış görevleri, tanılamayı, Copilot’u, Recall’u, Başlat reklamlarını ve Edge’in arka planda çalışmasını kapatır. Hizmetler, zamanlanmış görevler ve kayıt defteri ilkeleri değişir. Önceki değerler kaydedilir ve kaldırma sırasında geri yüklenir. Yalnızca komut satırından `install debloat --yes` ile kullanılabilir.
@@ -442,7 +454,7 @@ flowchart LR
     wintools["wintools"]
     settings["rust-settings"]
     shortcuts["rust-shortcuts"]
-    small["rust-network, rust-apps,\nrust-startup, rust-color"]
+    small["rust-network, rust-apps,\nrust-startup, rust-color,\nrust-pdf, rust-notes"]
   end
 
   installer --> topbar

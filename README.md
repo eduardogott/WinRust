@@ -162,6 +162,8 @@ On uninstall, `rust-explorer` restores the service startup values and the svchos
 | **rust-apps** | App uninstaller ("WinRust Uninstaller" in Start): runs a program's own uninstaller, then lists what it left behind | Nothing, apart from the file and a shortcut. Leftovers go only after you confirm: files to the Recycle Bin, registry keys and tasks are saved first |
 | **rust-startup** | Startup manager ("WinRust Startup" in Start): everything that starts with Windows, on, off or deleted; can tell you when a program adds itself | Nothing, apart from the file and a shortcut. Only the entries you change; a startup entry of its own when you switch on the notices |
 | **rust-color** | Colour picker ("WinRust Color Picker" in Start): magnifier, HEX / RGB / HSL and other formats, the last 30 colours | Nothing, apart from the file and a shortcut |
+| **rust-pdf** | PDF reader, editor and scanner ("WinRust PDF" in Start): search, marks, black-out, sorting and joining pages, passwords, printing; scans from network and connected scanners, text recognition if you want it | Nothing, apart from the file, a shortcut and an entry in "Open with" |
+| **rust-notes** | Notebooks with sections, pages and search ("WinRust Notes" in Start), and a Markdown editor that shows the text formatted while you write ("WinRust Markdown") | Nothing, apart from the file, two shortcuts and an entry in "Open with"; the pages are `.md` files in Documents and stay when it is removed |
 | **debloat** | Off: telemetry (its scheduled tasks too), diagnostics, Copilot, Recall, Start ads, Edge in the background | Services, scheduled tasks and registry policies; old values are saved and restored on uninstall. **Command line only:** `install debloat --yes` |
 | **purge** | Removes the bundled junk like Tiny11 does: Clipchamp, News, Weather, Xbox overlays, Teams, Cortana, Widgets, Skype and more, plus telemetry tasks | **IRREVERSIBLE, no undo.** Apps are removed for all users and from the image; the Store, Settings, Start and runtimes stay. Run `purge.exe` first: it only lists. **Command line only:** `install purge --yes` (OneDrive and Edge: `purge.exe --apply --onedrive --edge`) |
 
@@ -310,7 +312,7 @@ flowchart LR
     wintools["wintools"]
     settings["rust-settings"]
     shortcuts["rust-shortcuts"]
-    small["rust-network, rust-apps,\nrust-startup, rust-color"]
+    small["rust-network, rust-apps,\nrust-startup, rust-color,\nrust-pdf, rust-notes"]
   end
 
   installer --> topbar

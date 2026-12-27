@@ -159,6 +159,8 @@ UAC が**別の管理者**のパスワードを求めた場合でも、ユーザ
 | **rust-apps** | アプリのアンインストーラー (スタートの「WinRust Uninstaller」): プログラム自身のアンインストーラーを実行した後、残ったものを一覧表示します | ファイルとショートカット以外は何も変更しません。残ったものは確認後にのみ削除します。ファイルはごみ箱へ移動し、レジストリ キーとタスクは先に保存します |
 | **rust-startup** | スタートアップ マネージャー (スタートの「WinRust Startup」): Windows と一緒に起動するすべての項目を、有効化、無効化、削除できます。プログラムが自分を追加したときに通知することもできます | ファイルとショートカット以外は何も変更しません。変更するのはあなたが変えた項目だけです。通知を有効にすると、自身のスタートアップ項目を追加します |
 | **rust-color** | カラー ピッカー (スタートの「WinRust Color Picker」): 拡大鏡、HEX / RGB / HSL などの形式、直近 30 色 | ファイルとショートカット以外は何も変更しません |
+| **rust-pdf** | PDF のリーダー、エディター、スキャナー (スタートの「WinRust PDF」): 検索、注釈、墨消し、ページの並べ替えと結合、パスワード、印刷。ネットワークや接続済みのスキャナーから取り込み、必要なら文字認識も行います | ファイル、ショートカット、「プログラムから開く」の項目以外は何も変更しません |
+| **rust-notes** | セクション、ページ、検索を備えたノートブック (スタートの「WinRust Notes」) と、書きながら整形表示する Markdown エディター (「WinRust Markdown」) | ファイル、ショートカット 2 つ、「プログラムから開く」の項目以外は何も変更しません。ページはドキュメント内の `.md` ファイルで、削除後も残ります |
 | **debloat** | オフにするもの: テレメトリ (タスク スケジューラのタスクを含む)、診断、Copilot、Recall、スタートの広告、バックグラウンドの Edge | サービス、スケジュールされたタスク、レジストリ ポリシー。元の値は保存され、アンインストール時に復元されます。**コマンド ラインのみ:** `install debloat --yes` |
 | **purge** | Tiny11 のように、プリインストールの不要なアプリを削除します: Clipchamp、ニュース、天気、Xbox オーバーレイ、Teams、Cortana、ウィジェット、Skype など、およびテレメトリ タスク | **元に戻せません。** アプリはすべてのユーザーから、およびイメージから削除されます。Store、設定、スタート、ランタイムは残ります。まず `purge.exe` を実行してください。一覧を表示するだけです。**コマンド ラインのみ:** `install purge --yes` (OneDrive と Edge: `purge.exe --apply --onedrive --edge`) |
 
@@ -303,7 +305,7 @@ flowchart LR
     wintools["wintools"]
     settings["rust-settings"]
     shortcuts["rust-shortcuts"]
-    small["rust-network, rust-apps,\nrust-startup, rust-color"]
+    small["rust-network, rust-apps,\nrust-startup, rust-color,\nrust-pdf, rust-notes"]
   end
 
   installer --> topbar
