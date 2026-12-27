@@ -97,16 +97,104 @@ fn a_file_too_large_to_edit_is_shown_from_the_disk() {
     big::go_to(e, 99_999);
     pump(|| true);
     assert!(big::status(e).unwrap()[0].contains("100000"), "{:?}", big::status(e));
-    assert!(big::find_next(e, "иголка"));
+    big::find(e, regex::RegexBuilder::new("иголка").case_insensitive(true).build().unwrap(), Some("иголка"), false);
     pump(|| big::status(e).unwrap()[0].contains("150000"));
     assert_eq!(big::selected_for_test(e), "Иголка");
     shot(h, "notepad-big-found.bmp");
     // from here on round the end to the same place
     big::go_to(e, 5);
-    assert!(big::find_next(e, "NUMBER 3 "));
+    big::find(e, regex::Regex::new("(?i)NUMBER 3 ").unwrap(), None, false);
     pump(|| big::status(e).unwrap()[0].contains(" 3,"));
     big::select_all(e);
     assert_eq!(big::selected_for_test(e), text);
+    unsafe { DestroyWindow(h) };
+    DOCS.with_borrow_mut(Vec::clear);
+}
+
+fn item(h: HWND, id: i32) -> HWND {
+    unsafe { GetDlgItem(h, id) }
+}
+
+/// Presses a button of the find bar.
+fn press(h: HWND, id: i32) {
+    send(h, WM_COMMAND, id as usize, item(h, id) as isize);
+}
+
+fn selection() -> (u32, u32) {
+    super::find::selection(edit())
+}
+
+fn now() -> String {
+    crate::gui::text(edit()).replace("\r\n", "\n").replace('\r', "\n")
+}
+
+#[test]
+fn the_find_bar_finds_and_replaces_with_regular_expressions() {
+    let _one = alone();
+    let h = start(View { wrap: true, numbers: true, colours: true });
+    let (find, with, note) = (301, 308, 311);
+    let text = "🙂 one=1\ntwo=2\n\nthree=3 (";
+    tabs::open(file("find.txt", text.replace('\n', "\r\n").as_bytes()));
+    pump(|| true);
+    let e = edit();
+    caret(e, 0);
+    send(h, WM_COMMAND, 13, 0); // Ctrl+H
+    press(h, 304); // .*
+    set_text(item(h, find), r"(\w+)=(\d)$");
+    super::find::count_again(true);
+    assert!(crate::gui::text(item(h, note)).ends_with('2'), "{}", crate::gui::text(item(h, note)));
+    press(h, 306);
+    assert_eq!(selection(), (3, 8), "UTF-16 units: the smiling face takes two");
+    assert!(crate::gui::text(item(h, note)).starts_with("1 / 2"));
+    set_text(item(h, with), r"$2:${1}\t$0");
+    shot(h, "notepad-find.bmp");
+    press(h, 309); // Replace
+    pump(|| true);
+    assert_eq!(now(), "🙂 1:one\tone=1\ntwo=2\n\nthree=3 (");
+    send(edit(), EM_UNDO, 0, 0);
+    pump(|| true);
+    assert_eq!(now(), text);
+    set_text(item(h, find), r"(\w)=(\d)");
+    press(h, 310); // Replace all
+    pump(|| true);
+    assert_eq!(now(), "🙂 on1:e\te=1\ntw2:o\to=2\n\nthre3:e\te=3 (");
+    assert!(modified(e));
+    send(edit(), EM_UNDO, 0, 0);
+    pump(|| true);
+    assert_eq!(now(), text, "one step takes back all of them");
+    // empty matches go on, round the end
+    set_text(item(h, find), "^");
+    caret(e, 0);
+    let mut seen = vec![];
+    for _ in 0..5 {
+        press(h, 306);
+        seen.push(selection().0);
+    }
+    assert_eq!(seen, [9, 15, 16, 0, 9]);
+    press(h, 305);
+    assert_eq!(selection(), (0, 0));
+    // a half typed pattern is only said
+    set_text(item(h, find), "(");
+    super::find::count_again(true);
+    assert!(crate::gui::text(item(h, note)).contains("unclosed group"), "{}", crate::gui::text(item(h, note)));
+    shot(h, "notepad-find-bad.bmp");
+    press(h, 304);
+    super::find::count_again(true);
+    assert!(crate::gui::text(item(h, note)).ends_with('1'));
+    // a long text is searched by a thread
+    set_text(e, &format!("abc def {}\r\n", "-".repeat(1000)).repeat(600));
+    pump(|| true);
+    set_text(item(h, find), "def");
+    caret(e, 0);
+    press(h, 306);
+    pump(|| selection() == (4, 7));
+    set_text(item(h, with), "x");
+    press(h, 310);
+    pump(|| crate::gui::text(item(h, note)).ends_with("600"));
+    assert!(now().starts_with("abc x -") && !now().contains("def"));
+    press(h, 307); // close
+    assert!(!super::find::is_open());
+    shot(h, "notepad-find-closed.bmp");
     unsafe { DestroyWindow(h) };
     DOCS.with_borrow_mut(Vec::clear);
 }

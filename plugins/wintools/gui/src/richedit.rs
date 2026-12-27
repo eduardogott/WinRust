@@ -7,6 +7,7 @@ pub const EM_EXGETSEL: u32 = WM_USER + 52;
 pub const EM_EXLIMITTEXT: u32 = WM_USER + 53;
 pub const EM_EXLINEFROMCHAR: u32 = WM_USER + 54;
 pub const EM_EXSETSEL: u32 = WM_USER + 55;
+pub const EM_GETSELTEXT: u32 = WM_USER + 62;
 pub const EM_FORMATRANGE: u32 = WM_USER + 57;
 pub const EM_SETBKGNDCOLOR: u32 = WM_USER + 67;
 pub const EM_SETCHARFORMAT: u32 = WM_USER + 68;

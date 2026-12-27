@@ -3,6 +3,7 @@
 mod draw;
 mod find;
 mod input;
+mod lines;
 mod rows;
 mod search;
 mod text;
@@ -11,7 +12,7 @@ use super::codec::Enc;
 use super::state::{main_h, status_redraw};
 use crate::gui::*;
 use rows::{Index, Row};
-pub(super) use search::find_next;
+pub(super) use search::find;
 use search::Search;
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
@@ -252,7 +253,7 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRE
                 }
                 None => {
                     status_redraw();
-                    info(main_h(), super::actions::not_found());
+                    super::find::say(super::find::not_found());
                 }
             }
             status_redraw();

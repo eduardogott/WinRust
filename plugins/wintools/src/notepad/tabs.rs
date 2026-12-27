@@ -20,6 +20,7 @@ pub(super) fn switch(i: usize) {
     titles();
     layout();
     super::look::soon(edit());
+    super::find::forget();
     unsafe { SetFocus(edit()) };
     schedule_save();
 }
