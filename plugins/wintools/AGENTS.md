@@ -18,7 +18,7 @@ registry. Do not run those paths to try a change; test pure logic only. Every re
 | `notepad/look.rs`, `gutter.rs`, `lines.rs`, `syntax/`, `tom.rs` | colours and line numbers: `syntax/langs.rs` is the table of formats, `look.rs` colours only what is seen, through the Text Object Model with Undo suspended (`EM_SETCHARFORMAT` for a part is refused in plain-text mode, "temporary" colours do nothing) |
 | `notepad/big/` | files over 50 MB: read from the disk as they are looked at (`rows.rs` index, `find.rs` search in bytes). `Doc::big` tabs have no text control: `save` must never write from them |
 | `notepad/window_tests.rs` | the real window; `WINRUST_SHOTS=<folder>` keeps pictures of it |
-| `calc/` | standard, scientific, programmer, converter (`mod.rs`, `eval.rs`, `num.rs`: whole numbers kept exact, `ui.rs`) |
+| `calc/` | standard, scientific, programmer, converter (`mod.rs`, `eval.rs`, `num.rs`: whole numbers kept exact, `units.rs`, `ui.rs`), graph (`graph.rs` pure with tests: x in the same parser, gaps at poles; `graph_view.rs` its canvas) and dates (`dates.rs` pure, `date_view.rs`) |
 | `regedit/`, `regsearch.rs`, `regperm.rs` | registry editor (`mod.rs`, `ops.rs`, `value.rs`, `multi.rs`), search, permissions |
 | `events.rs` | event log viewer |
 | `devices.rs`, `devices/menu.rs`, `disks/` | Device Manager and its right-click menu, Disk Management (`disks/mod.rs`, `disks/ops.rs`, the picture in `disks/map.rs`) |
