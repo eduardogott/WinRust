@@ -157,6 +157,7 @@ pub const RECORDS: &[Record] = &[
     copies("startup-seen", Group::Tools, "rust-startup", &[at(Local, "WinRust", One("startup-seen.txt"), Dates::File)]),
     rec("network-usage", Group::Tools, "rust-network", true, &[at(Local, "WinRust", One("network-usage.tsv"), Dates::Local)]),
     rec("network-seen", Group::Tools, "rust-network", true, &[at(Local, "WinRust", One("network-seen.txt"), Dates::File)]),
+    rec("network-speed", Group::Tools, "rust-network", true, &[at(Local, "WinRust", One("network-speed.tsv"), Dates::First)]),
     copies("startup-backups", Group::Tools, "rust-startup", &[at(Local, r"WinRust\startup-backup", Any, Dates::File)]),
     Record {
         id: "mods-data", group: Group::Mods, program: "rs-launcher", switch: false, care: true, text: false,

@@ -81,6 +81,7 @@ pub const NEVER: &[Never] = &[
     no(Local, r"WinRust\startup-backup*", Installed),
     no(Local, r"WinRust\network-usage*", Trace),
     no(Local, r"WinRust\network-seen*", Trace),
+    no(Local, r"WinRust\network-speed*", Trace),
     no(Local, r"WinRust\uninstaller-backup*", Installed),
     no(Local, r"WinRust\disk-snapshots*", Installed),
     no(Shared, "update-state.txt", Installed),

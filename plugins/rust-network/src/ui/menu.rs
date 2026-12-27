@@ -16,6 +16,7 @@ pub const FOLDER: usize = 27;
 pub const LOOK_UP: usize = 28;
 pub const FIND: usize = 29;
 pub const ELEVATE: usize = 30;
+pub const SPEED: usize = 31;
 
 pub fn block() -> &'static str {
     t!("Заблокировать…", "Block…", pt: "Bloquear…", es: "Bloquear…", de: "Blockieren…", fr: "Bloquer…", tw: "封鎖…", uk: "Заблокувати…")
@@ -29,6 +30,7 @@ pub fn make(h: HWND) {
     let mut items = vec![
         (REFRESH, t!("Обновить\tF5", "Refresh\tF5", pt: "Atualizar\tF5", es: "Actualizar\tF5", de: "Aktualisieren\tF5", fr: "Actualiser\tF5", tw: "重新整理\tF5", uk: "Оновити\tF5")),
         (FIND, t!("Найти\tCtrl+F", "Find\tCtrl+F", pt: "Localizar\tCtrl+F", es: "Buscar\tCtrl+F", de: "Suchen\tStrg+F", fr: "Rechercher\tCtrl+F", tw: "尋找\tCtrl+F", uk: "Знайти\tCtrl+F")),
+        (SPEED, t!("Проверка скорости…\tCtrl+T", "Speed test…\tCtrl+T", pt: "Teste de velocidade…\tCtrl+T", es: "Prueba de velocidad…\tCtrl+T", de: "Geschwindigkeitstest…\tStrg+T", fr: "Test de débit…\tCtrl+T", tw: "網路速度測試…\tCtrl+T", uk: "Перевірка швидкості…\tCtrl+T")),
         (0, ""),
         (BLOCK, block()),
         (UNBLOCK, unblock()),

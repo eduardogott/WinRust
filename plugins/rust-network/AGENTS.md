@@ -13,6 +13,7 @@ Test with `scripts\check.ps1 -p rust-network`; look at it with `scripts\shot-win
 | `data/addr.rs`, `data/model.rs` | internet or local, port names; grouping, filter, sorting. Pure, with tests |
 | `firewall/rules.rs` | rule names, which paths may be blocked, the command line of the elevated copy. Pure, with tests |
 | `firewall/mod.rs`, `firewall/ask.rs` | the firewall's COM API and what the elevated copy does; starting that copy (UAC) and explaining its exit code |
+| `speedtest/` | the speed test window (`window.rs`, `graph.rs`, `words.rs`); the run (`engine.rs`: ping, download, upload, caps, cancel), its requests (`http.rs`, WinHTTP), pure maths, `network-speed.tsv` (`history.rs`), adapter and metered (`net.rs`). The only network use of the tool, and only after "Start". Tests use a server on this PC |
 | `ui/` | window (`mod.rs`, `layout.rs`), the choice by key (`state.rs`), cells and columns (`cells.rs`), virtual lists (`lists.rs`), the "Data use" page (`usage.rs`), `commands.rs`, `actions.rs`, `menu.rs` |
 
 ## Rules

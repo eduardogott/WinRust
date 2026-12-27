@@ -36,6 +36,7 @@ const PAGE_USAGE: usize = 11;
 const USAGE: usize = 12;
 const CLEAR: usize = 13;
 const NOTIFY: usize = 14;
+const SPEED: usize = 15; // opens the speed test
 const LISTS: [usize; 4] = [PROGRAMS, CONNS, BLOCKS, USAGE];
 /// Static control styles (winuser.h).
 const SS_NOPREFIX: u32 = 0x80;
@@ -47,7 +48,7 @@ const K_ESC: usize = 42;
 
 thread_local! {
     static STATE: RefCell<State> = RefCell::new(State::new());
-    static CTL: Cell<[isize; NOTIFY + 1]> = const { Cell::new([0; NOTIFY + 1]) };
+    static CTL: Cell<[isize; SPEED + 1]> = const { Cell::new([0; SPEED + 1]) };
     /// The page with the blocked programs is open.
     static BLOCKED: Cell<bool> = const { Cell::new(false) };
     static NOTE: RefCell<String> = const { RefCell::new(String::new()) };
@@ -145,10 +146,11 @@ fn open_page(h: HWND, page: usize) {
 
 fn create(h: HWND) {
     let button = |label: &str, style: i32, id: usize| ctl(h, "BUTTON", label, WS_TABSTOP | style as u32, 0, id);
-    let mut c = [0isize; NOTIFY + 1];
+    let mut c = [0isize; SPEED + 1];
     c[PAGE_CONNS] = button(t!("Соединения", "Connections", pt: "Conexões", es: "Conexiones", de: "Verbindungen", fr: "Connexions", tw: "連線", uk: "З’єднання"), BS_PUSHBUTTON, PAGE_CONNS) as isize;
     c[PAGE_BLOCKS] = button(&page_name(0), BS_PUSHBUTTON, PAGE_BLOCKS) as isize;
     c[PAGE_USAGE] = button(t!("Трафик", "Data use", ja: "データ使用量", pt: "Uso de dados", zh: "流量使用", es: "Uso de datos", de: "Datenverbrauch", fr: "Données utilisées", tw: "資料用量", uk: "Трафік"), BS_PUSHBUTTON, PAGE_USAGE) as isize;
+    c[SPEED] = button(&crate::speedtest::label(), BS_PUSHBUTTON, SPEED) as isize;
     c[FILTER] = ctl(h, "EDIT", "", WS_TABSTOP | ES_AUTOHSCROLL as u32, WS_EX_CLIENTEDGE, FILTER) as isize;
     c[INTERNET] = button(t!("Только интернет", "Only internet", pt: "Só internet", es: "Solo internet", de: "Nur Internet", fr: "Internet seulement", tw: "僅網際網路", uk: "Лише інтернет"), BS_AUTOCHECKBOX | BS_PUSHLIKE, INTERNET) as isize;
     c[CHANGE] = button(menu::block(), BS_PUSHBUTTON, CHANGE) as isize;
@@ -232,6 +234,7 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRE
             (FILTER, EN_CHANGE) => show(h),
             (page @ (PAGE_CONNS | PAGE_BLOCKS | PAGE_USAGE), BN_CLICKED) => open_page(h, page),
             (CLEAR, BN_CLICKED) => usage::clear(h),
+            (SPEED, BN_CLICKED) => crate::speedtest::open(h),
             (NOTIFY, BN_CLICKED) => usage::toggle_notify(h, ctl_h(NOTIFY)),
             (INTERNET, BN_CLICKED) => {
                 mark(INTERNET, send(ctl_h(INTERNET), BM_GETCHECK, 0, 0) == BST_CHECKED as isize);
@@ -256,10 +259,12 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRE
     0
 }
 
+pub use layout::measure;
+
 pub fn run(wanted: Option<&str>) {
     let h = window(single::CLASS, winrust_common::install::component_label("rust-network"), 1040, 680, proc, MAIN, 0);
     if let Some(path) = wanted {
         usage::want(h, path.to_string());
     }
-    winrust_gui::gui::run(h, &[(false, VK_F5, menu::REFRESH), (true, b'F' as u16, menu::FIND), (false, VK_TAB, K_TAB), (false, VK_RETURN, K_ENTER), (false, VK_ESCAPE, K_ESC)]);
+    winrust_gui::gui::run(h, &[(false, VK_F5, menu::REFRESH), (true, b'F' as u16, menu::FIND), (true, b'T' as u16, menu::SPEED), (false, VK_TAB, K_TAB), (false, VK_RETURN, K_ENTER), (false, VK_ESCAPE, K_ESC)]);
 }
