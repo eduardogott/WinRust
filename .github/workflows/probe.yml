@@ -21,15 +21,6 @@ jobs:
         run: |
           $exe = (Get-ChildItem target\debug\deps\wintools-*.exe | Sort-Object LastWriteTime | Select-Object -Last 1).FullName
           $bad = 0
-          1..25 | ForEach-Object { & $exe window_tests --test-threads=4 *> run.txt; if ($LASTEXITCODE) { $bad++; "test RUN $_ exit $LASTEXITCODE"; Get-Content run.txt | Select-Object -Last 12 } }
-          "test PARALLEL bad runs: $bad of 25"
+          1..40 | ForEach-Object { & $exe window_tests --test-threads=4 *> run.txt; if ($LASTEXITCODE) { $bad++; "test RUN $_ exit $LASTEXITCODE"; Get-Content run.txt | Select-Object -Last 12 } }
+          "test PARALLEL bad runs: $bad of 40"
           exit 0
-      - if: always()
-        shell: pwsh
-        run: |
-          Add-Type -AssemblyName System.Drawing
-          Get-ChildItem shots -Filter *.bmp | ForEach-Object {
-            $b = [Drawing.Bitmap]::new($_.FullName); $m = [IO.MemoryStream]::new(); $b.Save($m, [Drawing.Imaging.ImageFormat]::Png)
-            $t = [Convert]::ToBase64String($m.ToArray())
-            for ($i = 0; $i -lt $t.Length; $i += 4000) { "SHOT $($_.BaseName) " + $t.Substring($i, [Math]::Min(4000, $t.Length - $i)) }
-          }
