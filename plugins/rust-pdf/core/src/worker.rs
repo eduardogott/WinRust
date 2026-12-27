@@ -29,7 +29,7 @@ pub enum Done {
 pub struct Order { pub file: Arc<File>, pub job: Job }
 
 #[derive(Default)]
-struct Shared { orders: VecDeque<Order>, end: bool }
+struct Shared { orders: VecDeque<Order>, now: Option<(u64, Job)>, end: bool }
 
 pub struct Worker { shared: Arc<(Mutex<Shared>, Condvar)> }
 
@@ -59,10 +59,12 @@ impl Worker {
         Worker { shared }
     }
 
-    /// Replaces everything that has not begun yet.
+    /// Replaces everything that has not begun yet. What is being worked on is not begun anew.
     pub fn want(&self, orders: Vec<Order>) {
         let (m, c) = &*self.shared;
-        m.lock().unwrap_or_else(|e| e.into_inner()).orders = orders.into();
+        let mut s = m.lock().unwrap_or_else(|e| e.into_inner());
+        s.orders = orders.into_iter().filter(|o| s.now.as_ref().is_none_or(|(id, j)| *id != o.file.id || *j != o.job)).collect();
+        drop(s);
         c.notify_one();
     }
 
@@ -89,12 +91,17 @@ fn take(shared: &(Mutex<Shared>, Condvar), only: Option<u64>) -> Option<Order> {
     let (m, c) = shared;
     let mut s = m.lock().unwrap_or_else(|e| e.into_inner());
     loop {
+        s.now = None;
         if s.end {
             return None;
         }
         match (s.orders.front().map(|o| o.file.id), only) {
             (Some(id), Some(only)) if id != only => return None,
-            (Some(_), _) => return s.orders.pop_front(),
+            (Some(_), _) => {
+                let o = s.orders.pop_front();
+                s.now = o.as_ref().map(|o| (o.file.id, o.job.clone()));
+                return o;
+            }
             (None, Some(_)) => {
                 // scrolling asks again soon: the cache is worth a short wait
                 let (now, late) = c.wait_timeout(s, std::time::Duration::from_secs(3)).unwrap_or_else(|e| e.into_inner());
