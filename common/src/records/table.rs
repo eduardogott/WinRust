@@ -103,7 +103,7 @@ pub const RECORDS: &[Record] = &[
     copies("screenshots", Group::Bar, "topbar", &[at(Temp, "", Digits("Screenshot ", ".png"), Dates::File)]),
     rec("search", Group::Search, "rs-launcher", true, &[at(Local, "WinRust", One("search-history.tsv"), Dates::First)]),
     rec("run", Group::Search, "rs-launcher", true, &[at(Local, "WinRust", One("run-history.txt"), Dates::Whole)]),
-    rec("content", Group::Search, "rs-launcher, rs", false, &[at(Local, "rs-search", One("content.bin"), Dates::Whole)]),
+    rec("content", Group::Search, "rs-launcher, rs, rust-explorer", false, &[at(Local, "rs-search", One("content.bin"), Dates::Whole)]),
     copies("purge-backups", Group::Search, "rs-launcher", &[at(Local, r"rs-search\registry-backups", Like("", ".reg"), Dates::File)]),
     rec("folders", Group::Files, "rust-explorer", true, &[at(Roaming, "rust-explorer", One("folders.txt"), Dates::Day)]),
     // what the user wrote: cleared only when asked for by name

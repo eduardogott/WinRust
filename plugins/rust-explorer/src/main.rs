@@ -103,7 +103,7 @@ mod sh;
 mod desk;
 
 fn main() {
-    winrust_common::crash::log_panics("rust-explorer");
+    winrust_common::crash::log_panics("rust-explorer");  if winrust_common::extract::serve_filter() { return; } // the process that reads PDF and old Office files
     if winrust_common::launch::args().nth(1).as_deref() == Some("--settings") {
         return winrust_common::settings::open_and_wait(&winrust_common::launch::args().nth(2).unwrap_or_default());
     }
