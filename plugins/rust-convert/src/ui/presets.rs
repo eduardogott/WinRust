@@ -36,7 +36,7 @@ pub fn chosen() {
     STATE.with_borrow_mut(|s| {
         s.opts = core::apply(&s.opts, &set);
         for (n, i) in s.items.iter_mut().enumerate() {
-            if selected.is_empty() || selected.contains(&n) {
+            if selected.contains(&n) || (selected.is_empty() && i.fits(set.get("out"))) {
                 i.opts = core::apply(&i.opts, &set);
             }
         }

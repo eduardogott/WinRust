@@ -29,6 +29,7 @@ The file manager, Recycle Bin and desktop. `main.rs` wires modules, re-exports s
 | `listing/` | reading a folder into rows, sorting and grouping them; `reader.rs` reads away from the UI thread (`go` = browse to a folder, the 1.5 s poll), `load` reads at once. |
 | `main.rs` | module declarations, re-exports and `fn main()`. |
 | `main_helpers.rs` | `namespace_target`, `bin_wanted`, `focus_is_text_input`, `toggle_fullscreen`. |
+| `standin.rs` | after repeated crashes folders open in Windows' Explorer instead (`common::fallback`). |
 | `main_tests.rs` | unit tests moved out of `main.rs`. |
 | `menu/` | WinRust menu drawing on top of native, keyboard-accessible popup menus. |
 | `menus/` | the context menus and "open terminal here". |

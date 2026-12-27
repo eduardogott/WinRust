@@ -24,6 +24,7 @@ WinRust has no telemetry, analytics or accounts. It connects to the network only
 | You press "Updates..." in the uninstaller and agree | the sources configured in winget | to list and install updates of your apps |
 | You turn on the weekly `winget upgrade` | the sources configured in winget | to update your apps |
 | You press "Start" in the speed test of WinRust Network | Cloudflare (`speed.cloudflare.com`), HTTPS, no cookies or identifiers | to measure ping, download and upload speed (at most 1 GB each way) |
+| You agree to install FFmpeg in WinRust Converter | winget, from the [Gyan.FFmpeg](https://www.gyan.dev/ffmpeg/builds/) package (GitHub); without winget only that page opens in your browser | the converter needs FFmpeg, which is not part of WinRust. FFmpeg itself is told to read local files only |
 
 As with any web request, the servers above see your IP address. Their own privacy policies apply, for example [GitHub's](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
 
@@ -63,6 +64,8 @@ WinRust programs write down some of what you do, to put frequent things first, r
 | The last 50 speed test results: time, numbers and the network card's name, never an address | rust-network | `%LOCALAPPDATA%\WinRust\network-speed.tsv` |
 | Copies of startup entries that were deleted, to put them back | rust-startup | `%LOCALAPPDATA%\WinRust\startup-backup` |
 | What mods save (encrypted for mods that may read the clipboard or searches) and their logs. Removing a mod deletes both | rs-launcher | `%APPDATA%\WinRust\mods\data`, `%APPDATA%\WinRust\mods\logs` |
+| Which replacement program crashed and when, for the last day, to open the Windows one instead | wintools, rtaskmgr, rust-explorer | `%LOCALAPPDATA%\WinRust\fallback.txt` |
+| The converter's last options and folders, and your own choices | rust-convert | `%APPDATA%\WinRust\convert.txt`, `convert-presets.txt` |
 | Crash reports | all programs | `%LOCALAPPDATA%\WinRust\*-crash.log`, `%APPDATA%\rtaskmgr\crash.log` |
 | Logs of the shell and of the bar's pinned programs | rs-shell, reshell, topbar | `%LOCALAPPDATA%\rs-shell\log.txt`, `%LOCALAPPDATA%\reshell\log.txt`, `%APPDATA%\topbar-taskband\pins.log` |
 | What the last disk cleanup deleted | rs-du | `%LOCALAPPDATA%\rs-du\clean-log.txt`, `clean-log.1.txt` |

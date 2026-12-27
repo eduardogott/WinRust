@@ -17,6 +17,7 @@ LIMIT = 300
 # ADR-0001 exception: static or generated data tables.
 TABLES = {
     'common/src/tables.rs',
+    'src/plugins.rs',
     'plugins/topbar/src/emoji_data.rs',
     'plugins/topbar/src/emoji_tw.rs',
 }

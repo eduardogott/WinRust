@@ -106,7 +106,7 @@ Windows Search stays on next to WinRust's search; it can be switched off in the 
 
 If UAC asks for **another administrator's** password, the per-user settings (startup entries, scheduled tasks, PowerShell profile, search permissions) still go to the user who is signed in, not to the administrator you typed. If the installer cannot tell who that is, it stops before changing anything.
 
-**Automatic updates:** after the first install, a `WinRust-update` scheduled task (runs as SYSTEM, no UAC prompt) checks the latest release at boot and once an hour. It downloads the new `WinRust.exe` (and any program a release ships on its own), checks each file against a manifest signed with the project's key (a tampered or unsigned release is refused); the new `WinRust.exe` then replaces the installed programs that differ from the ones it carries. Only files that are already installed are replaced. A running program switches to the new version the next time it starts (sign-in or reboot). Log: `%ProgramData%\plugin-launcher\install.log` (`autoupdate:` lines). To turn it off, disable the `WinRust-update` task in Task Scheduler; **Remove WinRust** deletes it.
+**Automatic updates:** after the first install, a `WinRust-update` scheduled task (runs as SYSTEM, no UAC prompt) checks the latest release at boot and once an hour. It downloads the new `WinRust.exe` (and any program a release ships on its own), checks each file against a manifest signed with the project's key (a tampered or unsigned release is refused); the new `WinRust.exe` then replaces the installed programs that differ from the ones it carries. Only files that are already installed are replaced. A running program switches to the new version the next time it starts (sign-in or reboot). Log: `%ProgramData%\plugin-launcher\install.log` (`autoupdate:` lines). To turn it off, disable the `WinRust-update` task in Task Scheduler; **Restore Windows** deletes it.
 
 **Go back:** WinRust keeps the programs as they were before the last update. If the new version misbehaves, press **Go back to v…** in Settings, WinRust Updates, in the installer window or in WinRust Updater. That version is not installed again until you update by hand or a newer one is out.
 
@@ -133,10 +133,10 @@ If the installer says a file was removed, your antivirus took it: restore it fro
 
 ## Remove
 
-- **Remove WinRust** on the installer's first page undoes everything: the taskbar, Explorer, the services and, if you switched it off, Windows Search come back.
-- Without the installer (for example, antivirus deleted it): **Settings → Apps → Installed apps → WinRust → Uninstall** does the same as Remove WinRust.
+- **Restore Windows** on the installer's first page (or **Restore Windows** there) undoes everything: the taskbar, Explorer, the services and, if you switched it off, Windows Search come back.
+- Without the installer (for example, antivirus deleted it): **Settings → Apps → Installed apps → WinRust → Uninstall** does the same as Restore Windows.
 - One plugin at a time: `plugin-launcher uninstall <plugin>` (see [Command line](#command-line)).
-- **If the screen is left without a taskbar or desktop:** press Ctrl+Alt+Del → Task Manager → Run new task → `explorer.exe`, then run the installer and press Remove WinRust.
+- **If the screen is left without a taskbar or desktop:** press Ctrl+Alt+Del → Task Manager → Run new task → `explorer.exe`, then run the installer and press Restore Windows.
 
 On uninstall, `rust-explorer` restores the service startup values and the svchost grouping threshold saved before installation. Services whose startup settings were changed also return to the running or stopped state recorded before the change. Older installs can only restore the values they saved.
 
@@ -164,12 +164,14 @@ On uninstall, `rust-explorer` restores the service startup values and the svchos
 | **rust-color** | Colour picker ("WinRust Color Picker" in Start): magnifier, HEX / RGB / HSL and other formats, the last 30 colours | Nothing, apart from the file and a shortcut |
 | **rust-pdf** | PDF reader, editor and scanner ("WinRust PDF" in Start): search, marks, black-out, sorting and joining pages, passwords, printing; scans from network and connected scanners, text recognition if you want it | Nothing, apart from the file, a shortcut and an entry in "Open with" |
 | **rust-notes** | Notebooks with sections, pages and search ("WinRust Notes" in Start), and a Markdown editor that shows the text formatted while you write ("WinRust Markdown") | Nothing, apart from the file, two shortcuts and an entry in "Open with"; the pages are `.md` files in Documents and stay when it is removed |
+| **rust-convert** | Converter for video, sound and pictures ("WinRust Converter" in Start): a window for FFmpeg with ready choices and every option, wanted file size, cutting, GIF, subtitles, joining | Nothing, apart from the file and a shortcut. FFmpeg is not included: with your consent it is installed through winget, and it stays when WinRust is removed |
+| **rust-manual** | Start here: opens every WinRust program and explains the parts without a window, such as the bar, search and screenshots ("WinRust Manual" in Start) | Nothing, apart from the file, a shortcut and an icon on the desktop |
 | **debloat** | Off: telemetry (its scheduled tasks too), diagnostics, Copilot, Recall, Start ads, Edge in the background | Services, scheduled tasks and registry policies; old values are saved and restored on uninstall. **Command line only:** `install debloat --yes` |
 | **purge** | Removes the bundled junk like Tiny11 does: Clipchamp, News, Weather, Xbox overlays, Teams, Cortana, Widgets, Skype and more, plus telemetry tasks | **IRREVERSIBLE, no undo.** Apps are removed for all users and from the image; the Store, Settings, Start and runtimes stay. Run `purge.exe` first: it only lists. **Command line only:** `install purge --yes` (OneDrive and Edge: `purge.exe --apply --onedrive --edge`) |
 
 On the WinRust desktop, right-click empty space and enable **Use WinRust theme for icon menus** to match the top level of icon context menus to the active look. This is off by default and takes effect the next time you open a menu. Shell commands and extension submenus keep their native behavior; extensions that draw their own items still draw them.
 
-**New in v0.9.0** ([how to use each one](docs/new-in-0.9.md)): filters and unit conversion in search; renaming several files at once, split view, ZIP passwords and 7z/TAR as folders in the file manager; screenshots after a delay, with text and numbered steps, and recordings as GIF; microphone and camera use, volume of each program, repeating reminders and `.ics` calendars on the bar; moving pictures and a details panel in the photo viewer; Recycle Bin and undo in the disk tools; and a **Stored on this PC** page in Settings that shows, limits and clears what WinRust remembers about you. Four new tools: a network monitor, an app uninstaller, a startup manager and a colour picker. Also comparing and synchronizing folders, tags on files and 7z passwords in the file manager; crop, resize, convert, compare side by side and removing the location in the photo viewer; duplicate files and what grew since last week in WinRust Disk; and all settings in one backup file.
+**New in v0.9.0** ([how to use each one](docs/new-in-0.9.md)): filters and unit conversion in search; renaming several files at once, split view, ZIP passwords and 7z/TAR as folders in the file manager; screenshots after a delay, with text and numbered steps, and recordings as GIF; microphone and camera use, volume of each program, repeating reminders and `.ics` calendars on the bar; moving pictures and a details panel in the photo viewer; Recycle Bin and undo in the disk tools; and a **Stored on this PC** page in Settings that shows, limits and clears what WinRust remembers about you. Four new tools: a network monitor, an app uninstaller, a startup manager and a colour picker. Also comparing and synchronizing folders, tags on files and 7z passwords in the file manager; crop, resize, convert, compare side by side and removing the location in the photo viewer; duplicate files and what grew since last week in WinRust Disk; and all settings in one backup file. And a converter for video, sound and pictures; a manual with an icon on the desktop; window tools (always on top, see-through, layouts); search inside files; an internet speed test; a warning when a drive gets worse; the Windows program opens by itself when one of ours keeps crashing; **Restore Windows** checks that everything is really back.
 
 Every change is reversible: uninstall puts back the values that were there before.
 
@@ -312,7 +314,7 @@ flowchart LR
     wintools["wintools"]
     settings["rust-settings"]
     shortcuts["rust-shortcuts"]
-    small["rust-network, rust-apps,\nrust-startup, rust-color,\nrust-pdf, rust-notes"]
+    small["rust-network, rust-apps,\nrust-startup, rust-color,\nrust-pdf, rust-notes,\nrust-convert, rust-manual"]
   end
 
   installer --> topbar
@@ -381,7 +383,8 @@ plugin-launcher install <plugin>...|all --dry-run --json
 plugin-launcher update <plugin>|all        (reinstall from payload\ in a cargo target\release build)
 plugin-launcher uninstall <plugin>
 plugin-launcher previous --yes           (go back to the version before the last update)
-plugin-launcher rollback --yes           (remove everything)
+plugin-launcher restore --yes            (remove everything and check that Windows is back; `rollback` is the same)
+plugin-launcher mend                     (put right what is missing or points to a missing file)
 plugin-launcher try [minutes]            (the bar for 15 min from a temporary folder, then everything as it was)
 plugin-launcher autoupdate               (one update check now: what the WinRust-update task runs)
 ```

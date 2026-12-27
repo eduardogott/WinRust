@@ -131,7 +131,7 @@ UAC が**別の管理者**のパスワードを求めた場合でも、ユーザ
 ## 削除
 
 - インストーラー ウィンドウの **すべて削除** で、すべてが元に戻ります: タスクバー、エクスプローラー、サービス、そしてオフにしていた場合は Windows 検索が復活します。
-- インストーラーがない場合 (ウイルス対策ソフトが削除した場合など): **設定 → アプリ → インストールされているアプリ → WinRust → アンインストール** で「WinRust を削除」と同じことができます。
+- インストーラーがない場合 (ウイルス対策ソフトが削除した場合など): **設定 → アプリ → インストールされているアプリ → WinRust → アンインストール** で「Windows を元に戻す」と同じことができます。
 - プラグインを 1 つずつ削除するには: `plugin-launcher uninstall <plugin>` ([コマンド ライン](#コマンド-ライン)を参照)。
 - **画面にタスクバーもデスクトップもなくなった場合:** Ctrl+Alt+Del → タスク マネージャー → 新しいタスクの実行 → `explorer.exe` と操作し、その後インストーラーを実行して「すべて削除」を押します。
 
@@ -161,6 +161,8 @@ UAC が**別の管理者**のパスワードを求めた場合でも、ユーザ
 | **rust-color** | カラー ピッカー (スタートの「WinRust Color Picker」): 拡大鏡、HEX / RGB / HSL などの形式、直近 30 色 | ファイルとショートカット以外は何も変更しません |
 | **rust-pdf** | PDF のリーダー、エディター、スキャナー (スタートの「WinRust PDF」): 検索、注釈、墨消し、ページの並べ替えと結合、パスワード、印刷。ネットワークや接続済みのスキャナーから取り込み、必要なら文字認識も行います | ファイル、ショートカット、「プログラムから開く」の項目以外は何も変更しません |
 | **rust-notes** | セクション、ページ、検索を備えたノートブック (スタートの「WinRust Notes」) と、書きながら整形表示する Markdown エディター (「WinRust Markdown」) | ファイル、ショートカット 2 つ、「プログラムから開く」の項目以外は何も変更しません。ページはドキュメント内の `.md` ファイルで、削除後も残ります |
+| **rust-convert** | 動画、音声、画像のコンバーター (スタートの「WinRust Converter」): 用意された設定とすべてのオプションを備えた FFmpeg のウィンドウ。目標ファイル サイズ、切り取り、GIF、字幕、結合 | ファイルとショートカット以外は何も変更しません。FFmpeg は含まれません。同意すると winget でインストールし、WinRust を削除しても残ります |
+| **rust-manual** | 最初に開くもの: すべての WinRust プログラムを起動でき、バー、検索、スクリーンショットなどウィンドウのない部分を説明します (スタートの「WinRust Manual」) | ファイル、ショートカット、デスクトップのアイコン以外は何も変更しません |
 | **debloat** | オフにするもの: テレメトリ (タスク スケジューラのタスクを含む)、診断、Copilot、Recall、スタートの広告、バックグラウンドの Edge | サービス、スケジュールされたタスク、レジストリ ポリシー。元の値は保存され、アンインストール時に復元されます。**コマンド ラインのみ:** `install debloat --yes` |
 | **purge** | Tiny11 のように、プリインストールの不要なアプリを削除します: Clipchamp、ニュース、天気、Xbox オーバーレイ、Teams、Cortana、ウィジェット、Skype など、およびテレメトリ タスク | **元に戻せません。** アプリはすべてのユーザーから、およびイメージから削除されます。Store、設定、スタート、ランタイムは残ります。まず `purge.exe` を実行してください。一覧を表示するだけです。**コマンド ラインのみ:** `install purge --yes` (OneDrive と Edge: `purge.exe --apply --onedrive --edge`) |
 
@@ -305,7 +307,7 @@ flowchart LR
     wintools["wintools"]
     settings["rust-settings"]
     shortcuts["rust-shortcuts"]
-    small["rust-network, rust-apps,\nrust-startup, rust-color,\nrust-pdf, rust-notes"]
+    small["rust-network, rust-apps,\nrust-startup, rust-color,\nrust-pdf, rust-notes,\nrust-convert, rust-manual"]
   end
 
   installer --> topbar

@@ -103,7 +103,7 @@ Windows Search reste actif à côté de la recherche de WinRust ; vous pouvez le
 
 Si l’UAC demande le mot de passe **d’un autre administrateur**, les paramètres propres à l’utilisateur (éléments de démarrage, tâches planifiées, profil PowerShell, autorisations de recherche) restent associés à l’utilisateur connecté, et non à l’administrateur dont les identifiants sont saisis. Si l’installateur ne parvient pas à identifier cet utilisateur, il s’arrête avant toute modification.
 
-**Mises à jour automatiques :** après la première installation, une tâche planifiée `WinRust-update` (exécutée en tant que SYSTEM, sans demande UAC) vérifie la dernière version au démarrage puis une fois par heure. Elle télécharge le nouveau `WinRust.exe` (et tout programme publié séparément avec une version), puis vérifie chaque fichier à l’aide du manifeste signé avec la clé du projet ; une version altérée ou non signée est refusée. Le nouveau `WinRust.exe` remplace ensuite les programmes installés qui diffèrent de ceux qu’il contient. Seuls les fichiers déjà installés sont remplacés. Un programme en cours d’exécution adopte la nouvelle version à son prochain démarrage (ouverture de session ou redémarrage). Journal : `%ProgramData%\plugin-launcher\install.log` (lignes `autoupdate:`). Pour désactiver cette fonction, désactivez la tâche `WinRust-update` dans le Planificateur de tâches ; **Remove WinRust** la supprime.
+**Mises à jour automatiques :** après la première installation, une tâche planifiée `WinRust-update` (exécutée en tant que SYSTEM, sans demande UAC) vérifie la dernière version au démarrage puis une fois par heure. Elle télécharge le nouveau `WinRust.exe` (et tout programme publié séparément avec une version), puis vérifie chaque fichier à l’aide du manifeste signé avec la clé du projet ; une version altérée ou non signée est refusée. Le nouveau `WinRust.exe` remplace ensuite les programmes installés qui diffèrent de ceux qu’il contient. Seuls les fichiers déjà installés sont remplacés. Un programme en cours d’exécution adopte la nouvelle version à son prochain démarrage (ouverture de session ou redémarrage). Journal : `%ProgramData%\plugin-launcher\install.log` (lignes `autoupdate:`). Pour désactiver cette fonction, désactivez la tâche `WinRust-update` dans le Planificateur de tâches ; **Restaurer Windows** la supprime.
 
 **Revenir en arrière :** WinRust conserve les programmes tels qu’ils étaient avant la dernière mise à jour. Si la nouvelle version se comporte mal, cliquez sur **Revenir à v…** dans Paramètres, mises à jour de WinRust, dans la fenêtre de l’installateur ou dans WinRust Updater. Cette version n’est réinstallée que si vous mettez à jour vous-même ou qu’une plus récente paraît.
 
@@ -130,10 +130,10 @@ Si l’installateur indique qu’un fichier a été supprimé, c’est l’antiv
 
 ## Suppression
 
-- **Remove WinRust** sur la première page de l’installateur annule toutes les modifications : la barre des tâches, Explorer, les services et, si vous l’aviez désactivé, Windows Search sont rétablis.
-- Sans l’installateur (par exemple si l’antivirus l’a supprimé) : **Paramètres → Applications → Applications installées → WinRust → Désinstaller** produit le même résultat que Remove WinRust.
+- **Restaurer Windows** sur la première page de l’installateur annule toutes les modifications : la barre des tâches, Explorer, les services et, si vous l’aviez désactivé, Windows Search sont rétablis.
+- Sans l’installateur (par exemple si l’antivirus l’a supprimé) : **Paramètres → Applications → Applications installées → WinRust → Désinstaller** produit le même résultat que Restaurer Windows.
 - Un module à la fois : `plugin-launcher uninstall <plugin>` (voir [Ligne de commande](#ligne-de-commande)).
-- **Si l’écran n’affiche plus de barre des tâches ni de bureau :** appuyez sur Ctrl+Alt+Suppr → Gestionnaire des tâches → Exécuter une nouvelle tâche → `explorer.exe`, puis lancez l’installateur et cliquez sur Remove WinRust.
+- **Si l’écran n’affiche plus de barre des tâches ni de bureau :** appuyez sur Ctrl+Alt+Suppr → Gestionnaire des tâches → Exécuter une nouvelle tâche → `explorer.exe`, puis lancez l’installateur et cliquez sur Restaurer Windows.
 
 À la désinstallation, `rust-explorer` restaure les valeurs de démarrage des services et le seuil de regroupement svchost sauvegardés avant l’installation. Les services dont les paramètres de démarrage ont été modifiés retrouvent également l’état (en cours d’exécution ou arrêté) enregistré avant le changement. Les anciennes installations ne peuvent restaurer que les valeurs qu’elles avaient sauvegardées.
 
@@ -161,6 +161,8 @@ Si l’installateur indique qu’un fichier a été supprimé, c’est l’antiv
 | **rust-color** | Sélecteur de couleurs (« WinRust Color Picker » dans Démarrer) : loupe, HEX / RGB / HSL et d’autres formats, les 30 dernières couleurs | Aucun changement hormis le fichier et un raccourci. |
 | **rust-pdf** | Lecteur, éditeur et scanner PDF (« WinRust PDF » dans Démarrer) : recherche, annotations, caviardage, tri et fusion de pages, mots de passe, impression ; numérise depuis les scanners du réseau ou connectés, avec reconnaissance de texte si vous le souhaitez | Aucun changement hormis le fichier, un raccourci et une entrée dans « Ouvrir avec ». |
 | **rust-notes** | Carnets avec sections, pages et recherche (« WinRust Notes » dans Démarrer), et un éditeur Markdown qui affiche le texte mis en forme pendant la saisie (« WinRust Markdown ») | Aucun changement hormis le fichier, deux raccourcis et une entrée dans « Ouvrir avec » ; les pages sont des fichiers `.md` dans Documents et y restent après la désinstallation. |
+| **rust-convert** | Convertisseur de vidéos, sons et images (« WinRust Converter » dans Démarrer) : une fenêtre pour FFmpeg avec des choix tout prêts et toutes les options, taille de fichier voulue, découpe, GIF, sous-titres, assemblage | Aucun changement hormis le fichier et un raccourci. FFmpeg n’est pas inclus : avec votre accord, il est installé par winget, et il reste après la suppression de WinRust. |
+| **rust-manual** | Pour commencer : ouvre tous les programmes WinRust et explique les parties sans fenêtre, comme la barre, la recherche et les captures (« WinRust Manual » dans Démarrer) | Aucun changement hormis le fichier, un raccourci et une icône sur le Bureau. |
 | **debloat** | Désactive télémétrie (y compris ses tâches planifiées), diagnostics, Copilot, Recall, publicités de Démarrer et exécution d’Edge en arrière-plan. | Services, tâches planifiées et stratégies du Registre ; valeurs précédentes sauvegardées et restaurées à la désinstallation. **Ligne de commande uniquement :** `install debloat --yes`. |
 | **purge** | Supprime les applications préinstallées comme Tiny11 : Clipchamp, News, Weather, superpositions Xbox, Teams, Cortana, Widgets, Skype et autres, ainsi que les tâches de télémétrie. | **IRRÉVERSIBLE, sans annulation.** Applications retirées pour tous les utilisateurs et de l’image ; Store, Paramètres, Démarrer et runtimes conservés. Lancez d’abord `purge.exe` : il ne fait qu’afficher la liste. **Ligne de commande uniquement :** `install purge --yes` (OneDrive et Edge : `purge.exe --apply --onedrive --edge`). |
 
@@ -309,7 +311,7 @@ flowchart LR
     wintools["wintools"]
     settings["rust-settings"]
     shortcuts["rust-shortcuts"]
-    small["rust-network, rust-apps,\nrust-startup, rust-color,\nrust-pdf, rust-notes"]
+    small["rust-network, rust-apps,\nrust-startup, rust-color,\nrust-pdf, rust-notes,\nrust-convert, rust-manual"]
   end
 
   installer --> topbar

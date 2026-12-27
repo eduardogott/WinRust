@@ -39,6 +39,15 @@ pub struct Plan {
     pub smaller: Option<(u32, u32)>,
 }
 
+/// Whether a file of this kind can become `out`: a song has no picture, a photo is no film.
+pub fn fits(media: Media, out: &str) -> bool {
+    match media {
+        Media::Video => true,
+        Media::Audio => audio::ONLY.contains(&out),
+        Media::Image => is_picture(out),
+    }
+}
+
 /// One picture as a file, not a film.
 pub fn is_picture(out: &str) -> bool {
     image::STILL.contains(&out)
@@ -283,6 +292,12 @@ mod tests {
         assert_eq!(run(&film(), &[("vmode", "size"), ("size", "500")]).unwrap().smaller, None);
         assert_eq!(run(&film(), &[("vmode", "size"), ("size", "0.3")]), Err(Problem::Small));
         assert_eq!(run(&film(), &[("vmode", "size")]), Err(Problem::Field("size")));
+    }
+
+    #[test]
+    fn a_song_does_not_become_a_film() {
+        assert!(fits(Media::Video, "mp3") && fits(Media::Audio, "flac") && fits(Media::Image, "webp"));
+        assert!(!fits(Media::Audio, "mp4") && !fits(Media::Image, "mp4") && !fits(Media::Audio, "gif"));
     }
 
     #[test]

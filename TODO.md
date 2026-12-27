@@ -19,7 +19,10 @@ All that was here is built (see [what is new](docs/new-in-0.9.md)); what it stil
 
 - [ ] PDF: filling in forms; a try with real scanners.
 - [ ] Notes and Markdown: printing and PDF, colours inside code blocks, names and values for screen readers.
-- [ ] Drive health: a note when a drive gets worse (now one has to look).
+
+- [ ] Converter: a preview of the cut and of the picture with its filters; a try with real graphics cards.
+- [ ] Search inside files: text in scans and pictures.
+- [ ] Fallback: a program that hangs instead of crashing is not noticed.
 
 ## Later
 
@@ -35,8 +38,6 @@ All that was here is built (see [what is new](docs/new-in-0.9.md)); what it stil
 
 - [ ] `scripts/bench.ps1`: memory, start time and idle CPU of each tool next to the Windows one.
 - [ ] Two groups in the installer: *Safe* (apps and reversible tuning) and *Advanced* (the bar, `rust-explorer`, `rust-search`, `purge`).
-- [ ] Automatic fallback to the Windows program when a replacement crashes or does not start.
-- [ ] One tested "restore everything" button that covers all components (`purge` cannot be undone).
 - [ ] If other people are to use it: code signing, fewer antivirus false alarms, somewhere to ask for help.
 
 ## Smooth for the bar, WinRust for the rest

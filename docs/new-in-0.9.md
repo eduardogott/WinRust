@@ -17,6 +17,10 @@ start with the small things here before relying on them.
 
 The keys also work in the language of the interface (`tamanho:`, `размер:`, `größe:`...).
 
+**Inside files:** choose **Search inside files** (the last row, or Ctrl+F) or type `text:invoice`. It reads text and code, Word,
+Excel, PowerPoint, OpenDocument, RTF, e-mail, e-books and PDFs with real text (not scans), and shows the line it found. The first
+search of a folder takes longest; later ones only read what changed. The same `text:` works in the file manager's search box.
+
 **Clipboard history** is in the mod store (type `mods`). What it remembers is encrypted for your Windows account, it skips
 what password managers copy, and removing the mod deletes its data.
 
@@ -118,6 +122,25 @@ picture. `I` or Alt+Enter shows the details, Ctrl+Shift+C copies them.
   signs show only where the caret is. Ctrl+/ shows the source, Ctrl+\ the headings; it saves as HTML, too.
 - Not there yet: printing, colours inside code blocks, sync of its own.
 
+## Converter
+
+**WinRust Converter** in the Start menu: video, sound and pictures into other formats. It uses FFmpeg, which is not part of
+WinRust. The first time it offers to install it through winget (about 200 MB), or you choose an `ffmpeg.exe` you have.
+
+- Drop files or folders into the window, pick a **Ready choice** (for example "To send: at most 10 MB"), press **Convert**.
+- The tabs below hold every option: format, codec, quality or a wanted file size, size and turning, cutting, sound, subtitles,
+  GIF, frames as pictures, own FFmpeg arguments. What makes no difference for your choice is grey.
+- With files selected, the options change only for those. **Save...** keeps your own choice.
+- **Join into one** puts several videos or sounds one after another.
+- **Command** shows what FFmpeg is told; **Copy** takes it along.
+- Your files are never changed, and nothing is overwritten: a second result gets "(2)".
+- **Done by** can use the graphics card, if a short try shows that it works.
+
+## Manual
+
+**WinRust Manual**, on the desktop and in the Start menu. The first page starts every WinRust program (what is not installed is
+grey), the others explain the bar, Start, search, screenshots, the file manager, shortcuts, updates and how to undo things.
+
 ## Window tools
 
 `wintools windows`, **WinRust Window Tools** in the Start menu. It waits in the tray.
@@ -143,6 +166,7 @@ All are in Start with the small tools.
   administrator rights.
 - **Drive health** (`wintools health`): what each drive reports about itself, in plain words, and a speed test with a
   temporary file. It only reads; some drives need the shield button, and USB adapters often tell nothing.
+  **Warn me when a drive gets worse** looks once a day and shows a notification only when something changed.
 - **Calculator:** **Ctrl+5** draws graphs of up to four functions of x, **Ctrl+6** counts between dates.
 
 ## Disk tools
@@ -172,6 +196,8 @@ Start.
   runs as administrator; only what goes through while WinRust Network runs. Optional (off): a note when a program goes online
   for the first time, with **Show** and **Block**; a small background process looks every 5 seconds, so very short connections
   can slip by.
+- **WinRust Network, Speed test…** (Ctrl+T): ping, download and upload against Cloudflare's servers. Nothing is sent before you
+  press **Start**; it says how much data it uses. The last results stay on the PC.
 - **WinRust Uninstaller, Updates:** lists what winget can update and installs the ticked ones one after another. Needs
   winget ("App Installer"); goes on the network only when you open it and agree.
 - **WinRust Uninstaller:** double-click a program to run its own uninstaller. Then it lists what was left. What surely belongs
@@ -193,6 +219,17 @@ PC. You see what would change and tick what you want. Links to programs start un
 **Go back to v…** in **Settings**, **WinRust Updates** (also in the installer window, in WinRust Updater, and as
 `plugin-launcher previous --yes`) brings back the programs as they were before the last update and restarts them. Your settings
 stay. The version you left is not installed again until you update by hand or a newer one is out.
+
+## When a tool crashes
+
+If one of the programs that stand in for Windows' own (Notepad, Calculator, Task Manager and so on) crashes three times within a
+day, the Windows one opens in its place, with your file. A message says so; after a day, or after an update, ours is tried again.
+
+## Restore Windows
+
+**Restore Windows** in the installer window (or `plugin-launcher restore --yes` as administrator) removes every component, puts
+back what was changed, then looks through Windows for anything left and clears it. It lists what it could not put back. Apps
+removed with `purge` do not come back: get them from the Microsoft Store.
 
 ## Stored on this PC
 

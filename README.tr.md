@@ -131,7 +131,7 @@ Kurulum programı bir dosyanın kaldırıldığını bildirirse proje ekibi anti
 
 ## Kaldırma
 
-- Kurulum programının ilk sayfasındaki **WinRust’ı kaldır (Remove WinRust)** seçeneği görev çubuğunu, Explorer’ı, hizmetleri ve kapattıysanız Windows Search’ü eski hâline getirir.
+- Kurulum programının ilk sayfasındaki **WinRust’ı kaldır (Windows’u geri yükle)** seçeneği görev çubuğunu, Explorer’ı, hizmetleri ve kapattıysanız Windows Search’ü eski hâline getirir.
 - Kurulum programı yoksa (örneğin antivirüs sildiyse) **Ayarlar → Uygulamalar → Yüklü uygulamalar → WinRust → Kaldır** yolunu izleyin.
 - Tek bir eklentiyi kaldırmak için `plugin-launcher uninstall <plugin>` komutunu kullanın. [Komut satırı bölümüne bakın](#komut-satırı).
 - **Görev çubuğu veya masaüstü kaybolursa** Ctrl+Alt+Del → Görev Yöneticisi → Yeni görevi çalıştır yolunu izleyip `explorer.exe` yazın. Ardından kurulum programını açıp **WinRust’ı kaldır** düğmesine basın.
@@ -296,6 +296,18 @@ Başlat menüsündeki **WinRust Notes** bölümleri, sayfaları ve araması olan
 
 Program dosyası, iki kısayol ve “Birlikte aç” listesinde bir girdi eklenir. Sayfalar Belgeler’deki `.md` dosyalarıdır ve kaldırdıktan sonra da kalır.
 
+### rust-convert
+
+Başlat menüsündeki **WinRust Converter** video, ses ve resimleri dönüştürür: hazır seçenekler ve tüm ayarlarla FFmpeg için bir pencere, istenen dosya boyutu, kesme, GIF, altyazı, birleştirme.
+
+Program dosyası ve kısayol eklenir. FFmpeg birlikte gelmez: izninle winget ile kurulur ve WinRust kaldırılınca da kalır.
+
+### rust-manual
+
+Buradan başla: **WinRust Manual** bütün WinRust programlarını açar; çubuk, arama ve ekran görüntüsü gibi penceresi olmayan bölümleri anlatır.
+
+Program dosyası, kısayol ve masaüstünde bir simge eklenir.
+
 ### debloat
 
 Telemetriyi ve ilgili zamanlanmış görevleri, tanılamayı, Copilot’u, Recall’u, Başlat reklamlarını ve Edge’in arka planda çalışmasını kapatır. Hizmetler, zamanlanmış görevler ve kayıt defteri ilkeleri değişir. Önceki değerler kaydedilir ve kaldırma sırasında geri yüklenir. Yalnızca komut satırından `install debloat --yes` ile kullanılabilir.
@@ -454,7 +466,7 @@ flowchart LR
     wintools["wintools"]
     settings["rust-settings"]
     shortcuts["rust-shortcuts"]
-    small["rust-network, rust-apps,\nrust-startup, rust-color,\nrust-pdf, rust-notes"]
+    small["rust-network, rust-apps,\nrust-startup, rust-color,\nrust-pdf, rust-notes,\nrust-convert, rust-manual"]
   end
 
   installer --> topbar

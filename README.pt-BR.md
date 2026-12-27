@@ -161,6 +161,8 @@ Na desinstalação, o `rust-explorer` restaura os valores de inicialização dos
 | **rust-color** | Seletor de cores ("WinRust Color Picker" no Iniciar): lupa, HEX / RGB / HSL e outros formatos, as últimas 30 cores | Nada, além do arquivo e de um atalho |
 | **rust-pdf** | Leitor, editor e scanner de PDF ("WinRust PDF" no Iniciar): pesquisa, marcações, tarja preta, ordenar e juntar páginas, senhas, impressão; digitaliza de scanners de rede ou conectados, com reconhecimento de texto se você quiser | Nada, além do arquivo, de um atalho e de uma entrada em "Abrir com" |
 | **rust-notes** | Cadernos com seções, páginas e pesquisa ("WinRust Notes" no Iniciar) e um editor Markdown que mostra o texto formatado enquanto você escreve ("WinRust Markdown") | Nada, além do arquivo, de dois atalhos e de uma entrada em "Abrir com"; as páginas são arquivos `.md` em Documentos e ficam lá após a remoção |
+| **rust-convert** | Conversor de vídeo, som e imagens ("WinRust Converter" no Iniciar): uma janela para o FFmpeg com escolhas prontas e todas as opções, tamanho de arquivo desejado, corte, GIF, legendas, junção | Nada, além do arquivo e de um atalho. O FFmpeg não vem junto: com a sua permissão, é instalado pelo winget e fica no PC quando o WinRust é removido |
+| **rust-manual** | Comece por aqui: abre todos os programas do WinRust e explica as partes sem janela, como a barra, a pesquisa e as capturas de tela ("WinRust Manual" no Iniciar) | Nada, além do arquivo, de um atalho e de um ícone na área de trabalho |
 | **debloat** | Desativa: telemetria (inclusive as tarefas agendadas dela), diagnósticos, Copilot, Recall, anúncios no Iniciar, Edge em segundo plano | Serviços, tarefas agendadas e políticas de registro; os valores antigos são salvos e restaurados na desinstalação. **Somente linha de comando:** `install debloat --yes` |
 | **purge** | Remove o lixo pré-instalado como o Tiny11 faz: Clipchamp, Notícias, Clima, sobreposições do Xbox, Teams, Cortana, Widgets, Skype e mais, além de tarefas de telemetria | **IRREVERSÍVEL, sem desfazer.** Os apps são removidos para todos os usuários e da imagem; a Store, as Configurações, o Iniciar e os runtimes ficam. Execute o `purge.exe` primeiro: ele só lista. **Somente linha de comando:** `install purge --yes` (OneDrive e Edge: `purge.exe --apply --onedrive --edge`) |
 
@@ -305,7 +307,7 @@ flowchart LR
     wintools["wintools"]
     settings["rust-settings"]
     shortcuts["rust-shortcuts"]
-    small["rust-network, rust-apps,\nrust-startup, rust-color,\nrust-pdf, rust-notes"]
+    small["rust-network, rust-apps,\nrust-startup, rust-color,\nrust-pdf, rust-notes,\nrust-convert, rust-manual"]
   end
 
   installer --> topbar

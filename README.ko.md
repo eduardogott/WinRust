@@ -103,7 +103,7 @@ Windows Search는 WinRust 검색과 함께 계속 켜져 있으며, 구성 요�
 
 UAC에서 **다른 관리자 계정**의 암호를 입력하더라도 시작 프로그램, 예약 작업, PowerShell 프로필, 검색 권한 등 사용자별 설정은 로그인한 사용자에게 적용됩니다. 설치 프로그램이 로그인 사용자를 확인하지 못하면 변경을 시작하기 전에 중단합니다.
 
-**자동 업데이트:** 최초 설치 후 `WinRust-update` 예약 작업이 SYSTEM 권한으로 UAC 확인 없이 부팅 시와 한 시간에 한 번 최신 릴리스를 확인합니다. 새 `WinRust.exe`(릴리스에서 별도로 제공하는 프로그램이 있으면 해당 프로그램도)를 다운로드하고 프로젝트 키로 서명된 매니페스트와 대조합니다. 변조되었거나 서명되지 않은 릴리스는 거부됩니다. 새 `WinRust.exe`는 내장된 버전과 다른 설치 프로그램만 교체합니다. 이미 설치된 파일만 교체하며, 실행 중인 프로그램은 다음 실행(로그인 또는 재부팅) 때 새 버전으로 전환됩니다. 로그: `%ProgramData%\plugin-launcher\install.log` (`autoupdate:`로 시작하는 줄). 자동 업데이트를 끄려면 작업 스케줄러에서 `WinRust-update` 작업을 비활성화하세요. **Remove WinRust**를 실행하면 이 작업도 삭제됩니다.
+**자동 업데이트:** 최초 설치 후 `WinRust-update` 예약 작업이 SYSTEM 권한으로 UAC 확인 없이 부팅 시와 한 시간에 한 번 최신 릴리스를 확인합니다. 새 `WinRust.exe`(릴리스에서 별도로 제공하는 프로그램이 있으면 해당 프로그램도)를 다운로드하고 프로젝트 키로 서명된 매니페스트와 대조합니다. 변조되었거나 서명되지 않은 릴리스는 거부됩니다. 새 `WinRust.exe`는 내장된 버전과 다른 설치 프로그램만 교체합니다. 이미 설치된 파일만 교체하며, 실행 중인 프로그램은 다음 실행(로그인 또는 재부팅) 때 새 버전으로 전환됩니다. 로그: `%ProgramData%\plugin-launcher\install.log` (`autoupdate:`로 시작하는 줄). 자동 업데이트를 끄려면 작업 스케줄러에서 `WinRust-update` 작업을 비활성화하세요. **Windows 되돌리기**를 실행하면 이 작업도 삭제됩니다.
 
 **이전 버전으로 되돌리기:** WinRust는 마지막 업데이트 이전의 프로그램을 보관합니다. 새 버전에 문제가 있으면 설정의 WinRust 업데이트 페이지, 설치 프로그램 창 또는 WinRust Updater에서 **v…(으)로 되돌리기**를 누르세요. 직접 업데이트하거나 더 새로운 버전이 나올 때까지 그 버전은 다시 설치되지 않습니다.
 
@@ -130,10 +130,10 @@ UAC에서 **다른 관리자 계정**의 암호를 입력하더라도 시작 프
 
 ## 제거
 
-- 설치 프로그램 첫 화면의 **Remove WinRust**를 누르면 작업 표시줄, 파일 탐색기, 서비스 설정을 되돌리고, 끈 적이 있다면 Windows Search도 되돌립니다.
+- 설치 프로그램 첫 화면의 **Windows 되돌리기**를 누르면 작업 표시줄, 파일 탐색기, 서비스 설정을 되돌리고, 끈 적이 있다면 Windows Search도 되돌립니다.
 - 설치 프로그램이 없는 경우(예: 백신이 삭제한 경우) **설정 → 앱 → 설치된 앱 → WinRust → 제거**를 실행하면 동일하게 제거됩니다.
 - 플러그인 하나만 제거하려면 `plugin-launcher uninstall <plugin>`을 사용하세요 ([명령줄](#명령줄) 참고).
-- **작업 표시줄이나 바탕 화면이 보이지 않게 된 경우:** Ctrl+Alt+Del → 작업 관리자 → 새 작업 실행 → `explorer.exe`를 입력한 다음 설치 프로그램에서 **Remove WinRust**를 누르세요.
+- **작업 표시줄이나 바탕 화면이 보이지 않게 된 경우:** Ctrl+Alt+Del → 작업 관리자 → 새 작업 실행 → `explorer.exe`를 입력한 다음 설치 프로그램에서 **Windows 되돌리기**를 누르세요.
 
 제거 시 `rust-explorer`는 설치 전에 저장한 서비스 시작 값과 `svchost` 그룹 임계값을 복원합니다. 시작 설정이 변경된 서비스는 변경 전 실행/중지 상태도 복원합니다. 오래된 설치에서는 저장된 값만 복원할 수 있습니다.
 
@@ -161,6 +161,8 @@ UAC에서 **다른 관리자 계정**의 암호를 입력하더라도 시작 프
 | **rust-color** | 색 선택 도구(시작 메뉴의 "WinRust Color Picker")입니다. 돋보기, HEX / RGB / HSL 등의 형식, 최근 색 30개를 지원합니다. | 프로그램 파일과 바로 가기 외에는 변경하지 않습니다. |
 | **rust-pdf** | PDF 뷰어, 편집기, 스캐너(시작 메뉴의 "WinRust PDF")입니다. 검색, 표시, 가리기, 페이지 정렬과 합치기, 암호, 인쇄를 지원하고, 네트워크나 연결된 스캐너에서 스캔하며 원하면 텍스트를 인식합니다. | 프로그램 파일, 바로 가기, "연결 프로그램" 항목 외에는 변경하지 않습니다. |
 | **rust-notes** | 섹션, 페이지, 검색이 있는 노트북(시작 메뉴의 "WinRust Notes")과 쓰는 동안 서식을 보여 주는 Markdown 편집기("WinRust Markdown")입니다. | 프로그램 파일, 바로 가기 두 개, "연결 프로그램" 항목 외에는 변경하지 않습니다. 페이지는 문서 폴더의 `.md` 파일이며 제거해도 남습니다. |
+| **rust-convert** | 동영상, 소리, 그림 변환기(시작 메뉴의 "WinRust Converter")입니다. 준비된 설정과 모든 옵션, 원하는 파일 크기, 자르기, GIF, 자막, 합치기를 갖춘 FFmpeg용 창입니다. | 프로그램 파일과 바로 가기 외에는 변경하지 않습니다. FFmpeg는 포함되지 않으며, 동의하면 winget으로 설치하고 WinRust를 제거해도 남습니다. |
+| **rust-manual** | 처음에 여는 프로그램입니다. 모든 WinRust 프로그램을 열고 바, 검색, 스크린샷처럼 창이 없는 부분을 설명합니다(시작 메뉴의 "WinRust Manual"). | 프로그램 파일, 바로 가기, 바탕 화면 아이콘 외에는 변경하지 않습니다. |
 | **debloat** | 원격 분석(예약된 작업 포함), 진단, Copilot, Recall, 시작 메뉴 광고, Edge 백그라운드 실행을 끕니다. | 서비스, 예약된 작업 및 레지스트리 정책을 변경하며 이전 값을 저장하고 제거 시 복원합니다. **명령줄 전용:** `install debloat --yes` |
 | **purge** | Tiny11처럼 Clipchamp, News, Weather, Xbox 오버레이, Teams, Cortana, Widgets, Skype 등 기본 제공 앱과 원격 분석 작업을 제거합니다. | **되돌릴 수 없습니다.** 모든 사용자와 Windows 이미지에서 앱을 제거하지만 Store, 설정, 시작 메뉴, 런타임은 유지합니다. 먼저 `purge.exe`를 실행하면 제거할 항목만 표시합니다. **명령줄 전용:** `install purge --yes` (OneDrive 및 Edge: `purge.exe --apply --onedrive --edge`) |
 
@@ -309,7 +311,7 @@ flowchart LR
     wintools["wintools"]
     settings["rust-settings"]
     shortcuts["rust-shortcuts"]
-    small["rust-network, rust-apps,\nrust-startup, rust-color,\nrust-pdf, rust-notes"]
+    small["rust-network, rust-apps,\nrust-startup, rust-color,\nrust-pdf, rust-notes,\nrust-convert, rust-manual"]
   end
 
   installer --> topbar

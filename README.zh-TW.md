@@ -131,7 +131,7 @@ Windows 搜尋與 WinRust 搜尋並存並保持啟用；可在元件設定中將
 ## 解除安裝
 
 - 安裝程式視窗裡的**全部移除**會撤銷一切：工作列、檔案總管、相關服務，以及（如果您關閉過）Windows 搜尋都會還原。
-- 沒有安裝程式時（例如被防毒軟體刪除）：**設定 → 應用程式 → 已安裝的應用程式 → WinRust → 解除安裝**，效果與「移除 WinRust」相同。
+- 沒有安裝程式時（例如被防毒軟體刪除）：**設定 → 應用程式 → 已安裝的應用程式 → WinRust → 解除安裝**，效果與「還原 Windows」相同。
 - 一次卸一個外掛：`plugin-launcher uninstall <plugin>`（見[命令列](#命令列)）。
 - **如果螢幕上的工作列或桌面沒了：** 按 Ctrl+Alt+Del → 工作管理員 → 執行新工作 → `explorer.exe`，然後執行安裝程式並按「全部移除」。
 
@@ -161,6 +161,8 @@ Windows 搜尋與 WinRust 搜尋並存並保持啟用；可在元件設定中將
 | **rust-color** | 色彩選擇器（開始功能表中的「WinRust Color Picker」）：放大鏡、HEX / RGB / HSL 等格式、最近 30 個顏色 | 除了一個檔案和一個捷徑，什麼都不改 |
 | **rust-pdf** | PDF 閱讀、編輯與掃描（開始功能表中的「WinRust PDF」）：搜尋、標註、塗黑、頁面排序與合併、密碼、列印；可從網路或已連接的掃描器掃描，並可選擇辨識文字 | 除了一個檔案、一個捷徑和「開啟檔案」中的一個項目，什麼都不改 |
 | **rust-notes** | 含有章節、頁面與搜尋的筆記本（開始功能表中的「WinRust Notes」），以及邊寫邊顯示排版的 Markdown 編輯器（「WinRust Markdown」） | 除了一個檔案、兩個捷徑和「開啟檔案」中的一個項目，什麼都不改；頁面是「文件」中的 `.md` 檔案，移除後仍會保留 |
+| **rust-convert** | 影片、聲音與圖片的格式轉換器（開始功能表中的「WinRust Converter」）：FFmpeg 的圖形視窗，有現成方案和全部選項，可指定檔案大小、剪輯、製作 GIF、加入字幕、合併 | 除了一個檔案和一個捷徑，什麼都不改。不含 FFmpeg：經你同意後透過 winget 安裝，移除 WinRust 後仍會保留 |
+| **rust-manual** | 從這裡開始：開啟所有 WinRust 程式，並說明沒有視窗的部分，例如工作列、搜尋和螢幕擷取（開始功能表中的「WinRust Manual」） | 除了一個檔案、一個捷徑和桌面上的一個圖示，什麼都不改 |
 | **debloat** | 關閉遙測、診斷、Copilot、Recall、開始功能表廣告及背景執行的 Edge | 服務和登錄檔策略；舊值會被儲存，解除安裝時還原。**僅命令列：** `install debloat --yes` |
 | **purge** | 像 Tiny11 一樣移除預先安裝的軟體與不需要的元件：Clipchamp、新聞、天氣、Xbox 覆蓋層、Teams、Cortana、小工具、Skype 等等，外加遙測任務 | **不可逆，不可還原。** 應用程式會對所有使用者和映像一併移除；應用程式商店、設定、開始功能表和執行階段保留。先執行 `purge.exe`：它只會列出清單。**僅命令列：** `install purge --yes`（OneDrive 和 Edge：`purge.exe --apply --onedrive --edge`） |
 
@@ -305,7 +307,7 @@ flowchart LR
     wintools["wintools"]
     settings["rust-settings"]
     shortcuts["rust-shortcuts"]
-    small["rust-network, rust-apps,\nrust-startup, rust-color,\nrust-pdf, rust-notes"]
+    small["rust-network, rust-apps,\nrust-startup, rust-color,\nrust-pdf, rust-notes,\nrust-convert, rust-manual"]
   end
 
   installer --> topbar

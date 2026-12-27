@@ -105,7 +105,7 @@ fn change(i: usize, v: &str) {
     let at = files::selected();
     STATE.with_borrow_mut(|s| {
         let all = at.is_empty();
-        let mut to: Vec<&mut Opts> = s.items.iter_mut().enumerate().filter(|(n, _)| all || at.contains(n)).map(|(_, i)| &mut i.opts).collect();
+        let mut to: Vec<&mut Opts> = s.items.iter_mut().enumerate().filter(|(n, i)| at.contains(n) || (all && (key != "out" || i.fits(v)))).map(|(_, i)| &mut i.opts).collect();
         to.push(&mut s.opts);
         for o in to {
             o.set(key, v);

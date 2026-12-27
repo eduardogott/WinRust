@@ -77,6 +77,13 @@ pub struct Item {
     pub stage: Stage,
 }
 
+impl Item {
+    /// What is chosen for all files leaves out those that cannot become it: a song when all become MP4.
+    pub fn fits(&self, out: &str) -> bool {
+        self.info.as_ref().and_then(|i| i.media()).is_none_or(|m| convert_core::args::fits(m, out))
+    }
+}
+
 pub struct State {
     pub items: Vec<Item>,
     /// What the form shows, and what new files get.

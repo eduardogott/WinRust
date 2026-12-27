@@ -39,6 +39,7 @@ Use it with `#[macro_use] extern crate winrust_common;` at the crate root.
 | `frames.rs` | `frames::next(h, id)`: one `WM_TIMER` after the next screen frame. Use it for animation instead of a 15 / 16 ms `SetTimer` |
 | `quiet.rs` | the "Do not disturb" switch shared by the bar and the notification centre |
 | `crash.rs` | `log_panics(name)`, first in `main`: writes a panic to `%LOCALAPPDATA%\WinRust\<name>-crash.log` |
+| `fallback.rs` | a stand-in that crashed three times in a day steps aside for the Windows program (`%LOCALAPPDATA%\WinRust\fallback.txt`) |
 | `vulkan.rs` | `crashed()`: a Vulkan driver crashed one of our programs before, so rust-glass draws without Vulkan (#1727); notes such a crash in `%LOCALAPPDATA%\WinRust\vulkan-crash.txt` |
 | `mods.rs` | `.txt` mods (see `mods/README.md`) |
 | `brightness.rs` | brightness of the built-in panel |
