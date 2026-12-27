@@ -26,7 +26,17 @@ const CTRL: [(u16, u8, usize); 44] = [
 
 pub fn shortcut(k: u16) -> Option<usize> {
     let with = held(VK_SHIFT) as u8 * SHIFT + held(VK_MENU) as u8 * ALT;
-    if held(VK_CONTROL) { return CTRL.iter().find(|c| (c.0, c.1) == (k, with)).map(|c| c.2) }
+    if held(VK_CONTROL) {
+        // `/` and `\` are other keys on other keyboards (Brazil, for one): what is printed on the key counts
+        let sign = unsafe { MapVirtualKeyW(k as u32, MAPVK_VK_TO_CHAR) };
+        let k = match char::from_u32(sign) {
+            Some('/') => VK_OEM_2,
+            Some('\\') => VK_OEM_5,
+            Some(';' | ']') => 0, // what those two keys are in Brazil
+            _ => k,
+        };
+        return CTRL.iter().find(|c| (c.0, c.1) == (k, with)).map(|c| c.2);
+    }
     match (k, with) {
         (VK_F3, 0) => Some(NEXT),
         (VK_F3, SHIFT) => Some(BEFORE),
