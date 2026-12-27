@@ -257,6 +257,7 @@ pub use seven::seven;
 mod tags;
 pub use tags::{rename_tag, set_tags};
 mod sync;
+mod shred; pub(crate) use shred::shred; // secure delete
 pub(crate) use sync::{Sync, has_bin, sync};
 pub(crate) use takeout::{materialize, wait_for};
 pub(crate) use delete::{recycle_modal};

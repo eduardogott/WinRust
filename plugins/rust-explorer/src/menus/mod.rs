@@ -105,6 +105,11 @@ pub(super) fn quick_menu(h: HWND, paths: &[PathBuf], extra: &[(u32, &str)], shor
         reuse(MENU_CALC_SIZE, "\u{E9D9}");
         reuse(MENU_CHECKSUM, "\u{E928}");
         reuse(MENU_VERIFY, "\u{E928}");
+        if extra.iter().any(|e| e.0 == MENU_SHRED) { // one step further in: not to be hit by accident
+            let sub = CreatePopupMenu();
+            menu::item(sub, MENU_SHRED as usize, "\u{E74D}", shred::texts::item(), false);
+            menu::submenu(m, "\u{E72E}", shred::texts::title(), sub);
+        }
         add(MENU_PROPERTIES, "\u{E946}", properties_label());
         add(MENU_MORE, "\u{E712}", more_label());
         (menu::track_at(h, m, at) as u32, share_entries)
@@ -189,6 +194,7 @@ pub(super) fn item_menu(h: HWND, dir: &Path, paths: &[PathBuf], at: Option<POINT
     }
     if !paths.is_empty() { extra.push((MENU_CHECKSUM, checksum::label())); }
     if matches!(paths, [p] if checksum::is_sum_file(p)) { extra.push((MENU_VERIFY, checksum::verify_label())); }
+    if !this_pc(dir) && shred::can(paths) { extra.push((MENU_SHRED, shred::texts::item())); }
     let extra = if jobs::busy() || paths.iter().any(sh::is_portable) { &[][..] } else { &extra[..] };
     // where the click was: the long menu opens at the same spot as the short one
     let at = at.or_else(|| unsafe {
@@ -239,6 +245,7 @@ pub(super) fn item_menu(h: HWND, dir: &Path, paths: &[PathBuf], at: Option<POINT
         }
         Ok(sh::MenuChoice::Custom(MENU_CHECKSUM)) => checksum::start(h, paths.to_vec()),
         Ok(sh::MenuChoice::Custom(MENU_VERIFY)) => checksum::verify(h, paths[0].clone()),
+        Ok(sh::MenuChoice::Custom(MENU_SHRED)) => shred::start(h, paths.to_vec()),
         Ok(sh::MenuChoice::Custom(MENU_SHORTCUT)) => {
             let made = make_shortcuts(h, paths, dir);
             reload(h);

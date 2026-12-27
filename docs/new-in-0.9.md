@@ -40,6 +40,10 @@ what password managers copy, and removing the mod deletes its data.
 - **Checksums:** **Checksums…** in the right-click menu of files or folders shows SHA-256, SHA-1, MD5, SHA-512 and CRC32.
   Paste the value from a download page to see at once whether it matches. **Save as…** writes a `.sha256` (or `.md5`,
   `.sfv`…) file; **Verify checksums** in the menu of such a file says which files are OK, changed or missing.
+- **Secure delete:** right-click, **Secure delete**, **Overwrite and delete permanently…**. It says what it will do and No
+  is the default. Overwriting cannot promise anything on an SSD or where snapshots, OneDrive or backups exist: full disk
+  encryption is what protects. Hard-linked, compressed, encrypted, cloud, network, read-only and system files are left
+  alone, with the reason.
 - **Split view:** Ctrl+Shift+D. Tab or F6 switches sides, Ctrl+F5 copies and Ctrl+F6 moves the selection to the other side.
 - **ZIP with a password:** the archive asks when it is opened; **Compress with password…** makes one (AES-256). Names of files
   inside a ZIP stay readable without the password: the format does not hide them. A 7z made there can hide them too.

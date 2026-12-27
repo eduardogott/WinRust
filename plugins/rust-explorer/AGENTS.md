@@ -46,6 +46,7 @@ The file manager, Recycle Bin and desktop. `main.rs` wires modules, re-exports s
 | `sh/` | Shell COM integration: file ops, portable/MTP, clipboard/thumbs, context menu, drag-and-drop (`mod.rs`, `portable.rs`, `fileop.rs`, `rename_sink.rs`, `clip.rs`, `menu_util.rs`, `menu.rs`, `drop_util.rs`, `drop.rs`, `tab_drop.rs`). |
 | `share/` | Windows share dialog integration. |
 | `shellwin.rs` | Makes the file manager findable as a shell window (`SHOpenFolderAndSelectItems`). |
+| `shred/` | "Secure delete" (submenu in the right-click menu): `rules.rs` (what is refused, pure), `scan.rs` (what is there, with identities), `disk.rs` (overwrite, rename, delete, only through checked handles). Its job is `jobs/shred.rs`. Never try it on files you want. |
 | `slideshow.rs` | Windows' desktop slideshow (`slideshow.ini`, `Desktop Slideshow` key), moved on by a background thread while Explorer is not the shell (#1934). |
 | `split/` | "Split view", a second pane with a folder of its own beside the list: `mod.rs` (state, `current()`, width), `window.rs` (its frame, path and divider), `list.rs` (rows, notifications), `read.rs` (reader thread, trail, order), `keys.rs` (shortcuts, menus), `send.rs` (copy / move to the other pane), `nameask.rs` (rename box). The window's `State` and its icon / picture / search / size workers know nothing of it. |
 | `startup.rs` | the command line and handing a folder to an open window. |

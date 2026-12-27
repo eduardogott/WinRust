@@ -45,6 +45,7 @@ pub(crate) const WM_LINK_MADE: u32 = WM_APP + 49; // worker of the New shortcut 
 pub(crate) const WM_NAMES: u32 = WM_APP + 51; // folder reader -> the "Rename several" dialog: wp = Box<batch::Names> (+50 is the dialogs' own)
 pub(crate) const WM_SPLIT: u32 = WM_APP + 52; // folder reader -> second pane: wp = Box<split::Answer>
 pub(crate) const WM_PASSWORD: u32 = WM_APP + 53; // unpacking worker -> window, sent: ask for a password (zippass)
+pub(crate) const WM_SHRED: u32 = WM_APP + 54; // secure delete's scan -> window: wp = Box<shred::scan::Plan>
 pub(crate) const WM_PREVIEW: u32 = WM_APP + 47; // details preview worker -> pane: picture or icon waiting in PREVIEW_DONE
 
 /// Typed handle for a `WM_APP` message whose `WPARAM` carries an owned `Box<T>`.
@@ -106,6 +107,7 @@ pub(crate) const ROWS: Msg<crate::listing::Answer> = Msg::new(WM_ROWS);
 pub(crate) const DESTHUMB: Msg<crate::desk_thumbs::ThumbResult> = Msg::new(WM_DESTHUMB);
 pub(crate) const NAMES: Msg<crate::batch::Names> = Msg::new(WM_NAMES);
 pub(crate) const SPLIT: Msg<crate::split::Answer> = Msg::new(WM_SPLIT);
+pub(crate) const SHRED: Msg<crate::shred::scan::Plan> = Msg::new(WM_SHRED);
 pub(crate) const LINK_MADE: Msg<Result<PathBuf, String>> = Msg::new(WM_LINK_MADE);
 
 /// Wrapping generation counter shared between UI state and background workers.
@@ -174,6 +176,7 @@ mod tests {
             ("WM_NAMES", WM_NAMES),
             ("WM_SPLIT", WM_SPLIT),
             ("WM_PASSWORD", WM_PASSWORD),
+            ("WM_SHRED", WM_SHRED),
         ];
         let mut seen = HashSet::new();
         for &(name, id) in ids {

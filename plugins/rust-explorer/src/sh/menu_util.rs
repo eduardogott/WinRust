@@ -126,6 +126,26 @@ pub(crate) fn keep_on_screen(before: Vec<isize>) {
     });
 }
 
+/// Our commands at the top of Windows' menu. Secure delete does not go there, beside the everyday ones: it sits at the
+/// very end, one step further in.
+pub(super) unsafe fn insert_extra<S: AsRef<str>>(menu: HMENU, extra: &[(u32, S)]) {
+    if extra.is_empty() { return; }
+    let wide_of = |t: &str| t.encode_utf16().chain([0]).collect::<Vec<u16>>();
+    unsafe {
+        let _ = InsertMenuW(menu, 0, MF_BYPOSITION | MF_SEPARATOR, 0, PCWSTR::null());
+        for (id, text) in extra.iter().rev().filter(|e| e.0 != crate::MENU_SHRED) {
+            let t = wide_of(text.as_ref());
+            let _ = InsertMenuW(menu, 0, MF_BYPOSITION | MF_STRING, *id as usize, PCWSTR(t.as_ptr()));
+        }
+        let Some((id, text)) = extra.iter().find(|e| e.0 == crate::MENU_SHRED) else { return };
+        let Ok(sub) = CreatePopupMenu() else { return };
+        let (item, title) = (wide_of(text.as_ref()), wide_of(crate::shred::texts::title()));
+        let _ = AppendMenuW(sub, MF_STRING, *id as usize, PCWSTR(item.as_ptr()));
+        let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());
+        let _ = AppendMenuW(menu, MF_POPUP, sub.0 as usize, PCWSTR(title.as_ptr()));
+    }
+}
+
 pub enum MenuChoice { Dismissed, Shell { mutates: bool }, Delete, Rename, Paste, Custom(u32) }
 
 pub(super) fn command_verb(cm: &IContextMenu, id: i32) -> Option<String> {

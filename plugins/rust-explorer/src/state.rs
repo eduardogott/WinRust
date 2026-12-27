@@ -176,6 +176,7 @@ pub(crate) const MENU_ZIP_LOCK: u32 = 0x9023; // Compress with password
 pub(crate) const MENU_TAGS: u32 = 0x9024;
 pub(crate) const MENU_COMPARE: u32 = 0x9025; // two folders
 pub(crate) const MENU_VERIFY: u32 = 0x9026; // a .sha256 (or other checksum) file
+pub(crate) const MENU_SHRED: u32 = 0x9027; // secure delete, in a submenu of its own
 
 
 
