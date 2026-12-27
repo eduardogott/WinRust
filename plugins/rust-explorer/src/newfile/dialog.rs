@@ -8,7 +8,7 @@ pub(super) const WM_DLG_LEAVE: u32 = 0x02A3;
 pub(super) const EN_CHANGE: usize = 0x0300;
 const ID_EXT: usize = 101;
 const ID_NAME: usize = 102;
-pub(crate) const ERROR_RED: u32 = 0x00C4_2B1C;
+pub(crate) const ERROR_RED: u32 = 0x001C_2BC4; // a COLORREF: 0x00BBGGRR
 
 struct Dlg {
     win: HWND,

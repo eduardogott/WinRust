@@ -203,7 +203,7 @@ pub unsafe fn init_shell_popup(m: HMENU) {
                 crate::MENU_CMD | crate::MENU_TERM => "\u{E756}",
                 crate::MENU_CODE => "\u{E943}",
                 crate::MENU_CALC_SIZE => "\u{E9D9}",
-                crate::MENU_CHECKSUM => "\u{E928}",
+                crate::MENU_CHECKSUM | crate::MENU_VERIFY => "\u{E928}",
                 _ => "",
             },
             checked: false, shell: true, default: mi.fState & MFS_DEFAULT != 0,
