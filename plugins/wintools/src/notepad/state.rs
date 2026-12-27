@@ -29,7 +29,6 @@ thread_local! {
     pub(super) static DOCS: RefCell<Vec<Doc>> = const { RefCell::new(Vec::new()) };
     pub(super) static CUR: Cell<usize> = const { Cell::new(0) };
     pub(super) static MAIN_H: Cell<isize> = const { Cell::new(0) };
-    pub(super) static FIND: RefCell<(String, String)> = const { RefCell::new((String::new(), String::new())) };
     pub(super) static FACE: RefCell<Option<LOGFONTW>> = const { RefCell::new(None) };
     pub(super) static ZOOM: Cell<u32> = const { Cell::new(100) };
     pub(super) static BAR: Cell<isize> = const { Cell::new(0) }; // the menus, opened from the buttons under the tabs
@@ -138,7 +137,8 @@ pub(super) fn layout() {
     let (strip, row, status) = (px(STRIP), px(ROW), px(STATUS));
     let plus = px(36);
     let width = ((cx - plus - px(16)) / docs.len().max(1) as i32).min(px(220));
-    let (top, high) = (strip + row + 1, cy - strip - row - 1 - status);
+    let bar = if docs.is_empty() { 0 } else { super::find::arrange(strip + row + 1, cx) };
+    let (top, high) = (strip + row + 1 + bar, cy - strip - row - 1 - bar - status);
     let numbers = if docs.is_empty() { 0 } else { super::gutter::arrange(top, high) };
     for (i, d) in docs.iter().enumerate() {
         place(d.tab as HWND, px(8) + i as i32 * width, px(8), width - px(2), strip - px(8));
@@ -184,7 +184,11 @@ pub(super) fn status_parts() -> Option<[String; 5]> {
     if let Some([place, size]) = super::big::status(e) {
         return Some([place, size, format!("{}%", ZOOM.get()), eol.into(), enc.into()]);
     }
-    Some([tf!("Стр {}, стлб {}", "Ln {}, Col {}", tw: "第 {} 行，第 {} 欄", uk: "Ряд {}, стп {}", es: "Lín {}, Col {}", line + 1, col + 1), tf!("Символов: {n}", "{n} characters", tw: "{n} 個字元", uk: "Символів: {n}", es: "{n} caracteres"), format!("{}%", ZOOM.get()), eol.into(), enc.into()])
+    let mut parts = [tf!("Стр {}, стлб {}", "Ln {}, Col {}", tw: "第 {} 行，第 {} 欄", uk: "Ряд {}, стп {}", es: "Lín {}, Col {}", line + 1, col + 1), tf!("Символов: {n}", "{n} characters", tw: "{n} 個字元", uk: "Символів: {n}", es: "{n} caracteres"), format!("{}%", ZOOM.get()), eol.into(), enc.into()];
+    if let Some(n) = super::multi::count_label(e) {
+        parts[0] = format!("{} · {n}", parts[0]);
+    }
+    Some(parts)
 }
 
 pub(super) fn status_redraw() {
@@ -201,6 +205,14 @@ pub(super) fn paint(h: HWND) {
         draw::fill(dc, &RECT { bottom: px(STRIP), ..r }, theme::strip());
         let y = px(STRIP) + px(ROW);
         draw::fill(dc, &RECT { top: y, bottom: y + 1, ..r }, p.line);
+        if super::find::is_open() {
+            // the line under the bar
+            let mut at = POINT { x: 0, y: 0 };
+            let e = edit();
+            unsafe { windows_sys::Win32::Graphics::Gdi::ClientToScreen(e, &mut at) };
+            unsafe { windows_sys::Win32::Graphics::Gdi::ScreenToClient(h, &mut at) };
+            draw::fill(dc, &RECT { top: at.y - 1, bottom: at.y, ..r }, p.line);
+        }
         let s = RECT { top: r.bottom - px(STATUS), ..r };
         draw::fill(dc, &RECT { bottom: s.top + 1, ..s }, p.line);
         let Some([pos, count, zoom, eol, enc]) = parts else { return };

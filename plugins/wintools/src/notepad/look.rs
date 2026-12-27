@@ -102,7 +102,7 @@ unsafe extern "system" fn edit_proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM, _
 }
 
 /// The text as the control counts it: a line ends with one \r.
-fn raw(e: HWND) -> Vec<u16> {
+pub(super) fn raw(e: HWND) -> Vec<u16> {
     let q = GETTEXTLENGTHEX { flags: GTL_NUMCHARS | GTL_PRECISE, codepage: 1200 };
     let n = send(e, EM_GETTEXTLENGTHEX, &q as *const _ as usize, 0).max(0) as usize;
     let mut b = vec![0u16; n + 1];

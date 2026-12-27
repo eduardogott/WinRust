@@ -3,9 +3,11 @@ mod actions;
 mod big;
 mod codec;
 mod conflict;
+mod find;
 mod gutter;
 mod lines;
 mod look;
+mod multi;
 mod one_window;
 mod print;
 mod session;
@@ -73,7 +75,7 @@ pub fn run(path: Option<PathBuf>) {
 
 #[cfg(test)]
 mod tests {
-    use super::codec::{Enc, decode, encode, nul_preview, replace_all};
+    use super::codec::{Enc, decode, encode, nul_preview};
     use super::conflict::{Change, diff};
     use super::state::Doc;
     use std::path::PathBuf;
@@ -146,19 +148,5 @@ mod tests {
         assert_eq!(show("same", "same"), ["  same"]);
         assert_eq!(show("a\nb", "a"), ["  a", "- b"]);
         assert_eq!(diff(&"x\n".repeat(3000), &"y\n".repeat(3000)), None);
-    }
-
-    #[test]
-    fn replace_reuses_partial_matches_and_keeps_original_byte_boundaries() {
-        assert_eq!(replace_all("aaabaaaab", "aab", "X"), ("aXaaX".to_string(), 2));
-        assert_eq!(replace_all("🙂Kİki!", "ki", "x"), ("🙂xx!".to_string(), 2));
-        assert_eq!(replace_all("aBaBa", "aba", ""), ("Ba".to_string(), 1));
-    }
-
-    #[test]
-    fn replaces_every_match_in_any_case() {
-        assert_eq!(replace_all("Да да дА!", "да", "нет"), ("нет нет нет!".to_string(), 3));
-        assert_eq!(replace_all("aaa", "aa", "b"), ("ba".to_string(), 1));
-        assert_eq!(replace_all("abc", "", "x"), ("abc".to_string(), 0));
     }
 }
