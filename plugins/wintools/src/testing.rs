@@ -3,6 +3,12 @@ use crate::gui::*;
 use std::path::PathBuf;
 use windows_sys::Win32::Graphics::Gdi::*;
 
+/// One window test at a time: they share the screen, the focus and the mouse, and a program has only one thread with windows.
+pub fn alone() -> std::sync::MutexGuard<'static, ()> {
+    static ONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    ONE.lock().unwrap_or_else(|e| e.into_inner())
+}
+
 pub fn pump(until: impl Fn() -> bool) {
     let begin = std::time::Instant::now();
     let mut m: MSG = unsafe { std::mem::zeroed() };

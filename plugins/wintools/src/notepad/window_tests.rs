@@ -3,7 +3,7 @@ use super::state::*;
 use super::syntax::Kind;
 use super::view::{self, View};
 use super::{actions::proc, big, look, tabs, tom::Text};
-use crate::{gui::*, richedit::*, testing::{pump, shot}};
+use crate::{gui::*, richedit::*, testing::{alone, pump, shot}};
 use std::path::PathBuf;
 use windows_sys::Win32::System::LibraryLoader::LoadLibraryW;
 use winrust_common::style::{pal, style};
@@ -32,6 +32,7 @@ fn caret(e: HWND, at: i32) {
 
 #[test]
 fn colours_and_numbers_follow_the_text() {
+    let _one = alone();
     let h = start(View { wrap: true, numbers: true, colours: true });
     let long = format!("\"b\": \"{}\"", "word ".repeat(80));
     let text = format!("{{\r\n\"a\": 1,\r\n{long},\r\n/* x\r\ny */ \"c\": true\r\n}}\r\n{}", "\"n\": 5,\r\n".repeat(300));
@@ -82,6 +83,7 @@ fn colours_and_numbers_follow_the_text() {
 
 #[test]
 fn a_file_too_large_to_edit_is_shown_from_the_disk() {
+    let _one = alone();
     let h = start(View { wrap: true, numbers: true, colours: true });
     let mut text = String::new();
     for i in 1..=200_000 {

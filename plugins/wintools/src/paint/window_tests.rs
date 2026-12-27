@@ -5,7 +5,7 @@ use super::shapes::Shape;
 use super::state::*;
 use super::tools::Tool;
 use super::{files, proc, sheet, text, texts};
-use crate::{gui::*, testing::{pump, shot}};
+use crate::{gui::*, testing::{alone, pump, shot}};
 use std::path::PathBuf;
 
 const RED: u32 = 0xFFED_1C24;
@@ -54,6 +54,7 @@ fn folder() -> PathBuf {
 
 #[test]
 fn drawing_undo_and_the_file() {
+    let _one = alone();
     let h = start();
     assert_eq!((picture().w, picture().h), FIRST);
     let empty = picture();
@@ -116,6 +117,7 @@ fn drawing_undo_and_the_file() {
 
 #[test]
 fn selection_paste_and_the_whole_picture() {
+    let _one = alone();
     let h = start();
     with(|a| a.load(Canvas::new(300, 200, WHITE).unwrap(), None));
     all_new();
@@ -201,6 +203,7 @@ fn a_file_that_is_no_picture_leaves_the_old_one() {
 #[test]
 #[ignore = "takes the clipboard of the person at the computer"]
 fn through_the_clipboard() {
+    let _one = alone();
     let h = start();
     let mut c = Canvas::new(31, 17, 0).unwrap();
     c.px[40] = RED;
