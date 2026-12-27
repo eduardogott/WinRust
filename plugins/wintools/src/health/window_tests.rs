@@ -8,7 +8,7 @@ use std::sync::atomic::Ordering::Relaxed;
 
 fn drive(number: u32, model: &str, health: Health, spinning: bool) -> Drive {
     let about = Descriptor { model: model.into(), serial: "S4EVNX0R123456".into(), firmware: "2B2Q".into(), bus: if spinning { 11 } else { 17 }, removable: false };
-    Drive { number, about, bytes: Some(1_000_204_886_016), spinning: Some(spinning), temperature: Some(41), health }
+    Drive { number, about, bytes: Some(1_000_204_886_016), spinning: Some(spinning), temperature: Some(41), limit: Some(70), health }
 }
 
 #[test]
@@ -22,8 +22,14 @@ fn drives_are_listed_and_the_serial_shows_on_demand() {
         drive(1, "Example HDD", Health::Ata(smart::ata(&data, Some(&limits)).unwrap()), true),
         drive(2, "USB stick", Health::None(Missing::Bus), false),
     ]);
+    warn::ui::show(h, warn::task::Task::On, 1_800_000_000);
     pump(|| true);
     shot(h, "health-nvme.bmp");
+    unsafe { SetWindowPos(h, std::ptr::null_mut(), 0, 0, px(820), px(480), SWP_NOMOVE | SWP_NOZORDER) };
+    warn::ui::show(h, warn::task::Task::Missing, 0);
+    pump(|| true);
+    shot(h, "health-small.bmp");
+    unsafe { SetWindowPos(h, std::ptr::null_mut(), 0, 0, px(1080), px(660), SWP_NOMOVE | SWP_NOZORDER) };
     let at = STATE.with_borrow(|s| report::rows(&s.drives[0], false).iter().position(|r| r.0 == report::serial_label()).unwrap());
     serial_line(h, at as i32);
     assert!(STATE.with_borrow(|s| s.serial));

@@ -70,6 +70,7 @@ fn main() {
         "disks" => disks::run(),
         "player" => player::run(file),
         "paint" => paint::run(file),
+        "health" if rest.first().is_some_and(|a| a == "--check") => health::check(),
         "health" => health::run(),
         "env" => env::run(&rest.iter().map(|a| a.to_string_lossy().into_owned()).collect::<Vec<_>>()),
         "awake" => awake::run(&rest.iter().map(|a| a.to_string_lossy().into_owned()).collect::<Vec<_>>()),

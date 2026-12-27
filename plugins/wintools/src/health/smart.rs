@@ -123,6 +123,12 @@ pub fn descriptor(b: &[u8]) -> Option<Descriptor> {
     Some(Descriptor { model, firmware: text(20), serial: text(24), bus: u32_at(b, 28)?, removable: *b.get(10)? != 0 })
 }
 
+/// From the same descriptor: the temperature the drive itself calls too high (its warning one, else its critical one).
+pub fn temperature_limit(b: &[u8]) -> Option<i32> {
+    let at = |at| u16_at(b, at).map(|v| v as i16 as i32).filter(|t| (1..=150).contains(t));
+    at(10).or_else(|| at(8))
+}
+
 /// STORAGE_TEMPERATURE_DATA_DESCRIPTOR: the first sensor's reading.
 pub fn temperature(b: &[u8]) -> Option<i32> {
     let sensors = u16_at(b, 12)?;

@@ -7,6 +7,7 @@ mod smart;
 mod speed;
 mod test_ui;
 mod verdict;
+mod warn;
 #[cfg(all(test, windows))]
 mod window_tests;
 
@@ -14,6 +15,7 @@ use crate::gui::*;
 use read::{Drive, Health};
 use std::cell::RefCell;
 use std::sync::Mutex;
+pub use warn::check;
 use winrust_common::t;
 
 const DRIVES: usize = 100;
@@ -141,13 +143,14 @@ fn layout(h: HWND) {
     let reasons = text(item(h, WHY)).lines().count().min(5) as i32 * px(17);
     place(item(h, WHY), px(10), drives + px(14), cx - px(20), reasons);
     let top = drives + px(18) + reasons;
-    let low = cy - px(112);
+    let low = cy - px(142);
     let width = if table { px(400) } else { cx - px(16) };
     place(item(h, DETAILS), px(8), top, width, low - top);
     place(item(h, ATTRIBUTES), width + px(16), top, cx - width - px(24), low - top);
     send(item(h, DETAILS), LVM_SETCOLUMNWIDTH, 1, (width - px(194)) as isize);
     place(item(h, NOTE), px(10), low + px(4), cx - px(20), px(18));
     test_ui::layout(h, low + px(28));
+    warn::ui::layout(h, cy - px(72));
     let bottom = cy - px(38);
     place(item(h, REFRESH), cx - px(128), bottom, px(120), px(30));
     place(item(h, ADMIN), cx - px(424), bottom, px(288), px(30));
@@ -172,6 +175,7 @@ fn create(h: HWND) {
     ctl(h, "BUTTON", t!("Обновить (F5)", "Refresh (F5)", tw: "重新整理 (F5)", uk: "Оновити (F5)", es: "Actualizar (F5)", pt: "Atualizar (F5)", de: "Neu lesen (F5)", fr: "Actualiser (F5)"), WS_TABSTOP, 0, REFRESH);
     ctl(h, "BUTTON", t!("🛡 Прочитать от администратора", "🛡 Read as administrator", tw: "🛡 以系統管理員身分讀取", uk: "🛡 Прочитати від адміністратора", es: "🛡 Leer como administrador", pt: "🛡 Ler como administrador", de: "🛡 Als Administrator lesen", fr: "🛡 Lire en administrateur"), WS_TABSTOP, 0, ADMIN);
     test_ui::create(h);
+    warn::ui::create(h);
 }
 
 /// A click or Enter on the serial number's line shows it, or hides it again.
@@ -227,13 +231,16 @@ unsafe extern "system" fn proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRE
                     REFRESH => load(h),
                     ADMIN => elevate(h, "health"),
                     TEST => test_ui::command(h, TEST),
+                    warn::ui::SWITCH => drop(send(item(h, warn::ui::SWITCH), BM_CLICK, 0, 0)),
                     _ => {}
                 }
             }
+            warn::ui::SWITCH => warn::ui::command(h),
             id => test_ui::command(h, id),
         },
         WM_TIMER => test_ui::tick(h),
         test_ui::DONE => test_ui::done(h),
+        warn::ui::DONE => warn::ui::done(h),
         WM_DESTROY => {
             test_ui::stop();
             unsafe { PostQuitMessage(0) };
@@ -253,6 +260,7 @@ fn make() -> HWND {
 pub fn run() {
     let h = make();
     load(h);
+    warn::ui::load(h);
     crate::anim::open(h);
     unsafe {
         ShowWindow(h, SW_SHOW);
