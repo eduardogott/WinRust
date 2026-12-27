@@ -216,6 +216,13 @@ pub(crate) fn rx_install() -> Result<(), String> {
     r
 }
 
+/// Folders open in Explorer again, for every user who is signed in: with what was saved, or without our command.
+pub(crate) fn clear_folders() -> Result<(), String> {
+    let saved = winrust_common::reg::get_text(RX_STATE, RX_USER_SID).filter(|s| ensure_user_hive_loaded(s).is_ok());
+    let restored = saved.as_deref().map_or(Ok(()), restore_folder_bindings);
+    clear_remaining_our_bindings(&[]).and(restored)
+}
+
 pub(crate) fn rx_uninstall() -> Result<(), String> {
     let has_snapshot = AUTO_RESTART_SHELL.load(trim_read)?.is_some();
     if !has_snapshot && trim_read(RX_SETUP_PENDING)? == Some(1) {

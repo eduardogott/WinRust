@@ -47,3 +47,7 @@ jobs:
         with:
           name: ${{ matrix.artifact }}
           path: target/release/plugin-launcher.exe
+      # last, so that the installer is there even when this fails: it installs and removes WinRust on the runner itself
+      - name: Install, lose a program, restore Windows, compare
+        if: matrix.name == 'build'
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\test-restore.ps1

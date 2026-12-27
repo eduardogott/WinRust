@@ -67,6 +67,7 @@ pub(crate) fn updater_sync() {
     } else {
         let _ = crate::task::stop(TASK); // fails when the watcher is not running; what matters is that home() goes below
         let _ = crate::task::delete(TASK);
+        watch_over_no_more();
         let _ = fs::remove_file(start_lnk(UPDATER_LNK));
         let _ = fs::remove_file(i18n::install::updater_exe());
         notify_ui::unregister_toast();
@@ -185,6 +186,7 @@ pub(super) fn enable() -> Result<(), String> {
         sync_arp_version(v); // the loop above wrote this older copy's version
     }
     sync_updater_presence(&me);
+    soft("WinRust-check", watch_over());
     if !autoupdate_enabled() {
         return crate::task::set_enabled(TASK, false);
     }

@@ -64,7 +64,19 @@ pub(crate) fn wt_install() -> Result<(), String> {
     tool_install("wintools.exe", &wt_dir(), None)?;
     wt_links(false);
     soft("Open with", wt_open_with());
+    soft(DRIVE_TASK, wt_drive_task());
     wt_redirect()
+}
+
+/// Looks at the drives once a day and tells when one gets worse; the switch is in the Drive health window
+/// (`plugins/wintools/src/health/warn/task.rs` knows the task by this name).
+const DRIVE_TASK: &str = "WinRust drive check";
+
+fn wt_drive_task() -> Result<(), String> {
+    let off = crate::task::enabled(DRIVE_TASK) == Some(false); // an update keeps the user's choice
+    // reading what a drive says about itself needs administrator rights
+    user_task(DRIVE_TASK, &wt_dir().join("wintools.exe"), "health --check", true, crate::task::When::Daily)?;
+    if off { crate::task::set_enabled(DRIVE_TASK, false) } else { Ok(()) }
 }
 
 /// "Open with" and Default apps entries; Windows lets only the user pick the default.
@@ -107,6 +119,7 @@ fn wt_open_without() {
 
 pub(crate) fn wt_uninstall() -> Result<(), String> {
     wt_restore()?; // first: with the exe gone, Notepad and the rest would not start at all
+    let _ = crate::task::delete(DRIVE_TASK);
     wt_links(true);
     wt_open_without();
     tool_remove("wintools.exe", &wt_dir(), None);

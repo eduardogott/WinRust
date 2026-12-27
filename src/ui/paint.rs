@@ -104,7 +104,7 @@ pub(crate) unsafe fn footer(ui: &Ui, s: &State, hover: Option<usize>) {
     match s.page {
         0 if s.upd => {}
         0 if rows().any(|i| INSTALLED[i].load(Relaxed)) => {
-            ui.text(t!("Удалить WinRust", "Remove WinRust", ja: "WinRust を削除", pt: "Remover a WinRust", zh: "移除 WinRust", es: "Quitar WinRust", de: "WinRust entfernen", fr: "Désinstaller WinRust", tr: "WinRust'u kaldır", tw: "移除 WinRust", ko: "WinRust 제거", uk: "Видалити WinRust"), rollback_box(), 13.0, 400, if hot(ID_ROLLBACK) { TEXT } else { rgb(255, 138, 128) }, left);
+            ui.text(t!("Вернуть Windows как было", "Restore Windows", ja: "Windows を元に戻す", pt: "Restaurar o Windows", zh: "恢复 Windows", es: "Restaurar Windows", de: "Windows wiederherstellen", fr: "Restaurer Windows", tr: "Windows'u geri yükle", tw: "還原 Windows", ko: "Windows 되돌리기", uk: "Повернути Windows"), rollback_box(), 13.0, 400, if hot(ID_ROLLBACK) { TEXT } else { rgb(255, 138, 128) }, left);
             if winrust_common::shortcuts::tool_exe().is_some() {
                 ui.text(t!("Горячие клавиши…", "Shortcuts…", ja: "ショートカット…", pt: "Atalhos…", zh: "快捷键设置…", es: "Accesos directos.", tw: "快速鍵…", uk: "Гарячі клавіші…"), shortcuts_box(), 13.0, 600, link(ID_SHORTCUTS), left);
             }

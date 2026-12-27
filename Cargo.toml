@@ -122,6 +122,10 @@ name = "explorer-service-state"
 path = "src/install/explorer/service_state.rs"
 
 [[test]]
+name = "sweep-rule"
+path = "src/install/sweep_rule.rs"
+
+[[test]]
 name = "explorer-guests"
 path = "src/install/explorer/guests.rs"
 

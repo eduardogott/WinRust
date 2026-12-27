@@ -17,6 +17,8 @@ pub enum When {
     /// Every hour at this minute (0-59) when a network is up; one missed while the PC was off runs after the start (the SYSTEM updater).
     /// Not a boot trigger: that one does not fire after a Fast Startup shutdown.
     Hourly(u64),
+    /// Once a day at noon, or after the next start, and a few minutes after sign-in: the drive check.
+    Daily,
 }
 
 /// Who it runs as: a user's SID with their interactive token, or None for SYSTEM.
@@ -41,6 +43,10 @@ impl Task<'_> {
             (When::Logon, Some(u)) => format!("<LogonTrigger><UserId>{u}</UserId></LogonTrigger>"),
             (When::Logon, None) => "<LogonTrigger/>".into(),
             (When::OnDemand, _) => String::new(),
+            (When::Daily, u) => {
+                let who = u.as_ref().map(|u| format!("<UserId>{u}</UserId>")).unwrap_or_default();
+                format!("<CalendarTrigger><StartBoundary>2000-01-01T12:10:00</StartBoundary><ScheduleByDay><DaysInterval>1</DaysInterval></ScheduleByDay></CalendarTrigger><LogonTrigger>{who}<Delay>PT5M</Delay></LogonTrigger>")
+            }
             (When::Hourly(minute), _) => format!("<TimeTrigger><Repetition><Interval>PT1H</Interval></Repetition><StartBoundary>2000-01-01T00:{minute:02}:00</StartBoundary></TimeTrigger>"),
         };
         let principal = match &user {
@@ -52,6 +58,7 @@ impl Task<'_> {
         let (instances, limit, extra) = match self.when {
             When::OnDemand => ("Parallel", "PT0S", ""),
             When::Logon => ("IgnoreNew", "PT0S", ""),
+            When::Daily => ("IgnoreNew", "PT10M", "<StartWhenAvailable>true</StartWhenAvailable>"),
             When::Hourly(_) => ("IgnoreNew", "PT2H", "<StartWhenAvailable>true</StartWhenAvailable><RunOnlyIfNetworkAvailable>true</RunOnlyIfNetworkAvailable>"),
         };
         let args = if self.args.is_empty() { String::new() } else { format!("<Arguments>{}</Arguments>", esc(self.args)) };
@@ -79,6 +86,11 @@ fn root() -> Result<ITaskFolder, String> {
         s.Connect(&v, &v, &v, &v).map_err(|e| e.to_string())?;
         s.GetFolder(&BSTR::from("\\")).map_err(|e| e.to_string())
     }
+}
+
+/// None: there is no such task.
+pub fn enabled(name: &str) -> Option<bool> {
+    unsafe { root().ok()?.GetTask(&BSTR::from(name)).ok()?.Enabled() }.ok().map(|e| e == VARIANT_TRUE)
 }
 
 /// Starts a registered task now.
@@ -164,6 +176,7 @@ mod tests {
     fn task_scheduler_accepts_the_hourly_definition() {
         use windows::Win32::System::TaskScheduler::TASK_VALIDATE_ONLY;
         let x = Task { name: "x", exe: Path::new(r"C:\x.exe"), args: "", user: None, highest: true, when: When::Hourly(59) }.xml();
+        let daily = Task { name: "x", exe: Path::new(r"C:\x.exe"), args: "", user: Some("S-1-5-18"), highest: true, when: When::Daily }.xml();
         let v = VARIANT::default();
         // on success there is no task object to return, which the binding reports as an error with an S_OK code
         let check = |x: &str| match unsafe { root().unwrap().RegisterTask(&BSTR::from("WinRust-test-validate"), &BSTR::from(x), TASK_VALIDATE_ONLY.0, &v, &v, TASK_LOGON_SERVICE_ACCOUNT, &v) } {
@@ -171,6 +184,7 @@ mod tests {
             _ => Ok(()),
         };
         assert_eq!(check(&x), Ok(()));
+        assert_eq!(check(&daily), Ok(()));
         assert!(check(&x.replace("PT1H", "hourly")).is_err(), "a broken definition is refused");
     }
 
