@@ -7,6 +7,7 @@ mod devices;
 mod disks;
 mod env;
 mod events;
+mod guard;
 mod health;
 mod notepad;
 mod notify;
@@ -37,24 +38,38 @@ const TOOLS: [(&str, &str, &str); 12] = [
 ];
 
 fn main() {
-    let mut args = std::env::args_os().skip(1);
+    let mut args = std::env::args_os().skip(1).peekable();
+    let guarded = args.next_if(|a| a == guard::INNER).is_some();
     let tool = args.next().and_then(|a| a.into_string().ok()).unwrap_or_default();
     let rest: Vec<std::ffi::OsString> = args.collect();
+    if tool == redirect::WINDOWS {
+        return guard::windows_own(&rest);
+    }
     let mut file = rest.first().map(std::path::PathBuf::from);
     // started by Windows in place of one of its own programs (IFEO): the first argument is that program
-    let tool = if tool.to_lowercase().ends_with(".exe") {
+    let stands_in = tool.to_lowercase().ends_with(".exe");
+    let tool = if stands_in {
         let args: Vec<String> = rest.iter().map(|a| a.to_string_lossy().into_owned()).collect();
         match redirect::route(&tool, &args) {
             redirect::To::Tool(t, f) => {
                 file = f.map(Into::into);
                 t.to_string()
             }
-            redirect::To::Windows => return redirect::pass_through(&tool),
+            redirect::To::Windows => redirect::pass_through(&tool, &redirect::own_tail()),
             redirect::To::Exit => return,
         }
     } else {
         tool
     };
+    if guarded {
+        winrust_common::crash::log_panics("wintools");
+        #[cfg(debug_assertions)] // to try the way back by hand
+        if std::env::var_os("WINRUST_TEST_FAULT").is_some() {
+            unsafe { std::ptr::null_mut::<u32>().write_volatile(1) };
+        }
+    } else {
+        guard::stand_by(&tool, stands_in); // comes back only for a tool that Windows has no other for
+    }
     if let Some(i) = TOOLS.iter().position(|t| t.0 == tool) {
         let _ = gui::PROGRAMS.set(&TOOLS);
         gui::ICON.store(i + 1, std::sync::atomic::Ordering::Relaxed);

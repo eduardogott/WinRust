@@ -148,6 +148,7 @@ fn main() {
         winrust_common::crash::record(&store::dir().join("crash.log"), info);
         sys::start_real_taskmgr(&fallback_args, true);
     }));
+    winrust_common::fallback::on_fault(|| _ = sys::start_real_taskmgr("", true));
     let hidden = args.iter().any(|a| a == "--tray") || (sys::is_admin() && std::fs::remove_file(&tray_flag).is_ok()); // запуск из автозагрузки: сразу в трей
     if bring_running_forward(hidden) {
         return; // одно окно, как у системного диспетчера: каждый Ctrl+Shift+Esc не плодит копии (#172)

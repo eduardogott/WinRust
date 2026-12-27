@@ -82,15 +82,33 @@ fn run_and_wait(verb: &str, exe: &str, args: &str, show: i32) -> Result<u32, u32
     }
 }
 
-/// Starts the real program with the same command line. A process created for debugging skips IFEO.
-pub fn pass_through(program: &str) {
+/// What we were started with, our own name left out, as it was typed.
+pub fn own_tail() -> String {
     let line = unsafe {
         let p = GetCommandLineW();
         let n = (0..).take_while(|&i| *p.add(i) != 0).count();
         String::from_utf16_lossy(std::slice::from_raw_parts(p, n))
     };
-    let tail = tail(&line);
-    let mut cmd = w(tail);
+    tail(&line).to_string()
+}
+
+fn full(program: &str, root: &str) -> String {
+    if program.contains(['\\', '/', ':']) {
+        return program.into();
+    }
+    let at = |dir: &str| format!(r"{dir}\{program}");
+    let system = at(&format!(r"{root}\System32"));
+    if std::path::Path::new(&system).is_file() { system } else { at(root) }
+}
+
+/// First word of a start that asks for Windows' own program, whatever `route` says.
+pub const WINDOWS: &str = "--windows";
+
+/// Starts the real program with the command line `line` and ends with its exit code. A process created for debugging skips IFEO.
+pub fn pass_through(program: &str, line: &str) -> ! {
+    // the name can come as it was typed, without a path: Windows would look for it in the current folder only
+    let program = &full(program, &std::env::var("SystemRoot").unwrap_or_else(|_| r"C:\Windows".into()));
+    let mut cmd = w(line);
     unsafe {
         let mut si: STARTUPINFOW = std::mem::zeroed();
         si.cb = size_of::<STARTUPINFOW>() as u32;
@@ -105,7 +123,7 @@ pub fn pass_through(program: &str) {
         if error == ERROR_ELEVATION_REQUIRED {
             // ask UAC for ourselves with the same arguments; elevated, the start above succeeds
             if let Ok(me) = std::env::current_exe() {
-                match run_and_wait("runas", &me.display().to_string(), tail, SW_SHOW) {
+                match run_and_wait("runas", &me.display().to_string(), &format!("{WINDOWS} {line}"), SW_SHOW) {
                     Ok(code) => std::process::exit(code as i32),
                     Err(e) => error = e,
                 }

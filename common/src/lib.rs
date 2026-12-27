@@ -23,6 +23,7 @@ pub mod disk;
 #[cfg(feature = "dwrite")]
 pub mod dwrite;
 pub mod eco;
+pub mod fallback;
 pub mod fg;
 pub mod files;
 pub mod folders;

@@ -166,6 +166,7 @@ pub const RECORDS: &[Record] = &[
     rec("crash", Group::Logs, "WinRust", false, &[
         at(Local, "WinRust", Like("", "-crash.log"), Dates::File),
         at(Roaming, "rtaskmgr", One("crash.log"), Dates::File),
+        at(Local, "WinRust", One("fallback.txt"), Dates::File), // which tool crashed when: three in a day and Windows' own opens
     ]),
     rec("logs", Group::Logs, "rs-shell, reshell, topbar", false, &[
         at(Local, "rs-shell", One("log.txt"), Dates::Bracket),
