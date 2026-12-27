@@ -36,6 +36,7 @@ pub fn run(path: Option<PathBuf>) {
     files::com_init();
     let h = window(CLASS, texts::program(), 1230, 850, proc, MAIN, 0);
     state::titles();
+    layout(h); // a hidden window is told its size only when it is shown: too late for fitting the picture
     if let Some(p) = path {
         // a new file named on the command line is made when it is saved
         if p.exists() || files::Format::of(&p).is_none() {

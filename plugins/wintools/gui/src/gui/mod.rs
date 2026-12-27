@@ -172,8 +172,10 @@ pub fn ctl(parent: HWND, class: &str, label: &str, style: u32, ex: u32, id: usiz
     }
 }
 
+/// Moves a control and has it drawn anew. Without `SWP_NOCOPYBITS` Windows copies what stood there, and with it scraps of
+/// the neighbours that were moved just before.
 pub fn place(h: HWND, x: i32, y: i32, cx: i32, cy: i32) {
-    unsafe { MoveWindow(h, x, y, cx.max(0), cy.max(0), 1) };
+    unsafe { SetWindowPos(h, null_mut(), x, y, cx.max(0), cy.max(0), SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOCOPYBITS) };
 }
 
 pub fn client(h: HWND) -> (i32, i32) {
