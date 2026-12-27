@@ -195,7 +195,14 @@ impl Session {
             }
             Some(Change::Still) if !finish && self.phase == Phase::Auto => {
                 self.still += 1;
-                if self.still >= 2 {
+                // three looks, about a second: what loads lazily has come by then
+                if self.still >= 3 {
+                    // something was scrolled and now nothing moves: the end. Else the window may ignore our wheel,
+                    // and the user can scroll it by hand.
+                    if self.image.frames > 1 {
+                        self.set_phase(hw, Phase::Export, t!("Конец", "End reached", zh: "已到底部", tw: "已到底部", ja: "末尾", pt: "Fim", cs: "Konec", es: "Fin", de: "Ende", fr: "Fin", tr: "Son", ko: "끝", uk: "Кінець"));
+                        return;
+                    }
                     self.set_phase(hw, Phase::Paused, t!("Остановка", "Stopped", zh: "滚动已停", tw: "捲動已停", ja: "停止", pt: "Parado", cs: "Zastaveno", es: "Detenido", de: "Gestoppt", fr: "Arrêt", tr: "Durdu", ko: "중지됨"));
                     return;
                 }
