@@ -2,11 +2,11 @@
 //! passed by itself: no shell, no search of PATH.
 pub mod parse;
 
-use std::{io::Read, os::windows::process::CommandExt, path::PathBuf, process::{Command, Stdio}};
+use std::{io::Read, os::windows::process::CommandExt, path::PathBuf, process::{Command, Stdio}, sync::{Arc, Mutex, mpsc}, thread, time::Duration};
 use winrust_common::{t, tf};
 
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-const MAX_OUTPUT: u64 = 4 << 20;
+const MAX_OUTPUT: usize = 4 << 20;
 /// winget's "no applicable update", which `upgrade` without an id may return for an empty list.
 const NO_UPDATE: u32 = 0x8A15_002B;
 
@@ -20,13 +20,26 @@ pub fn find() -> Option<PathBuf> {
 /// (exit code, what it wrote).
 fn run(winget: &PathBuf, args: &[&str]) -> Result<(u32, String), String> {
     let mut child = Command::new(winget).args(args).creation_flags(CREATE_NO_WINDOW).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().map_err(|e| e.to_string())?;
-    let mut out = Vec::new();
+    let out = Arc::new(Mutex::new(Vec::new()));
+    let (done, finished) = mpsc::channel();
     if let Some(mut pipe) = child.stdout.take() {
-        let _ = (&mut pipe).take(MAX_OUTPUT).read_to_end(&mut out);
-        // the rest is read and dropped, or a long report would leave winget waiting for ever
-        let _ = std::io::copy(&mut pipe, &mut std::io::sink());
+        let out = out.clone();
+        thread::spawn(move || {
+            let mut piece = [0u8; 4096];
+            // past the limit it is read and dropped, or a long report would leave winget waiting for ever
+            while let Ok(n @ 1..) = pipe.read(&mut piece) {
+                let mut out = out.lock().unwrap_or_else(|e| e.into_inner());
+                if out.len() < MAX_OUTPUT {
+                    out.extend_from_slice(&piece[..n]);
+                }
+            }
+            let _ = done.send(());
+        });
     }
     let status = child.wait().map_err(|e| e.to_string())?;
+    // an installer may start the program it installed, which keeps our pipe open: winget has ended, so do not wait for it
+    let _ = finished.recv_timeout(Duration::from_secs(2));
+    let out = out.lock().unwrap_or_else(|e| e.into_inner());
     Ok((status.code().unwrap_or(-1) as u32, String::from_utf8_lossy(&out).into_owned()))
 }
 
