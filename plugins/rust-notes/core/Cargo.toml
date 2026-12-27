@@ -1,0 +1,13 @@
+[package]
+name = "notes-core"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-only"
+
+[dependencies]
+unicode-segmentation = "1"
+# only for HTML; what the window shows is parsed in `inline` and `lines`
+pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
+
+[lints]
+workspace = true
