@@ -197,6 +197,21 @@ pub(crate) const PLUGINS: &[Plugin] = &[
         glyph: "\u{EF3C}",
     },
     Plugin {
+        name: "rust-convert",
+        title: Tr("Конвертер", "Converter", "コンバーター", "Conversor", "格式转换器"),
+        group: APPS,
+        desc: Tr("Переводит видео, звук и картинки в другие форматы: окно для FFmpeg с готовыми наборами и всеми настройками, размер файла по желанию, обрезка, GIF, субтитры, склейка. FFmpeg ставится отдельно, одним нажатием.", "Turns video, sound and pictures into other formats: a window for FFmpeg with ready choices and every option, a wanted file size, cutting, GIF, subtitles, joining. FFmpeg is installed separately, with one click.", "動画、音声、画像を別の形式に変換します。FFmpeg のためのウィンドウで、用意された設定とすべてのオプション、目標ファイル サイズ、切り取り、GIF、字幕、結合に対応します。FFmpeg は別途、ワンクリックでインストールします。", "Converte vídeo, som e imagens para outros formatos: uma janela para o FFmpeg com escolhas prontas e todas as opções, tamanho de arquivo desejado, corte, GIF, legendas, junção. O FFmpeg é instalado à parte, com um clique.", "把视频、声音和图片转换成其他格式：FFmpeg 的图形窗口，提供现成方案和全部选项，可指定文件大小、剪切、制作 GIF、添加字幕、合并。FFmpeg 需单独安装，一键即可。"),
+        warn: Tr("Ничего системного не меняется: файл в Program Files и ярлык в меню Пуск.", "Nothing in the system is changed: a file in Program Files and a Start menu shortcut.", "システムは何も変更されません: Program Files 内のファイルとスタート メニューのショートカットのみです。", "Nada no sistema é alterado: um arquivo em Program Files e um atalho no menu Iniciar.", "不更改系统里的任何东西：只在 Program Files 里放一个文件，并建一个开始菜单快捷方式。"),
+        installed: || small_installed("rust-convert"),
+        actions: Some((
+            || small_install("rust-convert"),
+            || small_uninstall("rust-convert"),
+        )),
+        settings: false,
+        bulk: true,
+        glyph: "\u{E8AB}",
+    },
+    Plugin {
         name: "rust-manual",
         title: Tr("Справочник WinRust", "WinRust Manual", "WinRust マニュアル", "Manual do WinRust", "WinRust 手册"),
         group: APPS,

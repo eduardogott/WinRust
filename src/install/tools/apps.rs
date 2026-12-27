@@ -64,6 +64,7 @@ fn small_lnk(name: &str) -> &'static str {
         "rust-startup" => "WinRust Startup",
         "rust-pdf" => "WinRust PDF",
         "rust-notes" => "WinRust Notes",
+        "rust-convert" => "WinRust Converter",
         "rust-manual" => MANUAL_LNK,
         _ => "WinRust Color Picker",
     }

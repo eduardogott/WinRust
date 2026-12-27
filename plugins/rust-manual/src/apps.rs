@@ -23,7 +23,7 @@ const fn tool(group: &'static str, icon: i32, args: &'static [&'static str]) -> 
 pub const GROUPS: [&str; 4] = ["daily", "files", "system", "winrust"];
 
 /// The icons of wintools are numbered as in `src/install/wintools_links.rs`.
-pub const APPS: [App; 25] = [
+pub const APPS: [App; 27] = [
     tool("daily", 1, &["notepad"]),
     tool("daily", 2, &["calc"]),
     app("notes", "daily", r"rust-notes\rust-notes.exe"),
@@ -35,11 +35,13 @@ pub const APPS: [App; 25] = [
     tool("daily", 8, &["notify"]),
     app("files", "files", r"winrust-files\rs-files.exe"),
     app("photo", "files", r"photoview\photoview.exe"),
+    app("convert", "files", r"rust-convert\rust-convert.exe"),
     app("pdf", "files", r"rust-pdf\rust-pdf.exe"),
     app("disk", "files", r"winrust-disk\wiztree.exe"),
     app("taskmgr", "system", r"rtaskmgr\rtaskmgr-win32.exe"),
     app("network", "system", r"rust-network\rust-network.exe"),
     app("uninstall", "system", r"rust-apps\rust-apps.exe"),
+    tool("system", 13, &["windows"]),
     app("startup", "system", r"rust-startup\rust-startup.exe"),
     tool("system", 12, &["health"]),
     tool("system", 11, &["env"]),

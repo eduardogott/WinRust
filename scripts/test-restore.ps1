@@ -4,7 +4,7 @@ $ErrorActionPreference = 'Stop'
 if ($env:GITHUB_ACTIONS -ne 'true') { throw 'This installs and removes WinRust. It runs on the GitHub runner only.' }
 $exe = Join-Path $PSScriptRoot '..\target\release\plugin-launcher.exe'
 $components = 'wintools', 'rtaskmgr-win32', 'photoview', 'wiztree', 'rust-settings', 'rust-shortcuts', 'rust-network', 'rust-apps', 'rust-startup',
-    'rust-color', 'rust-notes', 'rust-manual', 'rust-pdf', 'rust-explorer-app', 'debloat'
+    'rust-color', 'rust-notes', 'rust-convert', 'rust-manual', 'rust-pdf', 'rust-explorer-app', 'debloat'
 $ifeo = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options'
 
 function Run([string[]]$words) {

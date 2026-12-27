@@ -197,7 +197,7 @@ pub(crate) fn leftovers(name: &str) -> bool {
         "photoview" => pv_dir(),
         "rust-settings" => st_dir(),
         "rust-shortcuts" => ks_dir(),
-        "rust-network" | "rust-apps" | "rust-startup" | "rust-color" | "rust-pdf" | "rust-notes" | "rust-manual" => small_dir(name),
+        "rust-network" | "rust-apps" | "rust-startup" | "rust-color" | "rust-pdf" | "rust-notes" | "rust-convert" | "rust-manual" => small_dir(name),
         "rust-explorer-app" => files_dir(),
         "wintools" => wt_dir(), // Notepad and the rest are still redirected to the exe that is gone
         "purge" => pu_dir(),

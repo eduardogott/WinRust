@@ -29,6 +29,7 @@ pub fn component_exe_paths(id: &str) -> Vec<PathBuf> {
         "rust-startup" => vec![pf.join(r"rust-startup\rust-startup.exe")],
         "rust-color" => vec![pf.join(r"rust-color\rust-color.exe")],
         "rust-pdf" => vec![pf.join(r"rust-pdf\rust-pdf.exe")],
+        "rust-convert" => vec![pf.join(r"rust-convert\rust-convert.exe")],
         "rust-manual" => vec![pf.join(r"rust-manual\rust-manual.exe")],
         "rust-notes" => vec![pf.join(r"rust-notes\rust-notes.exe")],
         "photoview" => vec![pf.join(r"photoview\photoview.exe")],
@@ -186,7 +187,7 @@ pub fn restart_stale_component(
                 "topbar.exe" => (Some("topbar"), true),
                 "reshell.exe" => (Some("reshell"), true),
                 "rs-launcher.exe" => (Some("rs-launcher"), true),
-                "oxid-settings.exe" | "photoview.exe" | "rust-pdf.exe" | "rust-notes.exe" | "debloat.exe" | "purge.exe" => (None, false),
+                "oxid-settings.exe" | "photoview.exe" | "rust-pdf.exe" | "rust-notes.exe" | "rust-convert.exe" | "debloat.exe" | "purge.exe" => (None, false),
                 _ => (None, true),
             };
             if should_relaunch {

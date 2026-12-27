@@ -120,6 +120,7 @@ fn wt_open_without() {
 pub(crate) fn wt_uninstall() -> Result<(), String> {
     wt_restore()?; // first: with the exe gone, Notepad and the rest would not start at all
     let _ = crate::task::delete(DRIVE_TASK);
+    let _ = run("reg", &["delete", r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run", "/v", "WinRustWindows", "/f"]); // Window Tools' own switch
     wt_links(true);
     wt_open_without();
     tool_remove("wintools.exe", &wt_dir(), None);

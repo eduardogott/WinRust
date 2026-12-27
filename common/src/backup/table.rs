@@ -232,6 +232,7 @@ pub const ROWS: &[Row] = &[
     // where the notebooks are, and the page that was open last, belong to this PC
     set("notes.options", "notes", Roaming, r"WinRust\notes.txt", Keys(&["side", "zoom", "notebooks", "headings"])),
     // its `monitor=` lines belong to displays of this PC
+    set("convert.choices", "convert", Roaming, r"WinRust\convert-presets.txt", Lines(3000, 2100)),
     set("awake.options", "awake", Roaming, r"WinRust\awake.txt", Keys(&["mode", "time", "rate", "screen", "battery"])),
     set("windows.options", "windows", Roaming, r"WinRust\windows.txt", Keys(&["frames", "missing"])),
     set("video.options", "video", Roaming, r"WinRust\wallpaper.txt", Keys(&["volume", "speed", "fit", "pause"])),

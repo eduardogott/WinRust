@@ -149,7 +149,7 @@ fn where_a_record_is_kept_is_told_once() {
     assert_eq!(shown("usage"), [r"roaming\topbar-usage.txt"]);
     assert_eq!(shown("screenshots"), [r"temp\Screenshot *.png"]);
     assert_eq!(shown("notepad"), [r"local\WinRust\notepad-session"]);
-    assert_eq!(shown("crash"), [r"local\WinRust\*-crash.log", r"roaming\rtaskmgr\crash.log"]);
+    assert_eq!(shown("crash"), [r"local\WinRust\*-crash.log", r"roaming\rtaskmgr\crash.log", r"local\WinRust\fallback.txt"]);
 }
 
 #[test]
