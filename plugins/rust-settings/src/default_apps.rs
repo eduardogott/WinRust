@@ -3,7 +3,7 @@
 //! and opens Windows Settings on the app's own page, where one click makes it the default.
 
 use super::*;
-use winrust_common::assoc::{PV_APP, PV_EXTS, PV_PROG, WT_REPLACES, WT_TYPES};
+use winrust_common::assoc::{PDF, PHOTO, WT_REPLACES, WT_TYPES};
 
 /// True when `rel` is a file under Program Files, where the installer puts our tools.
 fn installed(rel: &str) -> bool {
@@ -62,7 +62,7 @@ fn app_label(app: &str) -> String {
         "WinRust Notepad" => t!("Блокнот WinRust", "WinRust Notepad", ja: "WinRust メモ帳", pt: "WinRust Bloco de Notas", zh: "WinRust 记事本", es: "WinRust Bloc de notas", de: "WinRust Editor", fr: "WinRust Bloc-notes", tr: "WinRust Not Defteri", tw: "WinRust 記事本", ko: "WinRust 메모장", uk: "Блокнот WinRust").into(),
         "WinRust Player" => t!("Плеер WinRust", "WinRust Player", ja: "WinRust プレーヤー", pt: "WinRust Reprodutor de Mídia", zh: "WinRust 媒体播放器", es: "WinRust Reproductor multimedia", de: "WinRust Medienwiedergabe", fr: "WinRust Lecteur multimédia", tr: "WinRust Medya Oynatıcı", tw: "WinRust 媒體播放器", ko: "WinRust 미디어 플레이어", uk: "Плеєр WinRust").into(),
         "WinRust Photo Viewer" => t!("Просмотр фотографий WinRust", "WinRust Photo Viewer", ja: "WinRust フォト ビューアー", pt: "WinRust Visualizador de Fotos", zh: "WinRust 照片查看器", es: "WinRust Visor de fotos", de: "WinRust Fotoanzeige", fr: "WinRust Visionneuse de photos", tr: "WinRust Fotoğraf Görüntüleyici", tw: "WinRust 相片檢視器", ko: "WinRust 사진 뷰어", uk: "Перегляд фотографій WinRust").into(),
-        other => other.to_string(),
+        other => other.to_string(), // "WinRust PDF" is the same everywhere
     }
 }
 
@@ -78,6 +78,7 @@ pub(super) unsafe fn open(hwnd: HWND, app: &str) {
 pub(super) fn rows() -> Vec<Row> {
     let wt = installed(r"wintools\wintools.exe"); // WinRust Notepad, WinRust Player and the redirects
     let pv = installed(r"photoview\photoview.exe");
+    let pdf = installed(r"rust-pdf\rust-pdf.exe");
     let (mut todo, mut missing, mut good): (Vec<Row>, Vec<Row>, Vec<Row>) = (vec![], vec![], vec![]);
     let item = |label: String, status: String, app: Option<&'static str>, done: bool| match app {
         Some(a) => Row::Item(label, status, Cmd::DefaultApps(a.to_string(), done)),
@@ -92,7 +93,7 @@ pub(super) fn rows() -> Vec<Row> {
             todo.push(item(label, status, app, false));
         }
     };
-    let handlers = WT_TYPES.iter().map(|&(prog, app, _, _, exts)| (prog, app, wt, exts)).chain([(PV_PROG, PV_APP, pv, &PV_EXTS[..])]);
+    let handlers = WT_TYPES.iter().map(|&(prog, app, _, _, exts)| (prog, app, wt, exts)).chain([(&PHOTO, pv), (&PDF, pdf)].map(|(o, there)| (o.prog, o.app, there, o.exts)));
     for (prog, app, is_installed, exts) in handlers {
         let ours = exts.iter().filter(|e| is_ours(prog, choice(e).as_deref())).count();
         add(app_label(app), status_text(is_installed, ours, exts.len()), is_installed, ours == exts.len(), Some(app));

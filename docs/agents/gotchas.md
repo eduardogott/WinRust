@@ -45,10 +45,10 @@ Do not drop the error with `let _ =`: log it, or the failure is silent.
 shell disables `explorer.exe`. Running them to "try a change" changes the user's live session. Use the tests and
 `scripts\shot-window.ps1` for the windows that are safe to open.
 
-## One Cargo project lives outside the workspace
+## Some Cargo projects live outside the workspace
 
 `plugins/rust-search` needs `panic = "unwind"` (its service threads must not take the process down). The workspace profile is
-`panic = "abort"`. It has its own `target\` and `Cargo.lock`. `vendor/rust-glass` is another project. A workspace-wide
+`panic = "abort"`. It has its own `target\` and `Cargo.lock`. `plugins/smooth` and `plugins/rust-pdf` are the same case, `vendor/rust-glass` is another project. A workspace-wide
 `cargo test` does not cover them: use `scripts\check.ps1`.
 
 ## Formatting

@@ -2,7 +2,7 @@
 //! was looked at, whatever its path leads to by now.
 use super::rules::{self, Kind, Why};
 use std::{fs, io::{self, Seek, Write}, os::windows::{fs::OpenOptionsExt, io::AsRawHandle}, ptr};
-use windows_sys::Win32::{Foundation::*, Security::Cryptography::{BCRYPT_USE_SYSTEM_PREFERRED_RNG, BCryptGenRandom}, Storage::FileSystem::*};
+use windows_sys::Win32::{Foundation::*, Security::Cryptography::{BCRYPT_USE_SYSTEM_PREFERRED_RNG, BCryptGenRandom}, Storage::FileSystem::*, System::{IO::DeviceIoControl, Ioctl::FSCTL_GET_EXTERNAL_BACKING}};
 use winrust_common::disk::reader::{self, Key};
 
 const PIECE: usize = 1 << 20;
@@ -43,6 +43,12 @@ fn allocated(f: &fs::File) -> u64 {
     if got == 0 { 0 } else { u64::try_from(i.AllocationSize).unwrap_or(0) }
 }
 
+/// Compressed the CompactOS way: attributes do not tell, and what is written over it goes somewhere else on the disk.
+fn compact(f: &fs::File) -> bool {
+    let (mut out, mut n) = ([0u32; 16], 0);
+    unsafe { DeviceIoControl(f.as_raw_handle(), FSCTL_GET_EXTERNAL_BACKING, ptr::null(), 0, out.as_mut_ptr().cast(), size_of_val(&out) as u32, &mut n, ptr::null_mut()) != 0 }
+}
+
 /// Looks at what `path` is, without following a link at its end.
 pub(crate) fn look(path: &str) -> Result<Item, Why> {
     // some cloud attributes show only in the folder's listing
@@ -51,6 +57,7 @@ pub(crate) fn look(path: &str) -> Result<Item, Why> {
     let (attrs, tag) = tag(&f).map_err(failed)?;
     let seen = reader::seen(&f).ok_or_else(|| failed(io::Error::last_os_error()))?;
     let kind = rules::classify(attrs | listed, tag, seen.links)?;
+    if kind == Kind::File && compact(&f) { return Err(Why::Compressed); }
     Ok(Item { path: final_path(&f).map_err(failed)?, kind, key: seen.key, size: if kind == Kind::File { seen.size } else { 0 }, modified: seen.modified })
 }
 

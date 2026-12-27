@@ -197,6 +197,21 @@ pub(crate) const PLUGINS: &[Plugin] = &[
         glyph: "\u{EF3C}",
     },
     Plugin {
+        name: "rust-pdf",
+        title: Tr("PDF и сканер", "PDF and scanner", "PDF とスキャナー", "PDF e scanner", "PDF 与扫描"),
+        group: APPS,
+        desc: Tr("Лёгкий просмотр PDF с поиском, пометками, вымарыванием, перестановкой страниц, паролями и печатью; сканирует с сетевых и подключённых сканеров прямо в PDF, при желании с распознаванием текста.", "A light PDF reader with search, marks, black-out, page sorting, passwords and printing; scans from network and connected scanners straight into a PDF, with text recognition if you want it.", "軽量な PDF リーダー: 検索、注釈、墨消し、ページの並べ替え、パスワード、印刷。ネットワークや接続済みのスキャナーから直接 PDF に取り込み、必要なら文字認識も行います。", "Um leitor de PDF leve com pesquisa, marcações, tarja preta, organização de páginas, senhas e impressão; digitaliza de scanners de rede ou conectados direto para PDF, com reconhecimento de texto se você quiser.", "轻量 PDF 阅读器：搜索、标注、涂黑、页面排序、密码和打印；可从网络或已连接的扫描仪直接扫描为 PDF，并可选文字识别。"),
+        warn: Tr("Файл в Program Files, ярлык в меню Пуск и строка «WinRust PDF» в «Открыть с помощью». Программой по умолчанию она не становится: это выбираете вы.", "A file in Program Files, a Start menu shortcut and a 'WinRust PDF' entry in 'Open with'. It does not make itself the default program: that stays your choice.", "Program Files 内のファイル、スタート メニューのショートカット、「プログラムから開く」の「WinRust PDF」のみです。既定のアプリにはなりません。選ぶのはあなたです。", "Um arquivo em Program Files, um atalho no menu Iniciar e a entrada 'WinRust PDF' em 'Abrir com'. Ele não se torna o programa padrão: a escolha continua sendo sua.", "Program Files 里的一个文件、一个开始菜单快捷方式，以及「打开方式」中的「WinRust PDF」。它不会自行成为默认程序：由你决定。"),
+        installed: || small_installed("rust-pdf"),
+        actions: Some((
+            || small_install("rust-pdf"),
+            || small_uninstall("rust-pdf"),
+        )),
+        settings: false,
+        bulk: true,
+        glyph: "\u{EA90}",
+    },
+    Plugin {
         name: "rust-explorer-app",
         title: Tr("Файловый менеджер", "File manager", "ファイル マネージャー", "Gerenciador de arquivos", "文件管理器"),
         group: APPS,

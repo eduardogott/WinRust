@@ -20,6 +20,8 @@ WinRust has no telemetry, analytics or accounts. It connects to the network only
 | You use the app store | GitHub for the app list and block list; the download address given in the app's manifest | to show and install community apps |
 | A mod that you installed asks for data | only the hosts named in the mod's `net:` permission | whatever the mod does |
 | You set an upload address for screenshots | that address only | to upload your screenshot. Nothing is sent without it |
+| You open the scan window of WinRust PDF | your local network only | to find scanners (mDNS) and to scan; "Search the whole network" asks every address of your network |
+| You press "Updates..." in the uninstaller and agree | the sources configured in winget | to list and install updates of your apps |
 | You turn on the weekly `winget upgrade` | the sources configured in winget | to update your apps |
 
 As with any web request, the servers above see your IP address. Their own privacy policies apply, for example [GitHub's](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).

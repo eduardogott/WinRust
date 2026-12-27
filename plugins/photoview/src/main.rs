@@ -43,7 +43,7 @@ use windows_sys::Win32::{
     UI::WindowsAndMessaging::*,
 };
 
-pub const EXTS: [&str; 11] = winrust_common::assoc::PV_EXTS;
+pub const EXTS: &[&str] = winrust_common::assoc::PHOTO.exts;
 pub(crate) const WM_IMG: u32 = WM_APP + 1; // lparam = Box<loading::Arrival>
 pub(crate) const WM_SCALED: u32 = WM_APP + 2; // lparam = Box<(u32, cache::ScaleKey, Vec<u8>)>
 pub(crate) const WM_COPIED: u32 = WM_APP + 4; // lparam = Box<Option<copy::Blocks>>

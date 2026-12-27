@@ -14,13 +14,13 @@ Nested `AGENTS.md` files are loaded by most tools when you work in that folder; 
 | `src/install/` | `src/install/AGENTS.md` |
 | adding or changing keyboard shortcuts | `docs/agents/shortcuts.md` |
 | `common/` (texts, style, registry, MFT) | `common/AGENTS.md` |
-| `plugins/topbar`, `plugins/rust-explorer`, `plugins/rust-search`, `plugins/rtaskmgr-win32`, `plugins/rust-settings`, `plugins/wintools`, `plugins/rust-network`, `plugins/rust-apps`, `plugins/rust-startup`, `plugins/rust-color`, `plugins/smooth` | the `AGENTS.md` in that folder |
+| `plugins/topbar`, `plugins/rust-explorer`, `plugins/rust-search`, `plugins/rtaskmgr-win32`, `plugins/rust-settings`, `plugins/wintools`, `plugins/rust-network`, `plugins/rust-apps`, `plugins/rust-startup`, `plugins/rust-color`, `plugins/rust-pdf`, `plugins/smooth` | the `AGENTS.md` in that folder |
 | `mods/` | `mods/README.md` |
 
 ## Check every change
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts\check.ps1            # clippy (warnings are errors) + tests, all three projects
+powershell -ExecutionPolicy Bypass -File scripts\check.ps1            # clippy (warnings are errors) + tests, all four projects
 powershell -ExecutionPolicy Bypass -File scripts\check.ps1 -p topbar  # one workspace package
 powershell -ExecutionPolicy Bypass -File scripts\shot-window.ps1 rust-settings out.png   # look at a window
 ```
@@ -58,7 +58,7 @@ start the installer through `explorer.exe` (details in `docs/agents/gotchas.md`)
 | `scripts/` | build, check, update and screenshot scripts (PowerShell) |
 | `payload.txt` | the only list of embedded exes |
 
-One Cargo workspace (`target\`), except `plugins/rust-search`, `plugins/smooth` and `vendor/rust-glass`: they need `panic = "unwind"`
+One Cargo workspace (`target\`), except `plugins/rust-search`, `plugins/smooth`, `plugins/rust-pdf` and `vendor/rust-glass`: they need `panic = "unwind"`
 or are separate projects. More in `docs/agents/gotchas.md`.
 
 Full build: `scripts\build-all.ps1`. Adding a plugin: `docs/agents/build-and-test.md`.
@@ -73,4 +73,4 @@ Full build: `scripts\build-all.ps1`. Adding a plugin: `docs/agents/build-and-tes
 - User-visible texts go through `t!` / `tf!` (12 languages, see `common/AGENTS.md`).
 - Configurable shortcuts go through `common::shortcuts` (see `docs/agents/shortcuts.md`), not hardcoded VK checks.
 - `README*.md` and `ROADMAP*.md` exist in several languages: change them together.
-- Rust 1.85 MSRV (edition 2024; `plugins/smooth` needs 1.90): avoid post-1.85 syntax such as `if let ... && ...` let-chains (Rust 1.88); use nested `if` blocks.
+- Rust 1.85 MSRV (edition 2024; `plugins/smooth` needs 1.90, `plugins/rust-pdf` 1.92): avoid post-1.85 syntax such as `if let ... && ...` let-chains (Rust 1.88); use nested `if` blocks.

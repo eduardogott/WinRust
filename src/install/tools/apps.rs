@@ -1,5 +1,5 @@
 use super::*;
-use winrust_common::assoc::{PV_APP, PV_EXTS, PV_PROG};
+use winrust_common::assoc::{Opens, PDF, PHOTO};
 
 pub(crate) fn st_install() -> Result<(), String> {
     let r = tool_install("rust-settings.exe", &st_dir(), Some("WinRust Settings")).and_then(|_| tool_install("rs-wallpaper.exe", &st_dir(), None));
@@ -49,23 +49,32 @@ fn small_lnk(name: &str) -> &'static str {
         "rust-network" => "WinRust Network",
         "rust-apps" => "WinRust Uninstaller",
         "rust-startup" => "WinRust Startup",
+        "rust-pdf" => "WinRust PDF",
         _ => "WinRust Color Picker",
     }
 }
 
 pub(crate) fn small_install(name: &str) -> Result<(), String> {
-    tool_install(&format!("{name}.exe"), &small_dir(name), Some(small_lnk(name)))
+    let (file, dir) = (format!("{name}.exe"), small_dir(name));
+    tool_install(&file, &dir, Some(small_lnk(name)))?;
+    if name == "rust-pdf" { opens(&PDF, &dir, &file) } else { Ok(()) }
 }
 
 /// Takes back what the tool itself left in Windows (its firewall blocks, its autostart entry), then the tool.
 pub(crate) fn small_uninstall(name: &str) -> Result<(), String> {
     let exe = small_dir(name).join(format!("{name}.exe"));
+    let autostart = |value| _ = run("reg", &["delete", r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run", "/v", value, "/f"]);
     match name {
         // without the tool nobody would know why a program is offline: a failure keeps it, so it can be repeated
-        "rust-network" if exe.is_file() => out(&exe.display().to_string(), &["--unblock-all"]).map(|_| ())?,
-        "rust-startup" | "rust-color" => {
-            let _ = run("reg", &["delete", r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run", "/v", if name == "rust-startup" { "WinRustStartup" } else { "WinRustColor" }, "/f"]);
+        "rust-network" => {
+            if exe.is_file() {
+                out(&exe.display().to_string(), &["--unblock-all"])?;
+            }
+            autostart("WinRustNetwork"); // the note about new programs
         }
+        "rust-startup" => autostart("WinRustStartup"),
+        "rust-color" => autostart("WinRustColor"),
+        "rust-pdf" => opens_no_more(&PDF),
         _ => {}
     }
     tool_remove(&format!("{name}.exe"), &small_dir(name), Some(small_lnk(name)));
@@ -110,35 +119,44 @@ pub(crate) fn wz_uninstall() -> Result<(), String> {
 }
 
 /// "Open with" entry and a Default apps entry; the default itself stays the user's choice (Windows does not allow setting it from code).
-pub(crate) fn pv_install() -> Result<(), String> {
-    tool_install("photoview.exe", &pv_dir(), Some("Photo viewer"))?;
-    let exe = pv_dir().join("photoview.exe").display().to_string().replace('\\', r"\\");
+fn opens(o: &Opens, dir: &Path, file: &str) -> Result<(), String> {
+    let exe = dir.join(file).display().to_string().replace('\\', r"\\");
+    let Opens { prog, app, key, what, about, exts } = o;
     let mut reg = format!(
-        "Windows Registry Editor Version 5.00\r\n\r\n[HKEY_LOCAL_MACHINE\\SOFTWARE\\Classes\\{PV_PROG}]\r\n@=\"Picture\"\r\n\r\n[HKEY_LOCAL_MACHINE\\SOFTWARE\\Classes\\{PV_PROG}\\shell\\open\\command]\r\n@=\"\\\"{exe}\\\" \\\"%1\\\"\"\r\n\r\n\
-         [HKEY_LOCAL_MACHINE\\SOFTWARE\\WinRust\\PhotoView\\Capabilities]\r\n\"ApplicationName\"=\"{PV_APP}\"\r\n\"ApplicationDescription\"=\"Fast picture viewer\"\r\n\r\n[HKEY_LOCAL_MACHINE\\SOFTWARE\\WinRust\\PhotoView\\Capabilities\\FileAssociations]\r\n"
+        "Windows Registry Editor Version 5.00\r\n\r\n[HKEY_LOCAL_MACHINE\\SOFTWARE\\Classes\\{prog}]\r\n@=\"{what}\"\r\n\r\n[HKEY_LOCAL_MACHINE\\SOFTWARE\\Classes\\{prog}\\shell\\open\\command]\r\n@=\"\\\"{exe}\\\" \\\"%1\\\"\"\r\n\r\n\
+         [HKEY_LOCAL_MACHINE\\SOFTWARE\\WinRust\\{key}\\Capabilities]\r\n\"ApplicationName\"=\"{app}\"\r\n\"ApplicationDescription\"=\"{about}\"\r\n\r\n[HKEY_LOCAL_MACHINE\\SOFTWARE\\WinRust\\{key}\\Capabilities\\FileAssociations]\r\n"
     );
-    for e in PV_EXTS {
-        reg += &format!("\".{e}\"=\"{PV_PROG}\"\r\n");
+    for e in *exts {
+        reg += &format!("\".{e}\"=\"{prog}\"\r\n");
     }
-    reg += &format!("\r\n[HKEY_LOCAL_MACHINE\\SOFTWARE\\RegisteredApplications]\r\n\"{PV_APP}\"=\"SOFTWARE\\\\WinRust\\\\PhotoView\\\\Capabilities\"\r\n");
-    for e in PV_EXTS {
-        reg += &format!("\r\n[HKEY_LOCAL_MACHINE\\SOFTWARE\\Classes\\.{e}\\OpenWithProgids]\r\n\"{PV_PROG}\"=hex(0):\r\n");
+    reg += &format!("\r\n[HKEY_LOCAL_MACHINE\\SOFTWARE\\RegisteredApplications]\r\n\"{app}\"=\"SOFTWARE\\\\WinRust\\\\{key}\\\\Capabilities\"\r\n");
+    for e in *exts {
+        reg += &format!("\r\n[HKEY_LOCAL_MACHINE\\SOFTWARE\\Classes\\.{e}\\OpenWithProgids]\r\n\"{prog}\"=hex(0):\r\n");
     }
     // the .reg lives in Program Files (admin-only), not %TEMP%
-    let f = pv_dir().join("register.reg");
+    let f = dir.join("register.reg");
     fs::write(&f, reg).map_err(|e| format!("{}: {e}", f.display()))?;
     let r = run("reg", &["import", &f.display().to_string()]);
     let _ = fs::remove_file(&f);
     r
 }
 
-pub(crate) fn pv_uninstall() -> Result<(), String> {
-    for e in PV_EXTS {
-        let _ = run("reg", &["delete", &format!(r"HKLM\SOFTWARE\Classes\.{e}\OpenWithProgids"), "/v", PV_PROG, "/f"]);
+fn opens_no_more(o: &Opens) {
+    for e in o.exts {
+        let _ = run("reg", &["delete", &format!(r"HKLM\SOFTWARE\Classes\.{e}\OpenWithProgids"), "/v", o.prog, "/f"]);
     }
-    let _ = run("reg", &["delete", r"HKLM\SOFTWARE\RegisteredApplications", "/v", PV_APP, "/f"]);
-    let _ = run("reg", &["delete", &format!(r"HKLM\SOFTWARE\Classes\{PV_PROG}"), "/f"]);
-    let _ = run("reg", &["delete", r"HKLM\SOFTWARE\WinRust\PhotoView", "/f"]);
+    let _ = run("reg", &["delete", r"HKLM\SOFTWARE\RegisteredApplications", "/v", o.app, "/f"]);
+    let _ = run("reg", &["delete", &format!(r"HKLM\SOFTWARE\Classes\{}", o.prog), "/f"]);
+    let _ = run("reg", &["delete", &format!(r"HKLM\SOFTWARE\WinRust\{}", o.key), "/f"]);
+}
+
+pub(crate) fn pv_install() -> Result<(), String> {
+    tool_install("photoview.exe", &pv_dir(), Some("Photo viewer"))?;
+    opens(&PHOTO, &pv_dir(), "photoview.exe")
+}
+
+pub(crate) fn pv_uninstall() -> Result<(), String> {
+    opens_no_more(&PHOTO);
     tool_remove("photoview.exe", &pv_dir(), Some("Photo viewer"));
     Ok(())
 }

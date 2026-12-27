@@ -11,23 +11,24 @@ const _: () = assert!(SAY_T < BAR_T && BAR_T < DESK_H);
 
 /// A component's window on the desktop: left, top, right, bottom. None = the taskbar (topbar), or a component nobody placed.
 pub(crate) fn place(name: &str) -> Option<[f32; 4]> {
+    // six columns; the middle two hold the desktop's own windows and the bar
     let (l, t, w, h) = match name {
-        "rust-settings" => (16.0, 18.0, 148.0, 130.0),
-        "rust-explorer" => (178.0, 18.0, 284.0, 200.0),
-        "rtaskmgr-win32" => (476.0, 18.0, 158.0, 136.0),
-        "rust-startup" => (648.0, 18.0, 150.0, 128.0),
-        "photoview" => (812.0, 18.0, 152.0, 136.0),
-        "rust-shortcuts" => (16.0, 162.0, 148.0, 130.0),
-        "rust-search" => (476.0, 168.0, 158.0, 138.0),
-        "rust-network" => (648.0, 160.0, 150.0, 138.0),
-        "wiztree" => (812.0, 168.0, 152.0, 130.0),
+        "rust-settings" => (16.0, 18.0, 148.0, 132.0),
+        "rust-shortcuts" => (16.0, 162.0, 148.0, 132.0),
         "wintools" => (16.0, 306.0, 148.0, 138.0),
-        "rust-explorer-app" => (178.0, 232.0, 136.0, 118.0),
-        "rust-color" => (328.0, 232.0, 134.0, 118.0),
-        "smooth" => (178.0, 364.0, 284.0, 80.0),
-        "rust-apps" => (648.0, 312.0, 150.0, 132.0),
-        "debloat" => (476.0, 320.0, 158.0, 124.0),
-        "purge" => (812.0, 312.0, 152.0, 132.0),
+        "rust-explorer" => (176.0, 18.0, 308.0, 136.0),
+        "rust-explorer-app" => (176.0, 166.0, 148.0, 128.0),
+        "rust-pdf" => (336.0, 166.0, 148.0, 128.0),
+        "smooth" => (176.0, 306.0, 308.0, 138.0),
+        "rtaskmgr-win32" => (496.0, 18.0, 148.0, 132.0),
+        "rust-search" => (496.0, 162.0, 148.0, 132.0),
+        "debloat" => (496.0, 306.0, 148.0, 138.0),
+        "rust-startup" => (656.0, 18.0, 148.0, 132.0),
+        "rust-network" => (656.0, 162.0, 148.0, 132.0),
+        "rust-apps" => (656.0, 306.0, 148.0, 138.0),
+        "photoview" => (816.0, 18.0, 148.0, 132.0),
+        "wiztree" => (816.0, 162.0, 148.0, 132.0),
+        "purge" => (816.0, 306.0, 148.0, 138.0),
         _ => return None,
     };
     Some([l, t, l + w, t + h])

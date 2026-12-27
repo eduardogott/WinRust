@@ -10,7 +10,22 @@ pub const WT_TYPES: [(&str, &str, &str, &str, &[&str]); 2] = [
     ("WinRustMedia", "WinRust Player", "player", "Media file", &["mp3", "wav", "wma", "m4a", "aac", "flac", "ogg", "opus", "mp4", "m4v", "mkv", "avi", "wmv", "mov", "webm", "3gp"]),
 ];
 
-/// Photo Viewer's types, in step with photoview's EXTS.
-pub const PV_EXTS: [&str; 11] = ["jpg", "jpeg", "jfif", "png", "bmp", "gif", "tif", "tiff", "webp", "heic", "avif"];
-pub const PV_PROG: &str = "WinRustPhoto";
-pub const PV_APP: &str = "WinRust Photo Viewer";
+/// What a small tool of its own can open: an entry in "Open with" and one in Default apps, never the default itself.
+pub struct Opens {
+    pub prog: &'static str,
+    /// The name in RegisteredApplications.
+    pub app: &'static str,
+    /// The tool's key under SOFTWARE\WinRust.
+    pub key: &'static str,
+    /// What the files are, and what the tool is.
+    pub what: &'static str,
+    pub about: &'static str,
+    pub exts: &'static [&'static str],
+}
+
+/// In step with photoview's EXTS.
+pub const PHOTO: Opens = Opens {
+    prog: "WinRustPhoto", app: "WinRust Photo Viewer", key: "PhotoView", what: "Picture", about: "Fast picture viewer",
+    exts: &["jpg", "jpeg", "jfif", "png", "bmp", "gif", "tif", "tiff", "webp", "heic", "avif"],
+};
+pub const PDF: Opens = Opens { prog: "WinRustPdf", app: "WinRust PDF", key: "Pdf", what: "PDF document", about: "PDF reader, editor and scanner", exts: &["pdf"] };

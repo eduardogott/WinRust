@@ -20,5 +20,6 @@ rust-network.exe = target/release/rust-network.exe
 rust-apps.exe = target/release/rust-apps.exe
 rust-startup.exe = target/release/rust-startup.exe
 rust-color.exe = target/release/rust-color.exe
+rust-pdf.exe = plugins/rust-pdf/target/release/rust-pdf.exe
 debloat.exe = target/release/debloat.exe
 purge.exe = target/release/purge.exe

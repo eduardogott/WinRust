@@ -21,7 +21,8 @@ function Build([string]$dir, [string[]]$a) {
 }
 $built = @(Build $root '--workspace', '--exclude', 'plugin-launcher' # plugins before the launcher
     Build "$root\plugins\rust-search" @() # separate workspace (panic = unwind)
-    Build "$root\plugins\smooth" @()) # the same, and needs a newer Rust
+    Build "$root\plugins\smooth" @() # the same, and needs a newer Rust
+    Build "$root\plugins\rust-pdf" @()) # the same
 # Validate every expected executable against this build before changing the payload.
 $payload = foreach ($l in Get-Content "$root\payload.txt") {
     if ($l -match '^\s*(#|$)') { continue }

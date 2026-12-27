@@ -194,6 +194,9 @@ pub fn text(l: Lang, en: &str) -> Option<&'static str> {
             "Everything that starts with Windows in one place: registry, folders, tasks, services. Any entry can be switched off and on again; a note tells you about a new one." => "Todo lo que se inicia con Windows en un solo lugar: Registro, carpetas, tareas, servicios. Cada entrada se puede apagar y volver a encender; un aviso informa cuando aparece una nueva.",
             "Colour picker" => "Selector de color",
             "Picks the colour of any point on the screen under a magnifier and copies it as HEX, RGB, HSL and more; remembers the last colours." => "Toma el color de cualquier punto de la pantalla con una lupa y lo copia como HEX, RGB, HSL y más; recuerda los últimos colores.",
+            "PDF and scanner" => "PDF y escáner",
+            "A light PDF reader with search, marks, black-out, page sorting, passwords and printing; scans from network and connected scanners straight into a PDF, with text recognition if you want it." => "Un lector de PDF ligero con búsqueda, marcas, tachado definitivo, orden de páginas, contraseñas e impresión; escanea desde escáneres de red o conectados directamente a PDF, con reconocimiento de texto si lo quieres.",
+            "A file in Program Files, a Start menu shortcut and a 'WinRust PDF' entry in 'Open with'. It does not make itself the default program: that stays your choice." => "Un archivo en Program Files, un acceso directo en el menú Inicio y la entrada «WinRust PDF» en «Abrir con». No se convierte en el programa predeterminado: eso lo eliges tú.",
             _ => return None,
         },
         Lang::De => match en {
@@ -305,6 +308,9 @@ pub fn text(l: Lang, en: &str) -> Option<&'static str> {
             "Everything that starts with Windows in one place: registry, folders, tasks, services. Any entry can be switched off and on again; a note tells you about a new one." => "Alles, was mit Windows startet, an einem Ort: Registrierung, Ordner, Aufgaben, Dienste. Jeder Eintrag lässt sich aus- und wieder einschalten; ein Hinweis meldet neue.",
             "Colour picker" => "Farbpipette",
             "Picks the colour of any point on the screen under a magnifier and copies it as HEX, RGB, HSL and more; remembers the last colours." => "Nimmt die Farbe jedes Bildschirmpunkts unter einer Lupe auf und kopiert sie als HEX, RGB, HSL und mehr; merkt sich die letzten Farben.",
+            "PDF and scanner" => "PDF und Scanner",
+            "A light PDF reader with search, marks, black-out, page sorting, passwords and printing; scans from network and connected scanners straight into a PDF, with text recognition if you want it." => "Ein schlanker PDF-Leser mit Suche, Markierungen, Schwärzen, Seitensortierung, Passwörtern und Druck; scannt von Netzwerk- und angeschlossenen Scannern direkt in ein PDF, auf Wunsch mit Texterkennung.",
+            "A file in Program Files, a Start menu shortcut and a 'WinRust PDF' entry in 'Open with'. It does not make itself the default program: that stays your choice." => "Eine Datei in Program Files, eine Verknüpfung im Startmenü und der Eintrag „WinRust PDF“ in „Öffnen mit“. Zum Standardprogramm macht es sich nicht: Das entscheidest du.",
             _ => return None,
         },
         Lang::Fr => match en {
@@ -371,6 +377,9 @@ pub fn text(l: Lang, en: &str) -> Option<&'static str> {
             "Everything that starts with Windows in one place: registry, folders, tasks, services. Any entry can be switched off and on again; a note tells you about a new one." => "Tout ce qui démarre avec Windows au même endroit : registre, dossiers, tâches, services. Chaque entrée peut être désactivée puis réactivée ; une note signale les nouvelles.",
             "Colour picker" => "Pipette à couleurs",
             "Picks the colour of any point on the screen under a magnifier and copies it as HEX, RGB, HSL and more; remembers the last colours." => "Prélève la couleur de n’importe quel point de l’écran sous une loupe et la copie en HEX, RGB, HSL, etc. ; garde les dernières couleurs.",
+            "PDF and scanner" => "PDF et scanner",
+            "A light PDF reader with search, marks, black-out, page sorting, passwords and printing; scans from network and connected scanners straight into a PDF, with text recognition if you want it." => "Un lecteur PDF léger avec recherche, annotations, caviardage, tri des pages, mots de passe et impression ; numérise depuis les scanners réseau ou connectés directement en PDF, avec reconnaissance de texte si vous le souhaitez.",
+            "A file in Program Files, a Start menu shortcut and a 'WinRust PDF' entry in 'Open with'. It does not make itself the default program: that stays your choice." => "Un fichier dans Program Files, un raccourci dans le menu Démarrer et une entrée « WinRust PDF » dans « Ouvrir avec ». Il ne devient pas le programme par défaut : ce choix vous revient.",
             _ => return None,
         },
         Lang::Tr => match en {
@@ -500,6 +509,9 @@ pub fn text(l: Lang, en: &str) -> Option<&'static str> {
             "Everything that starts with Windows in one place: registry, folders, tasks, services. Any entry can be switched off and on again; a note tells you about a new one." => "Windows ile başlayan her şey tek yerde: kayıt defteri, klasörler, görevler, hizmetler. Her girdi kapatılıp yeniden açılabilir; yeni bir girdi bildirilir.",
             "Colour picker" => "Renk seçici",
             "Picks the colour of any point on the screen under a magnifier and copies it as HEX, RGB, HSL and more; remembers the last colours." => "Ekrandaki herhangi bir noktanın rengini büyüteçle alır ve HEX, RGB, HSL vb. olarak kopyalar; son renkleri hatırlar.",
+            "PDF and scanner" => "PDF ve tarayıcı",
+            "A light PDF reader with search, marks, black-out, page sorting, passwords and printing; scans from network and connected scanners straight into a PDF, with text recognition if you want it." => "Arama, işaretleme, karartma, sayfa sıralama, parola ve yazdırma özellikli hafif bir PDF okuyucu; ağdaki ve bağlı tarayıcılardan doğrudan PDF'ye tarar, isterseniz metni de tanır.",
+            "A file in Program Files, a Start menu shortcut and a 'WinRust PDF' entry in 'Open with'. It does not make itself the default program: that stays your choice." => "Program Files içinde bir dosya, Başlat menüsünde bir kısayol ve “Birlikte aç” listesinde “WinRust PDF” girdisi. Kendini varsayılan program yapmaz: seçim sizin.",
             _ => return None,
         },
         Lang::ZhTw => match en {
@@ -672,6 +684,9 @@ pub fn text(l: Lang, en: &str) -> Option<&'static str> {
             "WinRust Uninstaller" => "WinRust 應用程式解除安裝",
             "WinRust Startup" => "WinRust 啟動項目管理",
             "WinRust Color Picker" => "WinRust 色彩選擇器",
+            "PDF and scanner" => "PDF 與掃描",
+            "A light PDF reader with search, marks, black-out, page sorting, passwords and printing; scans from network and connected scanners straight into a PDF, with text recognition if you want it." => "輕量的 PDF 閱讀器，具備搜尋、標註、塗黑、頁面排序、密碼與列印；可從網路或已連接的掃描器直接掃描成 PDF，並可選擇辨識文字。",
+            "A file in Program Files, a Start menu shortcut and a 'WinRust PDF' entry in 'Open with'. It does not make itself the default program: that stays your choice." => "Program Files 中的一個檔案、一個「開始」功能表捷徑，以及「開啟檔案」清單中的「WinRust PDF」。它不會自行成為預設程式：由您決定。",
             _ => return None,
         },
         Lang::Ja => match en {
@@ -759,6 +774,7 @@ pub fn text(l: Lang, en: &str) -> Option<&'static str> {
             "Startup manager" => "시작 프로그램 관리",
             "Everything that starts with Windows in one place: registry, folders, tasks, services. Any entry can be switched off and on again; a note tells you about a new one." => "Windows와 함께 시작되는 모든 항목을 한곳에서 관리합니다: 레지스트리, 폴더, 작업, 서비스. 어떤 항목이든 껐다가 다시 켤 수 있으며, 새 항목이 생기면 알려 줍니다.",
             "Colour picker" => "색 선택기",
+            "PDF and scanner" => "PDF 및 스캐너",
             _ => return None,
         },
         Lang::Uk => match en {
@@ -943,6 +959,9 @@ pub fn text(l: Lang, en: &str) -> Option<&'static str> {
             "Everything that starts with Windows in one place: registry, folders, tasks, services. Any entry can be switched off and on again; a note tells you about a new one." => "Увесь автозапуск в одному місці: реєстр, теки, завдання, служби. Будь-який запис можна вимкнути й увімкнути знову; про новий надійде сповіщення.",
             "Colour picker" => "Піпетка",
             "Picks the colour of any point on the screen under a magnifier and copies it as HEX, RGB, HSL and more; remembers the last colours." => "Бере колір будь-якої точки екрана під лупою та копіює як HEX, RGB, HSL тощо; пам’ятає останні кольори.",
+            "PDF and scanner" => "PDF і сканер",
+            "A light PDF reader with search, marks, black-out, page sorting, passwords and printing; scans from network and connected scanners straight into a PDF, with text recognition if you want it." => "Легкий переглядач PDF із пошуком, позначками, замальовуванням, сортуванням сторінок, паролями та друком; сканує з мережевих і під’єднаних сканерів одразу в PDF, за бажання з розпізнаванням тексту.",
+            "A file in Program Files, a Start menu shortcut and a 'WinRust PDF' entry in 'Open with'. It does not make itself the default program: that stays your choice." => "Файл у Program Files, ярлик у меню «Пуск» і рядок «WinRust PDF» у «Відкрити за допомогою». Програмою за замовчуванням вона себе не робить: це вирішуєте ви.",
             _ => return None,
         },
         // languages

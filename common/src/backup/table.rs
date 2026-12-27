@@ -227,6 +227,8 @@ pub const ROWS: &[Row] = &[
     set("notepad.view", "notepad", Roaming, r"WinRust\notepad.txt", Keys(&["wrap", "numbers", "colours"])),
     set("color.options", "color", Roaming, r"WinRust\color-picker.txt", Lines(100, 100)),
     set("color.history", "color", Roaming, r"WinRust\colors.txt", Lines(500, 200)),
+    // `scanner=`, `scanner-name=` and `scan=` belong to a device in this PC's network
+    set("pdf.options", "pdf", Roaming, r"WinRust\pdf.txt", Keys(&["fit", "contents", "night", "straight", "skip-empty"])),
     // its `monitor=` lines belong to displays of this PC
     set("video.options", "video", Roaming, r"WinRust\wallpaper.txt", Keys(&["volume", "speed", "fit", "pause"])),
     set("privacy.records", "privacy", Roaming, r"WinRust\records.txt", Lines(200, 100)),
