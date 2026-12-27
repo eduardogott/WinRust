@@ -20,7 +20,7 @@ const APPS = [
   app("rtaskmgr", "plugins/rtaskmgr-win32/"), app("rust-search", "plugins/rust-search/"),
   app("network", "plugins/rust-network/"), app("apps", "plugins/rust-apps/"), app("startup", "plugins/rust-startup/"), app("color", "plugins/rust-color/"),
   tool("notepad", 1), tool("calc", 2), tool("regedit", 3), tool("events", 4), tool("devices", 5), tool("disks", 6),
-  tool("player", 7), tool("notify", 8), tool("paint", 9), tool("awake", 10), tool("env", 11),
+  tool("player", 7), tool("notify", 8), tool("paint", 9), tool("awake", 10), tool("env", 11), tool("health", 12),
   app("reshell", "ReShell/", 0), app("debloat", "plugins/debloat/", 0),
   app("purge", "plugins/purge/", 0), app("rs-du", "plugins/rs-du/", 0), app("rs-shell", "plugins/rs-shell/", 0),
   ["oxid-settings", "plugins/oxid-settings/oxid.ico", "plugins/oxid-settings/app.rc", 0],
