@@ -212,6 +212,9 @@ const WINX_POWER: [(&str, &str, &str, &str, &str, &str); 5] = [
 const WINX_KEYS: [&str; 21] = ["b", "f", "o", "v", "y", "m", "w", "k", "g", "i", "t", "n", "e", "r", "d", "", "", "us", "uh", "ur", "uu"];
 
 fn main() {
+    if clip::qr::child::asked() {
+        return clip::qr::child::run(); // the decoder of QR codes: nothing else of the bar
+    }
     winrust_common::crash::log_panics("topbar");
     winrust_common::records::keep_tidy();
     startup::run();

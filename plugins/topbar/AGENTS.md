@@ -19,6 +19,7 @@ The taskbar replacement. `main.rs` declares modules, Win+X tables, and `main`, w
 | `buttons/` | the window list, the buttons, their order, layout and hit testing. |
 | `clip.rs` + `clip/` | Win+Shift+S: interactive snip overlay (`actions.rs`, `capture.rs`, `draw.rs`, `input.rs`, `paint_view.rs`, `wnd.rs`), Region/Window/Full, inline annotations (Pen/Box/Arrow/Blur/Label/Steps), Pin, Edit, Save, Copy. `label.rs`: typing a label, with an IME (its text and caret: `label_text.rs`, pure); `marks.rs`: marks made of characters (labels, numbered steps). `delay.rs`: the picture after 3 / 5 / 10 seconds (Delay in the top bar, or D), for open menus. Win+Shift+R opens it on Video: the selection is recorded by `rec.rs`. `topbar --clip [video]` opens it without a bar. |
 | `clip/ui.rs` | Pure layout, hit-testing, and geometry for the snip overlay (host-tested). |
+| `clip/qr/` | QR codes on the overlay: `mod.rs` when and what is read, `child.rs` the decoder process (`--qr-scan`: `rqrr` may panic, the bar must not), `wire.rs` its pipe format, `scan.rs`, `content.rs` (link / Wi-Fi / contact / text, safe display; pure), `card.rs` outline and card, `act.rs` mouse, keys (Tab, Q, O), clipboard. Nothing opens or is saved by itself |
 | `clock.rs` | clock texts, their settings, and the Discord badge. |
 | `civil.rs` | Dates as whole days, for `rem/` and `ics/` (pure) |
 | `days.rs` | Days off, moved working days and day names of the calendar flyout, from the user's `%APPDATA%\topbar-days.txt` (format: `docs/calendar-days.md`) |

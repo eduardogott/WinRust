@@ -23,6 +23,10 @@ pub(super) unsafe extern "system" fn proc(hw: HWND, msg: u32, wp: WPARAM, lp: LP
         return r;
     }
     match msg {
+        qr::FOUND => {
+            qr::answered(hw);
+            0
+        }
         modes::CYCLE => {
             if GetFocus() == hw { modes::cycle(hw); }
             0
@@ -98,9 +102,21 @@ pub(super) unsafe extern "system" fn proc(hw: HWND, msg: u32, wp: WPARAM, lp: LP
             paint(hw);
             0
         }
-        WM_LBUTTONDOWN => on_lbutton_down(hw, lp),
-        WM_MOUSEMOVE => on_mouse_move(hw, wp, lp),
-        WM_LBUTTONUP => on_lbutton_up(hw),
+        WM_LBUTTONDOWN => {
+            on_lbutton_down(hw, lp);
+            qr::selection(hw);
+            0
+        }
+        WM_MOUSEMOVE => {
+            on_mouse_move(hw, wp, lp);
+            qr::hover(hw, ((lp & 0xffff) as i16 as i32, (lp >> 16) as i16 as i32));
+            0
+        }
+        WM_LBUTTONUP => {
+            on_lbutton_up(hw);
+            qr::selection(hw);
+            0
+        }
         WM_RBUTTONDOWN => {
             DestroyWindow(hw);
             0
@@ -113,6 +129,9 @@ pub(super) unsafe extern "system" fn proc(hw: HWND, msg: u32, wp: WPARAM, lp: LP
                 return 0;
             }
             let (video, selected) = ST.with_borrow(|slot| slot.as_ref().map_or((false, false), |s| (s.video, s.sel.is_some())));
+            if !ctrl && !shift && !alt && qr::key(hw, wp as u16) {
+                return 0;
+            }
             if wp == VK_ESCAPE as usize {
                 if selected {
                     handle_sel_action(hw, SelAction::Clear);
@@ -125,6 +144,7 @@ pub(super) unsafe extern "system" fn proc(hw: HWND, msg: u32, wp: WPARAM, lp: LP
                 }
             } else if matches!(wp as u16, VK_LEFT | VK_UP | VK_RIGHT | VK_DOWN) {
                 lens::nudge(hw, wp as u16, ctrl, shift);
+                qr::selection(hw);
             } else if !ctrl && !shift && !alt && wp == b'C' as usize {
                 if lens::copy_color(hw) { DestroyWindow(hw); }
             } else if !ctrl && !shift && !alt && wp == VK_D as usize {
@@ -140,6 +160,7 @@ pub(super) unsafe extern "system" fn proc(hw: HWND, msg: u32, wp: WPARAM, lp: LP
         WM_DESTROY => {
             modes::listen(null_mut(), 0);
             scroll::clear();
+            qr::end();
             label::reset();
             KillTimer(hw, ANIM_TIMER);
             PostQuitMessage(0);

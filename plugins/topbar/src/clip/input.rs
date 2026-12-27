@@ -54,6 +54,9 @@ pub(super) unsafe fn on_lbutton_down(hw: HWND, lp: LPARAM) -> LRESULT {
         }
         return 0;
     }
+    if qr::click(hw, pt) {
+        return 0;
+    }
     if label::click(hw, pt) {
         return 0;
     }

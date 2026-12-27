@@ -144,6 +144,7 @@ pub(super) unsafe fn paint(hw: HWND) {
             }
         }
         lens::paint(hdc, s);
+        qr::paint(hdc, s);
         if let (Some(message), Some(sel)) = (s.scroll_hint, s.sel) {
             let width = (410.0 * s.scale) as i32;
             let (cx, cy) = ((sel.left + sel.right) / 2, (sel.top + sel.bottom) / 2);
